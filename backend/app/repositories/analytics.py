@@ -3,7 +3,7 @@ from typing import Any
 
 from pymongo.asynchronous.collection import AsyncCollection
 
-from app.core.user_context import DEFAULT_CURRENT_USER_ID
+from app.core.user_context import DEFAULT_CURRENT_USER_ID, build_user_scope_filter
 
 
 class AnalyticsRepository:
@@ -23,13 +23,11 @@ class AnalyticsRepository:
                 "$lte": end_date.isoformat(),
             }
         }
-        if user_id == DEFAULT_CURRENT_USER_ID:
-            match["$or"] = [
-                {"user_id": user_id},
-                {"user_id": {"$exists": False}},
-            ]
+        user_scope = build_user_scope_filter(user_id)
+        if "$or" in user_scope:
+            match["$or"] = user_scope["$or"]
         else:
-            match["user_id"] = user_id
+            match["user_id"] = user_scope["user_id"]
         pipeline = [
             {"$match": match},
             {
@@ -52,13 +50,11 @@ class AnalyticsRepository:
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any]:
         match: dict[str, Any] = {}
-        if user_id == DEFAULT_CURRENT_USER_ID:
-            match["$or"] = [
-                {"user_id": user_id},
-                {"user_id": {"$exists": False}},
-            ]
+        user_scope = build_user_scope_filter(user_id)
+        if "$or" in user_scope:
+            match["$or"] = user_scope["$or"]
         else:
-            match["user_id"] = user_id
+            match["user_id"] = user_scope["user_id"]
         pipeline = [
             {"$match": match},
             {
@@ -95,13 +91,11 @@ class AnalyticsRepository:
             if end_date:
                 date_filter["$lte"] = end_date.isoformat()
             match["date"] = date_filter
-        if user_id == DEFAULT_CURRENT_USER_ID:
-            match["$or"] = [
-                {"user_id": user_id},
-                {"user_id": {"$exists": False}},
-            ]
+        user_scope = build_user_scope_filter(user_id)
+        if "$or" in user_scope:
+            match["$or"] = user_scope["$or"]
         else:
-            match["user_id"] = user_id
+            match["user_id"] = user_scope["user_id"]
         pipeline = [
             {"$match": match},
             {

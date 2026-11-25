@@ -6,8 +6,7 @@
    Functional buttons, charts, navigation
 ========================================= */
 
-const API_BASE_URL =
-  window.FINSIGHT_API_URL || "http://127.0.0.1:8000/api/v1";
+const API_BASE_URL = window.FINSIGHT_API_URL || "/api/v1";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -124,7 +123,13 @@ async function addBudgetNotifications(data) {
   const existing = new Set(notifications.map((item) => item.id));
   await Promise.all((data.budgets || []).map(async (budget) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/budgets/${encodeURIComponent(budget.id)}/progress`);
+      const response = await fetch(`${API_BASE_URL}/budgets/${encodeURIComponent(budget.id)}/progress`, {
+        credentials: "include"
+      });
+      if (response.status === 401) {
+        if (window.FinSightApi) window.FinSightApi.handleUnauthorized();
+        return;
+      }
       if (!response.ok) return;
       const usage = await response.json();
       thresholds.forEach((threshold) => {
@@ -200,7 +205,10 @@ function updateGreeting() {
   }
 
   const nameElement = document.querySelector("[data-user-name]");
-  const userName = nameElement?.textContent.trim() || "Personal account";
+  const domName = nameElement?.textContent.trim();
+  const cachedName = localStorage.getItem("finsight_user_name");
+  const userName = (domName && domName !== "Personal account") ? domName : (cachedName || "Personal account");
+
   setText(
     "greetingTitle",
     userName && userName !== "Personal account"
@@ -830,9 +838,31 @@ function renderGoals(goals) {
 ========================================= */
 
 async function fetchDashboard(month) {
+  if (window.FinSightApi && typeof window.FinSightApi.get === "function") {
+    try {
+      return await window.FinSightApi.get(`${API_BASE_URL}/dashboard?month=${encodeURIComponent(month)}`);
+    } catch (err) {
+      if (err.status === 401) {
+        window.FinSightApi.handleUnauthorized();
+        return null;
+      }
+      throw err;
+    }
+  }
+
   const response = await fetch(
     `${API_BASE_URL}/dashboard?month=${encodeURIComponent(month)}`,
+    { credentials: "include" }
   );
+
+  if (response.status === 401) {
+    if (window.FinSightApi && typeof window.FinSightApi.handleUnauthorized === "function") {
+      window.FinSightApi.handleUnauthorized();
+    } else {
+      window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+    }
+    return null;
+  }
 
   if (!response.ok) {
     throw new Error(`Dashboard request failed: ${response.status}`);
@@ -852,6 +882,7 @@ async function loadDashboard(month = selectedMonth) {
 
   try {
     const data = await fetchDashboard(month);
+    if (!data) return;
 
     dashboardData = data;
 
@@ -986,16 +1017,16 @@ function initializeMonthPicker() {
 
 function navigateToPage(page) {
   const routes = {
-    Transactions: "transactions.html",
-    Budgets: "budgets.html",
-    "AI Insights": "insights.html",
-    "AI insights": "insights.html",
-    "Financial Goals": "goals.html",
-    "Financial goals": "goals.html",
-    Analytics: "analytics.html",
-    Reports: "reports.html",
-    "Import data": "imports.html",
-    Overview: "#overview",
+    Transactions: "/transactions",
+    Budgets: "/budgets",
+    "AI Insights": "/insights",
+    "AI insights": "/insights",
+    "Financial Goals": "/goals",
+    "Financial goals": "/goals",
+    Analytics: "/analytics",
+    Reports: "/reports",
+    "Import data": "/imports",
+    Overview: "/dashboard",
   };
 
   const destination = routes[page];
@@ -1277,6 +1308,97 @@ function exportDashboardCSV() {
 }
 
 /* =========================================
+   Logout Button & Session Security
+========================================= */
+
+function initializeLogout() {
+  const logoutBtn = getElement("logoutBtn");
+  if (!logoutBtn) return;
+
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      if (window.FinSightApi && typeof window.FinSightApi.post === "function") {
+        await window.FinSightApi.post("/api/auth/logout", {});
+      } else {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    } catch (_) {}
+
+    localStorage.removeItem("finsight_user_name");
+    localStorage.removeItem("finsight_user_email");
+    localStorage.removeItem("finsight_user_id");
+    sessionStorage.clear();
+    sessionStorage.setItem("auth_success_banner", "You have been logged out successfully.");
+    window.location.href = "/?logged_out=1";
+  });
+}
+
+// Handle bfcache / Back button navigation
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    window.location.reload();
+  }
+});
+
+// Populate logged-in user profile in sidebar and topbar from MongoDB / cache
+function loadCurrentUserProfile() {
+  const cachedName = localStorage.getItem("finsight_user_name");
+  const cachedEmail = localStorage.getItem("finsight_user_email");
+  if (cachedName) {
+    document.querySelectorAll("[data-user-name]").forEach((el) => {
+      el.textContent = cachedName;
+    });
+    document.querySelectorAll("[data-user-initial]").forEach((el) => {
+      el.textContent = cachedName[0].toUpperCase();
+    });
+    if (cachedEmail) {
+      document.querySelectorAll("[data-user-email]").forEach((el) => {
+        el.textContent = cachedEmail;
+      });
+      document.querySelectorAll(".account-sub").forEach((el) => {
+        el.textContent = cachedEmail;
+      });
+    }
+    updateGreeting();
+  }
+
+  if (window.FinSightApi && typeof window.FinSightApi.get === "function") {
+    window.FinSightApi.get("/api/auth/me")
+      .then((res) => {
+        const userObj = res?.user || (res?.success && res?.data) || res;
+        if (userObj && (userObj.username || userObj.email)) {
+          const username = userObj.username || userObj.email;
+          localStorage.setItem("finsight_user_name", username);
+          if (userObj.email) {
+            localStorage.setItem("finsight_user_email", userObj.email);
+          }
+          if (userObj.id || userObj._id) {
+            localStorage.setItem("finsight_user_id", String(userObj.id || userObj._id));
+          }
+          document.querySelectorAll("[data-user-name]").forEach((el) => {
+            el.textContent = username;
+          });
+          document.querySelectorAll("[data-user-initial]").forEach((el) => {
+            el.textContent = username[0].toUpperCase();
+          });
+          document.querySelectorAll("[data-user-email]").forEach((el) => {
+            el.textContent = userObj.email || username;
+          });
+          document.querySelectorAll(".account-sub").forEach((el) => {
+            el.textContent = userObj.email || "Personal account";
+          });
+          updateGreeting();
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+/* =========================================
    Application Initialization
 ========================================= */
 
@@ -1295,6 +1417,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initializeNotifications();
   initializeProfileButton();
   initializeChartControls();
+  initializeLogout();
+  loadCurrentUserProfile();
 
   void loadDashboard(selectedMonth);
 });

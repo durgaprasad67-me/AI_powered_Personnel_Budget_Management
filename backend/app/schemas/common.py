@@ -14,7 +14,7 @@ class HomeResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-    database: str
+
 
 
 class ImportResult(BaseModel):

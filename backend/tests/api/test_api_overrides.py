@@ -71,7 +71,7 @@ def test_analytics_summary_valid_and_invalid_month(client, overrides):
 def test_health_routes_use_database_override(client, overrides):
     assert client.get("/health").status_code == 200
     assert client.get("/api/v1/health").status_code == 200
-    assert client.get("/transactions").status_code == 404
+    assert client.get("/nonexistent_route_404").status_code == 404
 
 
 def test_rag_ask_happy_path_with_service_stub(client, monkeypatch):

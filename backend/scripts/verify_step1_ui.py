@@ -6,7 +6,8 @@ backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
 from fastapi.testclient import TestClient
-from app.main import app, HTML_DIR, FRONTEND_DIR
+from app.main import app, FRONTEND_DIR
+from app.core.pages import HTML_DIR
 
 def verify_step1():
     client = TestClient(app)

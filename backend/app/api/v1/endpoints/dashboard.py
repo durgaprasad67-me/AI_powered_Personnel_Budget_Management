@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, Query
 from app.api.deps import (
     get_analytics_service,
     get_budget_service,
+    get_current_user_id,
     get_goal_service,
     get_transaction_service,
 )
+from app.core.user_context import DEFAULT_CURRENT_USER_ID
 from app.domain.transaction_types import CASH_OUT_TYPES
 from app.repositories.budgets import budget_category_values, period_end
 from app.schemas.analytics import DashboardResponse, MonthlyAnalyticsSummary
@@ -95,6 +97,7 @@ async def _list_all_transactions(
     *,
     start_date: str,
     end_date: str,
+    user_id: str = DEFAULT_CURRENT_USER_ID,
 ) -> list[dict]:
     """Load every transaction in a month, not only the first API page."""
     limit = 100
@@ -109,6 +112,7 @@ async def _list_all_transactions(
             end_date=end_date,
             limit=limit,
             skip=skip,
+            user_id=user_id,
         )
         page_items = page["items"]
         items.extend(page_items)
@@ -125,9 +129,10 @@ async def spending_summary(
         pattern=r"^\d{4}-(0[1-9]|1[0-2])$",
         description="Month in YYYY-MM format",
     ),
+    user_id: str = Depends(get_current_user_id),
     service: AnalyticsService = Depends(get_analytics_service),
 ):
-    return await service.monthly_summary(month)
+    return await service.monthly_summary(month, user_id=user_id)
 
 
 @router.get("/dashboard", response_model=DashboardResponse)
@@ -137,6 +142,7 @@ async def dashboard(
         pattern=r"^\d{4}-(0[1-9]|1[0-2])$",
         description="Dashboard month in YYYY-MM format",
     ),
+    user_id: str = Depends(get_current_user_id),
     analytics_service: AnalyticsService = Depends(get_analytics_service),
     transaction_service: TransactionService = Depends(get_transaction_service),
     budget_service: BudgetService = Depends(get_budget_service),
@@ -147,14 +153,15 @@ async def dashboard(
     end_date = Date(year, month_number, monthrange(year, month_number)[1])
 
     summary, transactions, budgets, goals = await asyncio.gather(
-        analytics_service.monthly_summary(month),
+        analytics_service.monthly_summary(month, user_id=user_id),
         _list_all_transactions(
             transaction_service,
             start_date=start_date.isoformat(),
             end_date=end_date.isoformat(),
+            user_id=user_id,
         ),
-        budget_service.list(limit=100, skip=0),
-        goal_service.list(status_filter=None, limit=100, skip=0),
+        budget_service.list(limit=100, skip=0, user_id=user_id),
+        goal_service.list(status_filter=None, limit=100, skip=0, user_id=user_id),
     )
 
     # A category budget under an All budget is a sub-allocation, not a second

@@ -1,4 +1,5 @@
 # Environment secrets and local Python environments
+.env
 **/.env
 .venv/
 **/.venv/

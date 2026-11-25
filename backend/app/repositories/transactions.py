@@ -5,22 +5,11 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import InvalidInputError
-from app.core.user_context import DEFAULT_CURRENT_USER_ID
+from app.core.user_context import DEFAULT_CURRENT_USER_ID, build_user_scope_filter
 
 
 def _user_scope(user_id: str) -> dict[str, Any]:
-    user_id = user_id.strip()
-    if not user_id:
-        raise ValueError("user_id is required.")
-    if user_id == DEFAULT_CURRENT_USER_ID:
-        # Treat old, untagged records as belonging to the existing dashboard.
-        return {
-            "$or": [
-                {"user_id": DEFAULT_CURRENT_USER_ID},
-                {"user_id": {"$exists": False}},
-            ]
-        }
-    return {"user_id": user_id}
+    return build_user_scope_filter(user_id)
 
 
 def _scoped_filter(filters: dict[str, Any], user_id: str) -> dict[str, Any]:

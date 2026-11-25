@@ -2,12 +2,25 @@ from app.api.deps import get_current_user_id
 from app.main import app
 
 
-def test_home_endpoint_returns_welcome_message(client):
-    response = client.get("/")
+def test_home_endpoint_redirects_authenticated_user_to_dashboard(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["location"] == "/dashboard"
 
-    assert response.status_code == 200
-    assert response.json()["message"] == "Welcome to FinSight AI"
-    assert response.json()["status"] == "running"
+
+def test_home_endpoint_returns_login_page_unauthenticated(overrides):
+    from fastapi.testclient import TestClient
+    from app.api.deps import get_current_user
+    saved = app.dependency_overrides.pop(get_current_user, None)
+    try:
+        client = TestClient(app)
+        response = client.get("/", follow_redirects=False)
+        assert response.status_code == 200
+        assert "text/html" in response.headers.get("content-type", "")
+        assert "Sign In" in response.text
+    finally:
+        if saved:
+            app.dependency_overrides[get_current_user] = saved
 
 
 def test_create_transaction_rejects_non_positive_amount(client):

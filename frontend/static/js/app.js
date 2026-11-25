@@ -1,17 +1,16 @@
 "use strict";
 
-window.FINSIGHT_API_URL =
-  window.FINSIGHT_API_URL || "http://127.0.0.1:8000/api/v1";
+window.FINSIGHT_API_URL = window.FINSIGHT_API_URL || "/api/v1";
 
 const pageLinks = [
-  ["Overview", "dashboard.html", "layout-dashboard"],
-  ["Transactions", "transactions.html", "arrow-left-right"],
-  ["Budgets", "budgets.html", "wallet"],
-  ["Financial goals", "goals.html", "target"],
-  ["AI insights", "insights.html", "sparkles"],
-  ["Analytics", "analytics.html", "chart-column-increasing"],
-  ["Reports", "reports.html", "file-chart-column"],
-  ["Import data", "imports.html", "upload"],
+  ["Overview", "/dashboard", "layout-dashboard"],
+  ["Transactions", "/transactions", "arrow-left-right"],
+  ["Budgets", "/budgets", "wallet"],
+  ["Financial goals", "/goals", "target"],
+  ["AI insights", "/insights", "sparkles"],
+  ["Analytics", "/analytics", "chart-column-increasing"],
+  ["Reports", "/reports", "file-chart-column"],
+  ["Import data", "/imports", "upload"],
 ];
 
 window.FinSight = {
@@ -24,10 +23,26 @@ window.FinSight = {
     const authHeaders = {};
     if (token) authHeaders["Authorization"] = `Bearer ${token}`;
     if (userId) authHeaders["X-User-Id"] = userId;
+
+    // Attach CSRF token on mutating requests
+    const method = (options.method || "GET").toUpperCase();
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      const getCookie = (name) => {
+        if (typeof document === "undefined") return null;
+        const match = document.cookie.match(new RegExp("(^|;\\s*)(" + name + ")=([^;]*)"));
+        return match ? decodeURIComponent(match[3]) : null;
+      };
+      const csrf = getCookie("csrf_token");
+      if (csrf) {
+        authHeaders["X-CSRF-Token"] = csrf;
+      }
+    }
+
     let response;
     try {
       response = await fetch(`${window.FINSIGHT_API_URL}${path}`, {
         ...options,
+        credentials: "include",
         headers: {
           ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
           ...authHeaders,
@@ -39,6 +54,14 @@ window.FinSight = {
       const error = new Error("Unable to reach FinSight. Check that the backend is running and try again.");
       error.cause = cause;
       throw error;
+    }
+    if (response.status === 401) {
+      if (window.FinSightApi && typeof window.FinSightApi.handleUnauthorized === "function") {
+        window.FinSightApi.handleUnauthorized();
+      } else {
+        window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      }
+      return null;
     }
     if (!response.ok) {
       let detail = `Request failed (${response.status}).`;
@@ -464,7 +487,7 @@ function renderShell() {
   if (sidebar) {
     const current = document.body.dataset.page || "Overview";
     sidebar.innerHTML = `
-      <a class="brand" href="dashboard.html">
+      <a class="brand" href="/dashboard">
         <span class="brand-icon">
           <i data-lucide="chart-no-axes-combined"></i>
         </span>
@@ -493,15 +516,51 @@ function renderShell() {
 
         <div class="account">
           <span class="avatar" data-user-initial>D</span>
-          <div>
+          <div style="flex: 1; min-width: 0;">
             <div class="account-name" data-user-name>Personal account</div>
-            <div class="account-sub">Personal account</div>
+            <div class="account-sub" data-user-email>Personal account</div>
           </div>
+          <button class="logout-btn" id="logoutBtn" type="button" aria-label="Log Out" title="Log Out">
+            <i data-lucide="log-out"></i>
+          </button>
         </div>
       </div>`;
 
     const menu = document.getElementById("menuBtn");
     menu?.addEventListener("click", () => sidebar.classList.toggle("open"));
+
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn && !logoutBtn._hasLogoutListener) {
+      logoutBtn._hasLogoutListener = true;
+      logoutBtn.addEventListener("click", async () => {
+        try {
+          if (window.FinSightApi && typeof window.FinSightApi.post === "function") {
+            await window.FinSightApi.post("/api/auth/logout", {});
+          } else {
+            const getCookie = (name) => {
+              if (typeof document === "undefined") return null;
+              const match = document.cookie.match(new RegExp("(^|;\\s*)(" + name + ")=([^;]*)"));
+              return match ? decodeURIComponent(match[3]) : null;
+            };
+            const csrf = getCookie("csrf_token");
+            await fetch("/api/auth/logout", {
+              method: "POST",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+                ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+              },
+            });
+          }
+        } catch (_) {}
+        localStorage.removeItem("finsight_user_name");
+        localStorage.removeItem("finsight_user_email");
+        localStorage.removeItem("finsight_user_id");
+        sessionStorage.clear();
+        sessionStorage.setItem("auth_success_banner", "You have been logged out successfully.");
+        window.location.href = "/?logged_out=1";
+      });
+    }
   }
 
   const profileBtn = document.getElementById("profileBtn");
@@ -514,15 +573,64 @@ function renderShell() {
   }
 
   const storedUser = localStorage.getItem("finsight_user_name") || "Personal account";
+  const storedEmail = localStorage.getItem("finsight_user_email") || "";
   document.querySelectorAll("[data-user-name]").forEach((el) => {
     el.textContent = storedUser;
   });
   document.querySelectorAll("[data-user-initial]").forEach((el) => {
     el.textContent = storedUser.charAt(0).toUpperCase();
   });
+  if (storedEmail) {
+    document.querySelectorAll("[data-user-email]").forEach((el) => {
+      el.textContent = storedEmail;
+    });
+    document.querySelectorAll(".account-sub").forEach((el) => {
+      el.textContent = storedEmail;
+    });
+  }
+
+  // Refresh current user name & initial dynamically from /api/auth/me
+  fetch("/api/auth/me", { credentials: "include" })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const userObj = data?.user || (data?.success && data?.data) || data || null;
+      if (userObj && (userObj.username || userObj.email)) {
+        const username = userObj.username || userObj.email || "Personal account";
+        const email = userObj.email || "";
+        localStorage.setItem("finsight_user_name", username);
+        if (email) {
+          localStorage.setItem("finsight_user_email", email);
+        }
+        if (userObj.id || userObj._id) {
+          localStorage.setItem("finsight_user_id", String(userObj.id || userObj._id));
+        }
+        document.querySelectorAll("[data-user-name]").forEach((el) => {
+          el.textContent = username;
+        });
+        document.querySelectorAll("[data-user-initial]").forEach((el) => {
+          el.textContent = username.charAt(0).toUpperCase();
+        });
+        if (email) {
+          document.querySelectorAll("[data-user-email]").forEach((el) => {
+            el.textContent = email;
+          });
+          document.querySelectorAll(".account-sub").forEach((el) => {
+            el.textContent = email;
+          });
+        }
+      }
+    })
+    .catch(() => {});
 
   if (window.lucide) window.lucide.createIcons();
 }
+
+// Handle bfcache / Back button navigation so Back doesn't reveal protected dashboard
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    window.location.reload();
+  }
+});
 
 document.addEventListener("DOMContentLoaded", () => {
   renderShell();

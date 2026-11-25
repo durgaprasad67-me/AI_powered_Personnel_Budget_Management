@@ -735,7 +735,7 @@ function renderRecordsTable(records, totalCount) {
         </div>
         <div class="import-actions-bar">
           <span>All ${count} records processed</span>
-          <a class="view-transactions-btn" href="transactions.html">
+          <a class="view-transactions-btn" href="/transactions">
             View in Transactions page ↗
           </a>
         </div>
@@ -797,7 +797,7 @@ function renderRecordsTable(records, totalCount) {
       </div>
       <div class="import-actions-bar">
         <span>Showing all ${records.length} imported ${records.length === 1 ? "record" : "records"} · Scroll vertically to view all</span>
-        <a class="view-transactions-btn" href="transactions.html">
+        <a class="view-transactions-btn" href="/transactions">
           View in Transactions page ↗
         </a>
       </div>

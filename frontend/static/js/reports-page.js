@@ -10,7 +10,7 @@ function reportDateRange() {
   const lastDay = new Date(year, month, 0).getDate();
   return [`${value}-01`, `${value}-${String(lastDay).padStart(2, "0")}`];
 }
-function apiBase() { return window.FINSIGHT_API_URL || "http://127.0.0.1:8000/api/v1"; }
+function apiBase() { return window.FINSIGHT_API_URL || "/api/v1"; }
 async function reportData() { return FinSight.api(`/dashboard?month=${report$("reportMonth").value}`); }
 let reportItems = [];
 let downloadFocus = null;
@@ -93,7 +93,9 @@ async function downloadReport() {
   const format = report$("reportFormat").value;
   closeDownloadConfirmation();
   try {
-    const response = await fetch(`${window.FinSight.API_BASE_URL || window.FINSIGHT_API_URL || "http://127.0.0.1:8000/api/v1"}/reports/transactions?period=${period}&value=${encodeURIComponent(value)}&format=${format}`);
+    const response = await fetch(`${window.FinSight.API_BASE_URL || window.FINSIGHT_API_URL || "/api/v1"}/reports/transactions?period=${period}&value=${encodeURIComponent(value)}&format=${format}`, {
+      credentials: "include",
+    });
     if (!response.ok) throw new Error(`Report download failed (${response.status}).`);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(await response.blob());

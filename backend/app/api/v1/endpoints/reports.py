@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 
-from app.api.deps import get_transaction_service
+from app.api.deps import get_current_user_id, get_transaction_service
+from app.core.user_context import DEFAULT_CURRENT_USER_ID
 from app.services.transactions import TransactionService
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
@@ -24,6 +25,7 @@ async def _transactions_for_period(
     *,
     period: ReportPeriod,
     value: str,
+    user_id: str = DEFAULT_CURRENT_USER_ID,
 ) -> tuple[list[dict], str]:
     if period == "month":
         year, month = (int(part) for part in value.split("-"))
@@ -47,6 +49,7 @@ async def _transactions_for_period(
             end_date=end.isoformat(),
             limit=limit,
             skip=skip,
+            user_id=user_id,
         )
         page_items = page["items"]
         items.extend(page_items)
@@ -123,6 +126,7 @@ async def export_transactions(
     period: ReportPeriod = Query(default="month"),
     value: str = Query(..., pattern=r"^(?:\d{4}-(?:0[1-9]|1[0-2])|\d{4})$"),
     file_format: ExportFormat = Query(default="csv", alias="format"),
+    user_id: str = Depends(get_current_user_id),
     service: TransactionService = Depends(get_transaction_service),
 ):
     if period == "month" and len(value) != 7:
@@ -130,7 +134,7 @@ async def export_transactions(
     if period == "year" and len(value) != 4:
         raise HTTPException(status_code=422, detail="Year value must use YYYY format.")
 
-    items, label = await _transactions_for_period(service, period=period, value=value)
+    items, label = await _transactions_for_period(service, period=period, value=value, user_id=user_id)
     content, filename, media_type = _create_export(items, label, file_format)
     return StreamingResponse(
         io.BytesIO(content),

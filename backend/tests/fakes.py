@@ -196,9 +196,10 @@ class FakeTransactionRepository:
 
     @staticmethod
     def _belongs_to_user(document: dict[str, Any], user_id: str) -> bool:
+        from app.core.user_context import is_primary_identifier
         actual = document.get("user_id")
-        if user_id == DEFAULT_CURRENT_USER_ID:
-            return actual in (None, user_id)
+        if user_id == DEFAULT_CURRENT_USER_ID or is_primary_identifier(user_id):
+            return actual in (None, DEFAULT_CURRENT_USER_ID, user_id)
         return actual == user_id
 
     @staticmethod
@@ -241,24 +242,47 @@ class FakeBudgetRepository:
     def parse_id(budget_id: str) -> ObjectId | None:
         return ObjectId(budget_id) if ObjectId.is_valid(budget_id) else None
 
-    async def create(self, document: dict[str, Any]) -> dict[str, Any]:
+    async def create(
+        self,
+        document: dict[str, Any],
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> dict[str, Any]:
         budget_id = str(ObjectId())
         saved = deepcopy(document)
         saved["id"] = budget_id
+        saved["user_id"] = user_id
         self.documents[budget_id] = saved
         return deepcopy(saved)
 
-    async def get(self, budget_id: str) -> dict[str, Any] | None:
+    @staticmethod
+    def _belongs_to_user(document: dict[str, Any], user_id: str) -> bool:
+        from app.core.user_context import is_primary_identifier
+        actual = document.get("user_id")
+        if user_id == DEFAULT_CURRENT_USER_ID or is_primary_identifier(user_id):
+            return actual in (None, DEFAULT_CURRENT_USER_ID, user_id)
+        return actual == user_id
+
+    async def get(
+        self,
+        budget_id: str,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> dict[str, Any] | None:
         document = self.documents.get(budget_id)
-        return deepcopy(document) if document is not None else None
+        if document is None or not self._belongs_to_user(document, user_id):
+            return None
+        return deepcopy(document)
 
     async def list(
         self,
         *,
         limit: int,
         skip: int,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> tuple[list[dict[str, Any]], int]:
-        items = list(self.documents.values())
+        items = [
+            item for item in self.documents.values()
+            if self._belongs_to_user(item, user_id)
+        ]
         return deepcopy(items[skip : skip + limit]), len(items)
 
     async def allocation_conflict(
@@ -266,6 +290,7 @@ class FakeBudgetRepository:
         budget: dict[str, Any],
         *,
         exclude_budget_id: str | None = None,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
         candidate_is_global = (
             budget.get("transaction_type") == "all" and not budget.get("category")
@@ -274,6 +299,7 @@ class FakeBudgetRepository:
             item
             for item in self.documents.values()
             if item.get("id") != exclude_budget_id
+            and (item.get("user_id", DEFAULT_CURRENT_USER_ID) == user_id or user_id == DEFAULT_CURRENT_USER_ID)
         ]
         globals_ = [
             item
@@ -315,13 +341,21 @@ class FakeBudgetRepository:
         self,
         budget_id: str,
         changes: dict[str, Any],
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
         if budget_id not in self.documents:
             return None
         self.documents[budget_id].update(deepcopy(changes))
-        return await self.get(budget_id)
+        return await self.get(budget_id, user_id=user_id)
 
-    async def delete(self, budget_id: str) -> bool:
+    async def delete(
+        self,
+        budget_id: str,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> bool:
+        doc = self.documents.get(budget_id)
+        if doc is None or not self._belongs_to_user(doc, user_id):
+            return False
         return self.documents.pop(budget_id, None) is not None
 
     async def spent_amount(
@@ -507,20 +541,40 @@ class FakeGoalRepository:
     def parse_id(goal_id: str) -> ObjectId | None:
         return ObjectId(goal_id) if ObjectId.is_valid(goal_id) else None
 
-    async def create(self, document: dict[str, Any]) -> dict[str, Any]:
+    async def create(
+        self,
+        document: dict[str, Any],
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> dict[str, Any]:
         goal_id = str(ObjectId())
         saved = deepcopy(document)
         saved["id"] = goal_id
+        saved["user_id"] = user_id
         self.documents[goal_id] = saved
         return deepcopy(saved)
 
-    async def get(self, goal_id: str) -> dict[str, Any] | None:
+    @staticmethod
+    def _belongs_to_user(document: dict[str, Any], user_id: str) -> bool:
+        from app.core.user_context import is_primary_identifier
+        actual = document.get("user_id")
+        if user_id == DEFAULT_CURRENT_USER_ID or is_primary_identifier(user_id):
+            return actual in (None, DEFAULT_CURRENT_USER_ID, user_id)
+        return actual == user_id
+
+    async def get(
+        self,
+        goal_id: str,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> dict[str, Any] | None:
         document = self.documents.get(goal_id)
-        return deepcopy(document) if document is not None else None
+        if document is None or not self._belongs_to_user(document, user_id):
+            return None
+        return deepcopy(document)
 
     async def list(
         self,
         filters: dict[str, Any],
+        user_id: str = DEFAULT_CURRENT_USER_ID,
         *,
         limit: int,
         skip: int,
@@ -528,7 +582,8 @@ class FakeGoalRepository:
         items = [
             document
             for document in self.documents.values()
-            if all(document.get(key) == value for key, value in filters.items())
+            if self._belongs_to_user(document, user_id)
+            and all(document.get(key) == value for key, value in filters.items())
         ]
         return deepcopy(items[skip : skip + limit]), len(items)
 
@@ -536,13 +591,21 @@ class FakeGoalRepository:
         self,
         goal_id: str,
         changes: dict[str, Any],
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
-        if goal_id not in self.documents:
+        if goal_id not in self.documents or not self._belongs_to_user(self.documents[goal_id], user_id):
             return None
         self.documents[goal_id].update(deepcopy(changes))
-        return await self.get(goal_id)
+        return await self.get(goal_id, user_id=user_id)
 
-    async def delete(self, goal_id: str) -> bool:
+    async def delete(
+        self,
+        goal_id: str,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> bool:
+        doc = self.documents.get(goal_id)
+        if doc is None or not self._belongs_to_user(doc, user_id):
+            return False
         return self.documents.pop(goal_id, None) is not None
 
 
@@ -668,3 +731,216 @@ class FakeRAGDocumentRepository:
             for item in self.documents.values()
             if item["user_id"] == user_id
         ]
+
+
+class FakeUserRepository:
+    def __init__(self, users: list[dict[str, Any]] | None = None):
+        self.users: dict[str, dict[str, Any]] = {}
+        for u in users or []:
+            doc = deepcopy(u)
+            uid = str(doc.get("id") or doc.get("_id") or ObjectId())
+            doc["id"] = uid
+            doc["username_lower"] = doc.get("username_lower", doc.get("username", "").lower())
+            doc["email"] = doc.get("email", "").lower()
+            self.users[uid] = doc
+
+    async def create(self, user_data: dict[str, Any]) -> dict[str, Any]:
+        from pymongo.errors import DuplicateKeyError
+
+        doc = deepcopy(user_data)
+        username = doc["username"].strip()
+        username_lower = username.lower()
+        email = doc["email"].strip().lower()
+
+        # Check unique constraints
+        for existing in self.users.values():
+            if existing.get("email") == email:
+                raise DuplicateKeyError(f"E11000 duplicate key error collection: users index: users_email_unique dup key: {{ email: '{email}' }}")
+            if existing.get("username_lower") == username_lower:
+                raise DuplicateKeyError(f"E11000 duplicate key error collection: users index: users_username_lower_unique dup key: {{ username_lower: '{username_lower}' }}")
+
+        now = datetime.now(timezone.utc)
+        doc.setdefault("created_at", now)
+        doc.setdefault("failed_login_attempts", 0)
+        doc.setdefault("locked_until", None)
+        doc.setdefault("last_login_at", None)
+        doc.setdefault("is_active", True)
+        doc["username"] = username
+        doc["username_lower"] = username_lower
+        doc["email"] = email
+        from app.core.user_context import is_primary_user, register_primary_user_id
+        is_primary = is_primary_user(doc)
+        doc.setdefault("is_primary", is_primary)
+        doc.setdefault("has_default_access", is_primary)
+        uid = str(ObjectId())
+        doc["id"] = uid
+        if is_primary:
+            register_primary_user_id(uid)
+        self.users[uid] = deepcopy(doc)
+        return deepcopy(doc)
+
+    async def get_by_id(self, user_id: str) -> dict[str, Any] | None:
+        user = self.users.get(str(user_id))
+        return deepcopy(user) if user else None
+
+    async def get_by_email(self, email: str) -> dict[str, Any] | None:
+        norm_email = email.strip().lower()
+        for u in self.users.values():
+            if u.get("email") == norm_email:
+                return deepcopy(u)
+        return None
+
+    async def get_by_username(self, username: str) -> dict[str, Any] | None:
+        norm_username = username.strip().lower()
+        for u in self.users.values():
+            if u.get("username_lower") == norm_username:
+                return deepcopy(u)
+        return None
+
+    async def get_by_identifier(self, identifier: str) -> dict[str, Any] | None:
+        clean = identifier.strip()
+        if "@" in clean:
+            return await self.get_by_email(clean)
+        return await self.get_by_username(clean)
+
+    async def record_login_success(self, user_id: str) -> None:
+        user = self.users.get(str(user_id))
+        if user:
+            user["failed_login_attempts"] = 0
+            user["locked_until"] = None
+            user["lockout_until"] = None
+            user["last_login_at"] = datetime.now(timezone.utc)
+
+    async def record_login_failure(
+        self,
+        user_id: str,
+        max_attempts: int = 5,
+        lockout_minutes: int = 15,
+    ) -> dict[str, Any]:
+        user = self.users.get(str(user_id))
+        if not user:
+            return {"failed_attempts": 0, "locked": False, "locked_until": None, "lockout_until": None, "remaining_attempts": max_attempts}
+
+        attempts = user.get("failed_login_attempts", 0) + 1
+        user["failed_login_attempts"] = attempts
+
+        locked = False
+        lockout_until = None
+        if attempts >= max_attempts:
+            locked = True
+            lockout_until = datetime.now(timezone.utc) + timedelta(minutes=lockout_minutes)
+            user["locked_until"] = lockout_until
+            user["lockout_until"] = lockout_until
+
+        return {
+            "failed_attempts": attempts,
+            "locked": locked,
+            "locked_until": lockout_until,
+            "lockout_until": lockout_until,
+            "remaining_attempts": max(0, max_attempts - attempts),
+        }
+
+    async def update_password(self, user_id: str, new_password_hash: str) -> bool:
+        user = self.users.get(str(user_id))
+        if not user:
+            return False
+        user["password_hash"] = new_password_hash
+        user["failed_login_attempts"] = 0
+        user["locked_until"] = None
+        user["lockout_until"] = None
+        user["updated_at"] = datetime.now(timezone.utc)
+        return True
+
+
+class FakeSessionRepository:
+    def __init__(self, sessions: list[dict[str, Any]] | None = None):
+        self.sessions: dict[str, dict[str, Any]] = {}
+        for s in sessions or []:
+            doc = deepcopy(s)
+            sid = doc.get("session_id") or str(ObjectId())
+            doc["session_id"] = sid
+            doc["id"] = sid
+            self.sessions[sid] = doc
+
+    async def create_session(
+        self,
+        user_id: str,
+        refresh_token_hash: str,
+        expires_at: datetime,
+        session_id: str | None = None,
+        remember_me: bool = False,
+        ip: str = "",
+        user_agent: str = "",
+        ip_address: str = "",
+    ) -> dict[str, Any]:
+        import uuid
+        now = datetime.now(timezone.utc)
+        sid = session_id or uuid.uuid4().hex
+        resolved_ip = ip or ip_address or ""
+        doc = {
+            "id": sid,
+            "session_id": sid,
+            "user_id": str(user_id),
+            "refresh_token_hash": refresh_token_hash,
+            "remember_me": bool(remember_me),
+            "ip": resolved_ip[:45],
+            "ip_address": resolved_ip[:45],
+            "user_agent": (user_agent or "")[:256],
+            "created_at": now,
+            "expires_at": expires_at,
+            "revoked": False,
+            "revoked_at": None,
+        }
+        self.sessions[sid] = deepcopy(doc)
+        return deepcopy(doc)
+
+    async def get_by_session_id(self, session_id: str) -> dict[str, Any] | None:
+        doc = self.sessions.get(str(session_id))
+        return deepcopy(doc) if doc else None
+
+    async def get_by_token_hash(self, refresh_token_hash: str) -> dict[str, Any] | None:
+        for s in self.sessions.values():
+            if s.get("refresh_token_hash") == refresh_token_hash:
+                return deepcopy(s)
+        return None
+
+    async def get_by_previous_token_hash(self, previous_hash: str) -> dict[str, Any] | None:
+        for s in self.sessions.values():
+            if s.get("previous_refresh_token_hash") == previous_hash:
+                return deepcopy(s)
+        return None
+
+    async def rotate_refresh_token(
+        self,
+        session_id: str,
+        old_token_hash: str,
+        new_token_hash: str,
+        new_expires_at: datetime,
+    ) -> bool:
+        session = self.sessions.get(str(session_id))
+        if not session or session.get("refresh_token_hash") != old_token_hash:
+            return False
+        session["previous_refresh_token_hash"] = old_token_hash
+        session["refresh_token_hash"] = new_token_hash
+        session["expires_at"] = new_expires_at
+        return True
+
+    async def revoke_session(self, session_id: str) -> bool:
+        session = self.sessions.get(str(session_id))
+        if not session:
+            return False
+        session["revoked"] = True
+        session["revoked_at"] = datetime.now(timezone.utc)
+        return True
+
+    async def revoke_all_for_user(self, user_id: str) -> int:
+        count = 0
+        now = datetime.now(timezone.utc)
+        for s in self.sessions.values():
+            if s.get("user_id") == str(user_id) and not s.get("revoked"):
+                s["revoked"] = True
+                s["revoked_at"] = now
+                count += 1
+        return count
+
+

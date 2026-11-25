@@ -48,6 +48,71 @@ class Settings(BaseSettings):
     duplicate_allowed_count: int = Field(default=2, ge=0)
     duplicate_confirm_ratio: float = Field(default=0.50, ge=0.0, le=1.0)
 
+    # Auth & Security settings
+    environment: str = Field(default="dev", alias="ENV")
+    jwt_secret: str = Field(default="")
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
+    remember_me_days: int = 30
+    cookie_secure: bool = False
+    allowed_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: [
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            "http://localhost:3000",
+        ]
+    )
+    trusted_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: [
+            "localhost",
+            "127.0.0.1",
+            "testserver",
+            "test",
+            "*.localhost",
+        ]
+    )
+
+    # Dynamic Primary User Scoping (grants test dataset access dynamically without hardcoding)
+    primary_username: str = Field(default="yuva", alias="PRIMARY_USERNAME")
+    primary_user_email: str = Field(default="yuva@gmail.com", alias="PRIMARY_USER_EMAIL")
+    default_user_id: str = Field(default="6b058936543f2c2e39877c24", alias="DEFAULT_USER_ID")
+    default_username: str = Field(default="seed_user", alias="DEFAULT_USERNAME")
+    default_user_email: str = Field(default="seed_user@finsight.local", alias="DEFAULT_USER_EMAIL")
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def validate_jwt_secret(cls, value: str) -> str:
+        clean = (value or "").strip()
+        if not clean or len(clean) < 32:
+            raise ValueError(
+                "JWT_SECRET is missing or under 32 characters. App refuses to start without a secure secret key of at least 32 characters."
+            )
+        return clean
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def parse_allowed_origins(cls, value):
+        if value is None:
+            return [
+                "http://localhost:8000",
+                "http://127.0.0.1:8000",
+                "http://localhost:3000",
+            ]
+        if isinstance(value, str):
+            clean = value.strip()
+            if clean.startswith("[") and clean.endswith("]"):
+                import json
+                try:
+                    return json.loads(clean)
+                except Exception:
+                    pass
+            return [origin.strip() for origin in clean.split(",") if origin.strip()]
+        if isinstance(value, (list, tuple, set)):
+            return list(value)
+        return value
+
+
     @field_validator("gemini_api_keys", mode="before")
     @classmethod
     def parse_gemini_api_keys(cls, value):

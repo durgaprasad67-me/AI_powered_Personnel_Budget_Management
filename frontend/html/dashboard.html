@@ -9,8 +9,8 @@
   <title>FinSight AI | Finance Overview</title>
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="../assets/icons/dashboard_icon.png">
-  <link rel="apple-touch-icon" href="../assets/icons/dashboard_icon.png">
+  <link rel="icon" type="image/png" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="apple-touch-icon" href="/static/assets/icons/dashboard_icon.png">
 
 
   <!-- External Resources & Libraries             -->
@@ -29,7 +29,25 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="../css/dashboard.css?v=2">
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=2">
+
+  <!-- Client-Side Auth Guard -->
+  <script>
+    (async function() {
+      try {
+        const base = (window.location.protocol === "file:") ? "http://127.0.0.1:8000" : "";
+        const res = await fetch(base + "/api/auth/me", { credentials: "include" });
+        if (res.status === 401) {
+          const next = encodeURIComponent(window.location.pathname + window.location.search);
+          if (window.location.protocol === "file:") {
+            window.location.href = "/";
+          } else {
+            window.location.href = "/?next=" + next;
+          }
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 
 <body data-page="Overview">
@@ -40,7 +58,7 @@
   <aside class="sidebar" id="sidebar">
 
     <!-- Brand Logo & Tagline -->
-    <a class="brand" href="dashboard.html">
+    <a class="brand" href="/dashboard">
       <span class="brand-icon">
         <i data-lucide="chart-no-axes-combined"></i>
       </span>
@@ -54,28 +72,28 @@
 
     <!-- Main Navigation Links -->
     <nav class="nav">
-      <a class="active" href="dashboard.html" data-page="Overview">
+      <a class="active" href="/dashboard" data-page="Overview">
         <i data-lucide="layout-dashboard"></i> Overview
       </a>
-      <a href="transactions.html" data-page="Transactions">
+      <a href="/transactions" data-page="Transactions">
         <i data-lucide="arrow-left-right"></i> Transactions
       </a>
-      <a href="budgets.html" data-page="Budgets">
+      <a href="/budgets" data-page="Budgets">
         <i data-lucide="wallet"></i> Budgets
       </a>
-      <a href="goals.html" data-page="Financial goals">
+      <a href="/goals" data-page="Financial goals">
         <i data-lucide="target"></i> Financial goals
       </a>
-      <a href="insights.html" data-page="AI insights">
+      <a href="/insights" data-page="AI insights">
         <i data-lucide="sparkles"></i> AI insights
       </a>
-      <a href="analytics.html" data-page="Analytics">
+      <a href="/analytics" data-page="Analytics">
         <i data-lucide="chart-column-increasing"></i> Analytics
       </a>
-      <a href="reports.html" data-page="Reports">
+      <a href="/reports" data-page="Reports">
         <i data-lucide="file-chart-column"></i> Reports
       </a>
-      <a href="imports.html" data-page="Import data">
+      <a href="/imports" data-page="Import data">
         <i data-lucide="upload"></i> Import data
       </a>
     </nav>
@@ -92,10 +110,17 @@
       <div class="account">
         <!-- Developer Note: data-user-initial can be populated via JS -->
         <span class="avatar" data-user-initial>D</span>
-        <div>
+        <div style="flex: 1; min-width: 0;">
           <div class="account-name" data-user-name>Personal account</div>
-          <div class="account-sub">Personal account</div>
+          <div class="account-sub" data-user-email>Personal account</div>
         </div>
+        <button class="logout-btn" id="logoutBtn" type="button" aria-label="Log Out" title="Log Out">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
       </div>
     </div>
   </aside>
@@ -380,7 +405,8 @@
   <output class="toast" id="toast" aria-live="polite"></output>
 
   <!-- Custom JavaScript -->
-  <script src="../js/dashboard.js?v=3" defer></script>
+  <script src="/static/js/api.js" defer></script>
+  <script src="/static/js/dashboard.js?v=3" defer></script>
 
 </body>
 

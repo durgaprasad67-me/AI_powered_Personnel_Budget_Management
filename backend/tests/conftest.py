@@ -6,6 +6,10 @@ from fastapi.testclient import TestClient
 os.environ.setdefault("MONGO_USER", "test_user")
 os.environ.setdefault("MONGO_PASSWORD", "test_password")
 os.environ.setdefault("MONGO_CLUSTER", "localhost")
+os.environ.setdefault(
+    "JWT_SECRET",
+    "test_jwt_secret_minimum_32_characters_for_pytest_suite",
+)
 
 from app.core.config import Settings
 
@@ -195,6 +199,14 @@ def overrides():
     app.dependency_overrides[get_rag_document_repository] = (
         lambda: rag_document_repository
     )
+    from app.api.deps import get_current_user
+    from app.core.user_context import DEFAULT_CURRENT_USER_ID
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": DEFAULT_CURRENT_USER_ID,
+        "username": "test_user",
+        "email": "test@example.com",
+        "is_active": True,
+    }
 
     yield {
         "transactions": transaction_repository,

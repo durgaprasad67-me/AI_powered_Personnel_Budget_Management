@@ -7,19 +7,19 @@ from typing import Any
 from bson import ObjectId
 from pymongo.asynchronous.collection import AsyncCollection
 
-from app.core.user_context import DEFAULT_CURRENT_USER_ID
+from app.core.user_context import DEFAULT_CURRENT_USER_ID, build_user_scope_filter
 
 
 def _user_scope(user_id: str) -> dict[str, Any]:
-    user_id = (user_id or DEFAULT_CURRENT_USER_ID).strip()
-    if user_id == DEFAULT_CURRENT_USER_ID:
-        return {
-            "$or": [
-                {"user_id": DEFAULT_CURRENT_USER_ID},
-                {"user_id": {"$exists": False}},
-            ]
-        }
-    return {"user_id": user_id}
+    return build_user_scope_filter(user_id or DEFAULT_CURRENT_USER_ID)
+
+
+def _scoped_filter(filters: dict[str, Any], user_id: str) -> dict[str, Any]:
+    scope = _user_scope(user_id)
+    if "$or" in scope:
+        clauses = [scope, filters] if filters else [scope]
+        return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+    return {**filters, **scope}
 
 
 def serialize_budget(document: dict[str, Any]) -> dict[str, Any]:
@@ -55,16 +55,29 @@ class BudgetRepository:
             return None
         return ObjectId(budget_id)
 
-    async def create(self, document: dict[str, Any]) -> dict[str, Any] | None:
-        result = await self.budgets.insert_one(document)
+    async def create(
+        self,
+        document: dict[str, Any],
+        *,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> dict[str, Any] | None:
+        doc = dict(document)
+        doc.setdefault("user_id", (user_id or DEFAULT_CURRENT_USER_ID).strip())
+        result = await self.budgets.insert_one(doc)
         saved = await self.budgets.find_one({"_id": result.inserted_id})
         return serialize_budget(saved) if saved is not None else None
 
-    async def get(self, budget_id: str) -> dict[str, Any] | None:
+    async def get(
+        self,
+        budget_id: str,
+        *,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> dict[str, Any] | None:
         object_id = self.parse_id(budget_id)
         if object_id is None:
             return None
-        document = await self.budgets.find_one({"_id": object_id})
+        query = _scoped_filter({"_id": object_id}, user_id)
+        document = await self.budgets.find_one(query)
         return serialize_budget(document) if document is not None else None
 
     async def list(
@@ -72,9 +85,11 @@ class BudgetRepository:
         *,
         limit: int,
         skip: int,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> tuple[list[dict[str, Any]], int]:
-        total = await self.budgets.count_documents({})
-        cursor = self.budgets.find({}).sort("_id", -1).skip(skip).limit(limit)
+        query = _scoped_filter({}, user_id)
+        total = await self.budgets.count_documents(query)
+        cursor = self.budgets.find(query).sort("_id", -1).skip(skip).limit(limit)
         items = [serialize_budget(document) async for document in cursor]
         return items, total
 
@@ -83,6 +98,7 @@ class BudgetRepository:
         budget: dict[str, Any],
         *,
         exclude_budget_id: str | None = None,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
         """Return a conflict when detailed allocations exceed a global budget."""
         candidate_is_global = (
@@ -98,7 +114,7 @@ class BudgetRepository:
 
         candidate_start, candidate_end = date_range(budget)
         existing = []
-        cursor = self.budgets.find({})
+        cursor = self.budgets.find(_scoped_filter({}, user_id))
         async for document in cursor:
             candidate = serialize_budget(document)
             if exclude_budget_id and candidate["id"] == exclude_budget_id:
@@ -155,23 +171,32 @@ class BudgetRepository:
         self,
         budget_id: str,
         changes: dict[str, Any],
+        *,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
         object_id = self.parse_id(budget_id)
         if object_id is None:
             return None
+        query = _scoped_filter({"_id": object_id}, user_id)
         result = await self.budgets.update_one(
-            {"_id": object_id},
+            query,
             {"$set": changes},
         )
         if result.matched_count == 0:
             return None
-        return await self.get(budget_id)
+        return await self.get(budget_id, user_id=user_id)
 
-    async def delete(self, budget_id: str) -> bool:
+    async def delete(
+        self,
+        budget_id: str,
+        *,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> bool:
         object_id = self.parse_id(budget_id)
         if object_id is None:
             return False
-        result = await self.budgets.delete_one({"_id": object_id})
+        query = _scoped_filter({"_id": object_id}, user_id)
+        result = await self.budgets.delete_one(query)
         return result.deleted_count > 0
 
     async def spent_amount(
@@ -257,7 +282,7 @@ class BudgetRepository:
 
         matching_budgets: list[dict[str, Any]] = []
         clean_category = category.strip().lower() if category else None
-        async for doc in self.budgets.find({}):
+        async for doc in self.budgets.find(_scoped_filter({}, user_id)):
             b = serialize_budget(doc)
             b_start = b["start_date"]
             b_end = b.get("end_date") or default_budget_end_date(
@@ -347,7 +372,7 @@ class BudgetRepository:
             return []
 
         clean_category = category.strip().lower() if category else ""
-        budgets = [serialize_budget(item) async for item in self.budgets.find({})]
+        budgets = [serialize_budget(item) async for item in self.budgets.find(_scoped_filter({}, user_id))]
         violations = []
         for budget in budgets:
             start_date = budget["start_date"]

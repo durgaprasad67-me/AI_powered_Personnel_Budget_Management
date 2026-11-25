@@ -1,7 +1,7 @@
 "use strict";
 
 const API_BASE_URL =
-  window.FINSIGHT_API_URL || "http://127.0.0.1:8000/api/v1";
+  window.FINSIGHT_API_URL || "/api/v1";
 
 const getElement = (id) => document.getElementById(id);
 const amountFormatter = new Intl.NumberFormat("en-IN", {
