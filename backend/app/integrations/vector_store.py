@@ -255,7 +255,7 @@ def get_vector_store() -> Chroma:
             return _vector_store
 
         settings = get_settings()
-        persist_directory = Path(settings.chroma_persist_directory)
+        persist_directory = Path(settings.chroma_persist_directory).resolve()
         persist_directory.mkdir(parents=True, exist_ok=True)
 
         client = chromadb.PersistentClient(path=str(persist_directory))
@@ -285,7 +285,7 @@ def _raw_collection():
     with _vector_store_lock:
         client = _client
         if client is None:
-            persist_directory = Path(settings.chroma_persist_directory)
+            persist_directory = Path(settings.chroma_persist_directory).resolve()
             persist_directory.mkdir(parents=True, exist_ok=True)
             client = chromadb.PersistentClient(path=str(persist_directory))
             _client = client
@@ -962,7 +962,7 @@ def rebuild_vector_collection() -> None:
     global _vector_store, _client, _embedding_function
     with _vector_store_lock:
         settings = get_settings()
-        persist_directory = Path(settings.chroma_persist_directory)
+        persist_directory = Path(settings.chroma_persist_directory).resolve()
         persist_directory.mkdir(parents=True, exist_ok=True)
         client = _client or chromadb.PersistentClient(path=str(persist_directory))
         try:

@@ -27,7 +27,10 @@ class Settings(BaseSettings):
     gemini_embedding_batch_size: int = Field(default=100, ge=1, le=100)
     gemini_request_timeout_seconds: float = Field(default=30.0, gt=0)
     gemini_max_output_tokens: int = Field(default=1024, ge=1, le=65536)
-    chroma_persist_directory: str = "./chroma_db"
+    chroma_persist_directory: str = Field(
+        default_factory=lambda: str((Path(__file__).resolve().parents[2] / "chroma_db").resolve()),
+        description="Canonical absolute path to Chroma persistent store.",
+    )
     chroma_collection_name: str = "finsight_knowledge"
     rag_max_chunks: int = 2000
     rag_top_k: int = 6
