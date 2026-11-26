@@ -4,7 +4,6 @@ from typing import Any
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.errors import DuplicateKeyError
 
-from app.core.exceptions import InvalidInputError
 from app.core.user_context import DEFAULT_CURRENT_USER_ID, build_user_scope_filter
 
 

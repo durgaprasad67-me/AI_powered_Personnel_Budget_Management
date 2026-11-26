@@ -16,6 +16,9 @@ jobs:
         working-directory: backend
       - run: python -c "import app.main"
         working-directory: backend
+      - name: Code Hygiene Check
+        run: python scripts/check_code_hygiene.py
+        working-directory: backend
       - run: ruff check --select F,I,TID252 .
         working-directory: backend
       - run: ruff format --check .

@@ -8,13 +8,12 @@ if str(backend_dir) not in sys.path:
 
 from contextlib import asynccontextmanager
 from math import ceil
-import urllib.parse
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -36,11 +35,9 @@ from app.core.middleware import (
     CSRFMiddleware,
     SecurityHeadersMiddleware,
 )
-from app.core.security import generate_csrf_token
 from app.db.client import close_database, get_database
 from app.db.indexes import ensure_indexes
 from app.integrations.gemini_key_pool import AllKeysExhausted
-from app.schemas.common import HomeResponse
 
 settings = get_settings()
 

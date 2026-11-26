@@ -10,7 +10,7 @@ import difflib
 import math
 from pathlib import Path
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
@@ -21,12 +21,10 @@ from app.domain.normalization import clean_description, clean_spaces
 from app.domain.transaction_types import TRANSACTION_TYPES, TYPE_ALIASES
 from app.services.importing.constants import MAX_ROWS
 from app.services.importing.import_messages import (
-    count_label,
-    format_rows,
     group_errors,
     render_message,
 )
-from app.services.importing.parsers.models import ParsedRow, ParsedTable
+from app.services.importing.parsers.models import ParsedTable
 from app.services.importing.parsers.unified_parser import (
     ParseError,
     parse_file_to_table,

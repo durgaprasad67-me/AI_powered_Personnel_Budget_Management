@@ -5,11 +5,10 @@ import math
 import re
 from collections import Counter, defaultdict
 from datetime import date as Date
-from datetime import timedelta
 from typing import Any
 
 from app.core.user_context import DEFAULT_CURRENT_USER_ID
-from app.domain.transaction_types import CASH_IN_TYPES, CASH_OUT_TYPES
+from app.domain.transaction_types import CASH_OUT_TYPES
 from app.schemas.insights import FinancialRecommendation
 
 logger = logging.getLogger(__name__)

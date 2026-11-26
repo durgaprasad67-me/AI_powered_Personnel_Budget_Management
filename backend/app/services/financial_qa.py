@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import calendar
 import logging
 import math
 import re
 from dataclasses import dataclass
 from datetime import date as Date
-from datetime import timedelta
 from typing import Any
 
 from app.core.user_context import DEFAULT_CURRENT_USER_ID
@@ -18,7 +16,6 @@ from app.domain.transaction_types import (
     TRANSACTION_TYPES,
 )
 from app.schemas.insights import (
-    CategorySpending,
     FinancialRecommendation,
     SpendingInsightResponse,
 )

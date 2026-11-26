@@ -7,7 +7,7 @@ batched database checks, and dynamic duplicate threshold evaluation.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 

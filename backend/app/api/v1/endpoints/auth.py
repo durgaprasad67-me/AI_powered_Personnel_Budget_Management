@@ -3,7 +3,7 @@ from math import ceil
 from typing import Any
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 from pymongo.errors import DuplicateKeyError
 
