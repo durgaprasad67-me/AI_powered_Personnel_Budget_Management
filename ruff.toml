@@ -1,0 +1,4 @@
+# Unified Ruff configuration for FinSight AI
+# Route all caching to backend/.ruff_cache so no unwanted cache is created at the repository root.
+
+cache-dir = "backend/.ruff_cache"
