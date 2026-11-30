@@ -3,8 +3,6 @@ import json
 import logging
 
 import pytest
-from pydantic import SecretStr
-
 from app.core.config import Settings
 from app.integrations.gemini_key_pool import (
     AllKeysExhausted,
@@ -14,6 +12,7 @@ from app.integrations.gemini_key_pool import (
     classify,
 )
 from app.main import gemini_keys_exhausted_handler
+from pydantic import SecretStr
 
 
 class FakeClock:
@@ -181,9 +180,7 @@ def test_settings_parse_key_pool_and_legacy_fallback():
 
 
 def test_all_keys_exhausted_maps_to_503_with_retry_after():
-    response = asyncio.run(
-        gemini_keys_exhausted_handler(None, AllKeysExhausted(6.2))
-    )
+    response = asyncio.run(gemini_keys_exhausted_handler(None, AllKeysExhausted(6.2)))
 
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "7"

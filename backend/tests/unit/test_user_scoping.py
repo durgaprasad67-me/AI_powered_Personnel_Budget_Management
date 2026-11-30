@@ -1,8 +1,7 @@
 import asyncio
-from datetime import datetime, timezone, timedelta
-import pytest
-from starlette.testclient import TestClient
+from datetime import datetime, timedelta, timezone
 
+import pytest
 from app.api.deps import (
     get_budget_service,
     get_goal_service,
@@ -12,6 +11,7 @@ from app.api.deps import (
 )
 from app.core.security import create_access_token, hash_password, hash_refresh_token
 from app.main import app
+from starlette.testclient import TestClient
 from tests.fakes import (
     FakeBudgetRepository,
     FakeGoalRepository,
@@ -32,14 +32,24 @@ def multi_user_setup():
     app.dependency_overrides.clear()
     app.dependency_overrides[get_user_repository] = lambda: user_repo
     app.dependency_overrides[get_session_repository] = lambda: session_repo
-    app.dependency_overrides[get_transaction_service] = lambda: app.state.get_tx_svc(tx_repo, budget_repo)
-    app.dependency_overrides[get_budget_service] = lambda: app.state.get_bgt_svc(budget_repo)
-    app.dependency_overrides[get_goal_service] = lambda: app.state.get_goal_svc(goal_repo)
+    app.dependency_overrides[get_transaction_service] = lambda: app.state.get_tx_svc(
+        tx_repo, budget_repo
+    )
+    app.dependency_overrides[get_budget_service] = lambda: app.state.get_bgt_svc(
+        budget_repo
+    )
+    app.dependency_overrides[get_goal_service] = lambda: app.state.get_goal_svc(
+        goal_repo
+    )
 
     # Create User A
     user_a = asyncio.run(
         user_repo.create(
-            {"username": "user_alice", "email": "alice@example.com", "password_hash": hash_password("Alice#Pass1!")}
+            {
+                "username": "user_alice",
+                "email": "alice@example.com",
+                "password_hash": hash_password("Alice#Pass1!"),
+            }
         )
     )
     sid_a = "session_alice_123"
@@ -57,7 +67,11 @@ def multi_user_setup():
     # Create User B
     user_b = asyncio.run(
         user_repo.create(
-            {"username": "user_bob", "email": "bob@example.com", "password_hash": hash_password("Bob#Pass1234!")}
+            {
+                "username": "user_bob",
+                "email": "bob@example.com",
+                "password_hash": hash_password("Bob#Pass1234!"),
+            }
         )
     )
     sid_b = "session_bob_456"
@@ -97,9 +111,9 @@ def multi_user_setup():
 
 
 # Helper to instantiate services
-from app.services.transactions import TransactionService
 from app.services.budgets import BudgetService
 from app.services.goals import GoalService
+from app.services.transactions import TransactionService
 
 app.state.get_tx_svc = lambda tx_r, bg_r: TransactionService(tx_r, bg_r)
 app.state.get_bgt_svc = lambda bg_r: BudgetService(bg_r)
@@ -109,6 +123,7 @@ app.state.get_goal_svc = lambda g_r: GoalService(g_r)
 # ==============================================================================
 # 1. TRANSACTIONS USER_ID ISOLATION & NUMBERING
 # ==============================================================================
+
 
 def test_transactions_isolated_by_user_id(multi_user_setup):
     client_a = multi_user_setup["client_a"]
@@ -177,12 +192,18 @@ def test_transactions_isolated_by_user_id(multi_user_setup):
     # User A lists transactions -> sees only Alice's transactions
     list_a = client_a.get("/api/v1/transactions").json()
     assert list_a["total"] == 2
-    assert {item["description"] for item in list_a["items"]} == {"Alice Paycheck", "Alice Grocery"}
+    assert {item["description"] for item in list_a["items"]} == {
+        "Alice Paycheck",
+        "Alice Grocery",
+    }
 
     # User B lists transactions -> sees only Bob's transactions
     list_b = client_b.get("/api/v1/transactions").json()
     assert list_b["total"] == 2
-    assert {item["description"] for item in list_b["items"]} == {"Bob Paycheck", "Bob Electric"}
+    assert {item["description"] for item in list_b["items"]} == {
+        "Bob Paycheck",
+        "Bob Electric",
+    }
 
     # User B cannot get User A's transaction
     get_other = client_b.get(f"/api/v1/transactions/{tx_a_id}")
@@ -203,6 +224,7 @@ def test_transactions_isolated_by_user_id(multi_user_setup):
 # ==============================================================================
 # 2. BUDGETS & GOALS USER_ID ISOLATION
 # ==============================================================================
+
 
 def test_budgets_and_goals_isolated_by_user_id(multi_user_setup):
     client_a = multi_user_setup["client_a"]
@@ -252,6 +274,7 @@ def test_budgets_and_goals_isolated_by_user_id(multi_user_setup):
 # ==============================================================================
 # 3. LOGOUT ENDPOINT & COOKIE CLEARING
 # ==============================================================================
+
 
 def test_logout_revokes_session_and_clears_cookies(multi_user_setup):
     client_a = multi_user_setup["client_a"]

@@ -205,8 +205,14 @@ def _normalize_debit_credit(normalized: dict[str, Any]) -> bool:
             words = set(re.findall(r"[a-z]+", str(description or "").lower()))
             if direction == "credit":
                 collection_words = {
-                    "collect", "collected", "collection", "recovered",
-                    "recover", "repayment", "repaid", "emi",
+                    "collect",
+                    "collected",
+                    "collection",
+                    "recovered",
+                    "recover",
+                    "repayment",
+                    "repaid",
+                    "emi",
                 }
                 normalized["transaction_type"] = (
                     "loan_collected"
@@ -216,9 +222,7 @@ def _normalize_debit_credit(normalized: dict[str, Any]) -> bool:
                 )
             else:
                 normalized["transaction_type"] = (
-                    "loan_given"
-                    if words & {"lend", "lent", "given"}
-                    else "loan_repaid"
+                    "loan_given" if words & {"lend", "lent", "given"} else "loan_repaid"
                 )
         else:
             normalized["transaction_type"] = (

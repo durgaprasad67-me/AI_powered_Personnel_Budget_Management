@@ -121,11 +121,17 @@ class RecommendationEngine:
         try:
             scope = self._user_scope(user_id)
             query = {"status": "active"}
-            match_clause = {"$and": [scope, query]} if "$or" in scope else {**query, **scope}
+            match_clause = (
+                {"$and": [scope, query]} if "$or" in scope else {**query, **scope}
+            )
             cursor = db["financial_goals"].find(match_clause).sort("target_date", 1)
             goals = await cursor.to_list(length=50)
             if not goals and user_id == DEFAULT_CURRENT_USER_ID:
-                cursor = db["financial_goals"].find({"status": "active"}).sort("target_date", 1)
+                cursor = (
+                    db["financial_goals"]
+                    .find({"status": "active"})
+                    .sort("target_date", 1)
+                )
                 goals = await cursor.to_list(length=50)
             return goals
         except Exception as e:
@@ -152,19 +158,23 @@ class RecommendationEngine:
         F. Financial planning
         """
         # Fetch actual transactions in period
-        period_txs = await self.fetch_user_transactions(user_id, start_date=start_date, end_date=end_date)
+        period_txs = await self.fetch_user_transactions(
+            user_id, start_date=start_date, end_date=end_date
+        )
         all_user_txs = await self.fetch_user_transactions(user_id)
 
         # If no DB records exist but fallback metrics are provided (e.g. in mock tests)
         if not period_txs and not all_user_txs and fallback_metrics:
-            return self._build_from_fallback_metrics(fallback_metrics, question=question, top_k=top_k)
+            return self._build_from_fallback_metrics(
+                fallback_metrics, question=question, top_k=top_k
+            )
 
         if not all_user_txs:
             return []
 
         # If period has no transactions, use the most recent active transactions window
         active_txs = period_txs if period_txs else all_user_txs[:50]
-        
+
         # Insufficient data check: if user has < 2 transactions total
         if len(all_user_txs) < 2:
             return []
@@ -176,30 +186,51 @@ class RecommendationEngine:
 
         # Classify candidate recommendations
         recs_spending = self._build_spending_reduction(active_txs, all_user_txs)
-        recs_budget = await self._build_budget_management(user_id, active_txs, budgets, start_date, end_date)
+        recs_budget = await self._build_budget_management(
+            user_id, active_txs, budgets, start_date, end_date
+        )
         recs_savings = self._build_savings_improvement(active_txs, goals)
         recs_patterns = self._build_spending_patterns(active_txs, all_user_txs)
         recs_unusual = self._build_unusual_expenses(active_txs, all_user_txs)
         recs_planning = self._build_financial_planning(active_txs, goals)
 
         # Prioritize based on question intent
-        if re.search(r"\b(?:suggest|practical|way\s+to\s+save|how\s+(?:can|to)\s+save)\b", clean_q):
+        if re.search(
+            r"\b(?:suggest|practical|way\s+to\s+save|how\s+(?:can|to)\s+save)\b",
+            clean_q,
+        ):
             # Prioritize single strongest actionable recommendation with calculated savings
-            with_savings = [r for r in (recs_spending + recs_patterns + recs_budget + recs_savings) if r.estimated_monthly_savings]
+            with_savings = [
+                r
+                for r in (recs_spending + recs_patterns + recs_budget + recs_savings)
+                if r.estimated_monthly_savings
+            ]
             candidates = with_savings or recs_spending or recs_savings
-        elif re.search(r"\b(reduce|cut|decrease|lower|less)\s+(?:my\s+)?spending\b", clean_q) or re.search(r"\bwhere\s+can\s+i\s+reduce\b", clean_q):
+        elif re.search(
+            r"\b(reduce|cut|decrease|lower|less)\s+(?:my\s+)?spending\b", clean_q
+        ) or re.search(r"\bwhere\s+can\s+i\s+reduce\b", clean_q):
             candidates = recs_spending + recs_budget + recs_savings
-        elif re.search(r"\b(?:biggest|highest|largest)\s+(?:spending\s+)?category\b", clean_q):
+        elif re.search(
+            r"\b(?:biggest|highest|largest)\s+(?:spending\s+)?category\b", clean_q
+        ):
             candidates = recs_spending[:1] + recs_budget[:1]
-        elif re.search(r"\b(pattern|patterns|recurring|subscriptions?|watch)\b", clean_q):
+        elif re.search(
+            r"\b(pattern|patterns|recurring|subscriptions?|watch)\b", clean_q
+        ):
             candidates = recs_patterns + recs_unusual + recs_spending
         elif re.search(r"\b(saving|savings|save\s+enough|saving\s+rate)\b", clean_q):
             candidates = recs_savings + recs_spending + recs_planning
-        elif re.search(r"\b(budget|budgets|exceed|exceeding|over\s+budget|limit)\b", clean_q):
+        elif re.search(
+            r"\b(budget|budgets|exceed|exceeding|over\s+budget|limit)\b", clean_q
+        ):
             candidates = recs_budget + recs_spending
-        elif re.search(r"\b(unusual|unusually|outlier|large\s+expense|spike)\b", clean_q):
+        elif re.search(
+            r"\b(unusual|unusually|outlier|large\s+expense|spike)\b", clean_q
+        ):
             candidates = recs_unusual + recs_spending
-        elif re.search(r"\b(improve|optimize)\s+(?:my\s+)?(?:monthly\s+)?budget\b", clean_q):
+        elif re.search(
+            r"\b(improve|optimize)\s+(?:my\s+)?(?:monthly\s+)?budget\b", clean_q
+        ):
             candidates = recs_budget + recs_spending + recs_savings
         else:
             # General overview: balance across categories
@@ -445,8 +476,16 @@ class RecommendationEngine:
         goals: list[dict[str, Any]],
     ) -> list[FinancialRecommendation]:
         """Category C: Savings Improvement."""
-        earned_income = sum(float(t.get("amount", 0)) for t in period_txs if t.get("transaction_type") == "income")
-        operating_exp = sum(float(t.get("amount", 0)) for t in period_txs if t.get("transaction_type") == "expense")
+        earned_income = sum(
+            float(t.get("amount", 0))
+            for t in period_txs
+            if t.get("transaction_type") == "income"
+        )
+        operating_exp = sum(
+            float(t.get("amount", 0))
+            for t in period_txs
+            if t.get("transaction_type") == "expense"
+        )
         recs = []
 
         if earned_income <= 0 and operating_exp > 0:
@@ -533,7 +572,20 @@ class RecommendationEngine:
         recurring_items = []
         recurring_total = 0.0
         for desc, month_map in monthly_desc_amounts.items():
-            if len(month_map) >= 2 and any(k in desc for k in ("sub", "plan", "netflix", "cloud", "prime", "gym", "spotify", "internet", "wifi")):
+            if len(month_map) >= 2 and any(
+                k in desc
+                for k in (
+                    "sub",
+                    "plan",
+                    "netflix",
+                    "cloud",
+                    "prime",
+                    "gym",
+                    "spotify",
+                    "internet",
+                    "wifi",
+                )
+            ):
                 avg_amt = sum(month_map.values()) / len(month_map)
                 recurring_items.append(f"{desc.title()} ({format_inr(avg_amt)})")
                 recurring_total += avg_amt
@@ -554,7 +606,12 @@ class RecommendationEngine:
             )
 
         # 2. Frequent Small Transactions (e.g. food/dining micro-transactions)
-        food_txs = [t for t in period_txs if t.get("transaction_type") == "expense" and (t.get("category") or "").lower() in ("food", "dining", "transport")]
+        food_txs = [
+            t
+            for t in period_txs
+            if t.get("transaction_type") == "expense"
+            and (t.get("category") or "").lower() in ("food", "dining", "transport")
+        ]
         if len(food_txs) >= 4:
             food_total = sum(float(t.get("amount", 0)) for t in food_txs)
             recs.append(
@@ -623,8 +680,16 @@ class RecommendationEngine:
     ) -> list[FinancialRecommendation]:
         """Category F: Financial Planning & Goals."""
         recs = []
-        earned_income = sum(float(t.get("amount", 0)) for t in period_txs if t.get("transaction_type") == "income")
-        operating_exp = sum(float(t.get("amount", 0)) for t in period_txs if t.get("transaction_type") == "expense")
+        earned_income = sum(
+            float(t.get("amount", 0))
+            for t in period_txs
+            if t.get("transaction_type") == "income"
+        )
+        operating_exp = sum(
+            float(t.get("amount", 0))
+            for t in period_txs
+            if t.get("transaction_type") == "expense"
+        )
         surplus = round(earned_income - operating_exp, 2)
 
         if goals:
@@ -639,13 +704,17 @@ class RecommendationEngine:
 
                 if gap > 0 and surplus > 0:
                     monthly_contribution = round(min(surplus * 0.40, gap), 2)
-                    months_needed = max(1, math.ceil(gap / monthly_contribution)) if monthly_contribution > 0 else 12
+                    months_needed = (
+                        max(1, math.ceil(gap / monthly_contribution))
+                        if monthly_contribution > 0
+                        else 12
+                    )
                     recs.append(
                         FinancialRecommendation(
                             title=f"Accelerate '{g_name}' Goal",
                             explanation=(
                                 f"Observation: Your '{g_name}' goal is currently at {format_inr(current_amt)} of {format_inr(target_amt)} "
-                                f"({(current_amt/target_amt*100):.1f}%), leaving {format_inr(gap)} remaining.\n"
+                                f"({(current_amt / target_amt * 100):.1f}%), leaving {format_inr(gap)} remaining.\n"
                                 f"Why it matters: Consistent, scheduled contributions prevent last-minute borrowing when targets come due.\n"
                                 f"Action: Committing {format_inr(monthly_contribution)} from your current monthly surplus ({format_inr(surplus)}) "
                                 f"will achieve this goal in approximately {months_needed} months."

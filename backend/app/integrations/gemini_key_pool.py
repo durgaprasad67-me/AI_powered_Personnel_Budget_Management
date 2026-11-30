@@ -103,11 +103,7 @@ class GeminiKeyPool:
             return self._retry_in_locked(self._clock())
 
     def _retry_in_locked(self, now: float) -> float:
-        remaining = [
-            until - now
-            for until in self._cooldowns.values()
-            if until > now
-        ]
+        remaining = [until - now for until in self._cooldowns.values() if until > now]
         return min(remaining) if remaining else 0.0
 
     def status(self) -> list[dict[str, str | bool | float]]:

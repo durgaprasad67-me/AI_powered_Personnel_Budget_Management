@@ -1,8 +1,8 @@
+import re
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
-import re
 from typing import Any
-import urllib.parse
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -12,7 +12,6 @@ from app.api.v1.endpoints.auth import clear_auth_cookies
 from app.core.config import get_settings
 from app.core.pages import PROTECTED_PAGES
 from app.core.security import generate_csrf_token, verify_access_token
-
 
 ALLOWED_STATIC_EXTENSIONS = {
     ".css",
@@ -77,7 +76,12 @@ def sanitize_next_path(path: str | None, default: str = "/dashboard") -> str:
     if not path or not isinstance(path, str):
         return default
     clean = path.strip()
-    if not clean.startswith("/") or clean.startswith("//") or "\\" in clean or ":" in clean:
+    if (
+        not clean.startswith("/")
+        or clean.startswith("//")
+        or "\\" in clean
+        or ":" in clean
+    ):
         return default
     return clean
 
@@ -150,7 +154,9 @@ def is_path_allowlisted(path: str, environment: str) -> bool:
     return False
 
 
-async def get_session_and_user_from_request(request: Request) -> tuple[bool, dict[str, Any] | None, str | None, str | None]:
+async def get_session_and_user_from_request(
+    request: Request,
+) -> tuple[bool, dict[str, Any] | None, str | None, str | None]:
     """Inspect request for valid access token and non-revoked, unexpired session."""
     # 1. Check if test dependency override is active
     from app.api.deps import get_current_user
@@ -208,7 +214,12 @@ async def get_session_and_user_from_request(request: Request) -> tuple[bool, dic
             if exp.tzinfo is None:
                 exp = exp.replace(tzinfo=timezone.utc)
             if exp < now:
-                return False, None, "SESSION_EXPIRED", "Session has expired. Please log in again."
+                return (
+                    False,
+                    None,
+                    "SESSION_EXPIRED",
+                    "Session has expired. Please log in again.",
+                )
 
         if get_user_repository in request.app.dependency_overrides:
             user_repo = request.app.dependency_overrides[get_user_repository]()
@@ -232,6 +243,7 @@ async def get_session_and_user_from_request(request: Request) -> tuple[bool, dic
 # 1. SECURITY HEADERS MIDDLEWARE
 # ==============================================================================
 
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         response = await call_next(request)
@@ -253,10 +265,19 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         is_auth_route = path.startswith("/api/auth") or path.startswith("/api/v1/auth")
         is_html_page = not path.startswith("/api/") and not (
-            path.startswith("/static/") or path.startswith("/css/") or path.startswith("/js/") or path.startswith("/assets/")
+            path.startswith("/static/")
+            or path.startswith("/css/")
+            or path.startswith("/js/")
+            or path.startswith("/assets/")
         )
-        if is_auth_route or is_html_page or response.status_code in (302, 303, 307, 308, 401):
-            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        if (
+            is_auth_route
+            or is_html_page
+            or response.status_code in (302, 303, 307, 308, 401)
+        ):
+            response.headers["Cache-Control"] = (
+                "no-store, no-cache, must-revalidate, max-age=0"
+            )
             response.headers["Pragma"] = "no-cache"
 
         return response
@@ -265,6 +286,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 # ==============================================================================
 # 2. AUTH MIDDLEWARE (DEFAULT-DENY)
 # ==============================================================================
+
 
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
@@ -276,12 +298,27 @@ class AuthMiddleware(BaseHTTPMiddleware):
         request.scope["path"] = norm_path
         request.scope["raw_path"] = norm_path.encode("latin-1")
 
-        is_valid, user, err_code, err_msg = await get_session_and_user_from_request(request)
+        is_valid, user, err_code, err_msg = await get_session_and_user_from_request(
+            request
+        )
         if is_valid and user:
             request.state.user = user
 
         # 4. Logged-in users who open / or /signup or aliases are redirected to /dashboard (or sanitized next)
-        if is_valid and method == "GET" and norm_path in ("/", "/signup", "/login", "/signin", "/register", "/login.html", "/register.html"):
+        if (
+            is_valid
+            and method == "GET"
+            and norm_path
+            in (
+                "/",
+                "/signup",
+                "/login",
+                "/signin",
+                "/register",
+                "/login.html",
+                "/register.html",
+            )
+        ):
             next_param = request.query_params.get("next")
             dest = sanitize_next_path(next_param) if next_param else "/dashboard"
             return RedirectResponse(url=dest, status_code=303)
@@ -289,7 +326,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # 1. Check strict public allowlist
         if is_path_allowlisted(norm_path, settings.environment):
             response = await call_next(request)
-            if not is_valid and (request.cookies.get("access_token") or request.cookies.get("refresh_token")):
+            if not is_valid and (
+                request.cookies.get("access_token")
+                or request.cookies.get("refresh_token")
+            ):
                 clear_auth_cookies(response)
             return response
 
@@ -301,8 +341,15 @@ class AuthMiddleware(BaseHTTPMiddleware):
         ext = Path(norm_path).suffix.lower()
 
         # HTML file requests (direct or route): redirect 303 to Sign In and clear stale cookies
-        if norm_path in PROTECTED_PAGES or ext in (".html", ".htm") or norm_path.startswith("/html/") or norm_path.startswith("/frontend/"):
-            target_path = sanitize_next_path(norm_path + (f"?{request.url.query}" if request.url.query else ""))
+        if (
+            norm_path in PROTECTED_PAGES
+            or ext in (".html", ".htm")
+            or norm_path.startswith("/html/")
+            or norm_path.startswith("/frontend/")
+        ):
+            target_path = sanitize_next_path(
+                norm_path + (f"?{request.url.query}" if request.url.query else "")
+            )
             quoted_target = urllib.parse.quote(target_path, safe="/?&=_-")
             response = RedirectResponse(url=f"/?next={quoted_target}", status_code=303)
             clear_auth_cookies(response)
@@ -397,7 +444,13 @@ class CSRFMiddleware(BaseHTTPMiddleware):
 
         # Ensure csrf_token is set on GET /, GET /signup, GET /login, GET /signin and GET /register
         clean_path = request.url.path.rstrip("/") or "/"
-        if request.method == "GET" and clean_path in ("/", "/signup", "/login", "/signin", "/register"):
+        if request.method == "GET" and clean_path in (
+            "/",
+            "/signup",
+            "/login",
+            "/signin",
+            "/register",
+        ):
             csrf_val = request.cookies.get("csrf_token") or generate_csrf_token()
             response.set_cookie(
                 key="csrf_token",

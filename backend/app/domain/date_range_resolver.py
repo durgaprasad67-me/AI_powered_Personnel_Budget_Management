@@ -108,9 +108,7 @@ def resolve_date_range(
         )
 
     # 2. Check comparisons between months (e.g. "between October and November")
-    month_comp_match = re.search(
-        r"\bbetween\s+([a-z]+)\s+and\s+([a-z]+)\b", clean_q
-    )
+    month_comp_match = re.search(r"\bbetween\s+([a-z]+)\s+and\s+([a-z]+)\b", clean_q)
     if month_comp_match:
         m1_name, m2_name = month_comp_match.group(1), month_comp_match.group(2)
         if m1_name in MONTH_NAMES and m2_name in MONTH_NAMES:
@@ -235,9 +233,7 @@ def resolve_date_range(
         )
 
     # 11. "This year" / "throughout this year" / "current year"
-    if re.search(
-        r"\b(?:this|throughout\s+this|current|present)\s+year\b", clean_q
-    ):
+    if re.search(r"\b(?:this|throughout\s+this|current|present)\s+year\b", clean_q):
         y_start = Date(today.year, 1, 1)
         return DateRangeResult(
             start_date=y_start,

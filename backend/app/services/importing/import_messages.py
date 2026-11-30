@@ -60,7 +60,9 @@ def render_message(code: str, **kwargs: Any) -> str:
     """Render a user-facing message from the catalog, falling back gracefully if unknown."""
     template = TEMPLATES.get(code)
     if not template:
-        return f"Import issue ({code}): " + " ".join(f"{k}={v}" for k, v in kwargs.items())
+        return f"Import issue ({code}): " + " ".join(
+            f"{k}={v}" for k, v in kwargs.items()
+        )
     try:
         return template.format(**kwargs)
     except KeyError:
@@ -108,13 +110,15 @@ def group_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
         else:
             summary = sample_msgs[(code, column)]
 
-        grouped_list.append({
-            "code": code,
-            "column": column,
-            "count": count,
-            "rows": rows[:10],
-            "total_rows_affected": count,
-            "message": summary,
-        })
+        grouped_list.append(
+            {
+                "code": code,
+                "column": column,
+                "count": count,
+                "rows": rows[:10],
+                "total_rows_affected": count,
+                "message": summary,
+            }
+        )
 
     return grouped_list

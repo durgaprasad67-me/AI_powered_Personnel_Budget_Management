@@ -47,7 +47,9 @@ async def verify_step2():
 
     assert pwd_hash.startswith("$argon2id$"), "Password hash is not Argon2id"
     assert verify_password(plain_pass, pwd_hash), "Password verification failed"
-    assert not verify_password("WrongPassword!", pwd_hash), "Password verification false-positive"
+    assert not verify_password("WrongPassword!", pwd_hash), (
+        "Password verification false-positive"
+    )
 
     created_user = await user_repo.create(
         {
@@ -130,7 +132,9 @@ async def verify_step2():
     session_indexes = await db[SESSIONS].index_information()
     assert "sessions_expires_at_ttl" in session_indexes
     assert session_indexes["sessions_expires_at_ttl"].get("expireAfterSeconds") == 0
-    print("[4/6] Sessions created, verified, and TTL index (expireAfterSeconds=0) confirmed.")
+    print(
+        "[4/6] Sessions created, verified, and TTL index (expireAfterSeconds=0) confirmed."
+    )
 
     # 4. Verify User Scoping on Financial Goals
     goal_repo = GoalRepository(db[FINANCIAL_GOALS])
@@ -171,13 +175,17 @@ async def verify_step2():
     assert await goal_repo.get(goal_a["id"], user_id=user_b) is None
 
     # Isolation on update
-    updated_forbidden = await goal_repo.update(goal_b["id"], {"name": "Hacked"}, user_id=user_a)
+    updated_forbidden = await goal_repo.update(
+        goal_b["id"], {"name": "Hacked"}, user_id=user_a
+    )
     assert updated_forbidden is None
 
     # Clean up test goals
     await goal_repo.delete(goal_a["id"], user_id=user_a)
     await goal_repo.delete(goal_b["id"], user_id=user_b)
-    print("[5/6] Multi-user data isolation on Goals verified (User A cannot view/edit User B).")
+    print(
+        "[5/6] Multi-user data isolation on Goals verified (User A cannot view/edit User B)."
+    )
 
     # 5. Verify Migration Script (Dry-Run and Apply)
     dry_run_report = await run_migration(apply=False)

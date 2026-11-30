@@ -57,10 +57,18 @@ async def get_rag_documents(
     return [
         {
             "doc_id": str(document.get("doc_id") or document.get("document_id") or ""),
-            "source": str(document.get("source") or document.get("original_filename") or "Knowledge base"),
-            "chunk_count": int(document.get("chunk_count") or document.get("chunks_created") or 0),
+            "source": str(
+                document.get("source")
+                or document.get("original_filename")
+                or "Knowledge base"
+            ),
+            "chunk_count": int(
+                document.get("chunk_count") or document.get("chunks_created") or 0
+            ),
             "vector_index_status": str(
-                document.get("status") or document.get("vector_index_status") or "pending"
+                document.get("status")
+                or document.get("vector_index_status")
+                or "pending"
             ),
         }
         for document in documents
@@ -131,11 +139,7 @@ async def index_knowledge_document(
     raw_filename = file.filename or ""
     filename = Path(raw_filename.replace("\\", "/")).name
     extension = Path(filename).suffix.lower()
-    if (
-        not filename
-        or filename in {".", ".."}
-        or extension not in SUPPORTED_EXTENSIONS
-    ):
+    if not filename or filename in {".", ".."} or extension not in SUPPORTED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             detail=(
@@ -174,13 +178,20 @@ async def index_knowledge_document(
         if (
             existing_doc is not None
             and existing_doc.get("content_hash") == document_hash
-            and (existing_doc.get("status") == "completed" or existing_doc.get("vector_index_status") == "completed")
+            and (
+                existing_doc.get("status") == "completed"
+                or existing_doc.get("vector_index_status") == "completed"
+            )
         ):
             is_current = await run_in_threadpool(
                 document_vectors_are_current, doc_id, user_id, document_hash
             )
             if is_current:
-                chunk_count = int(existing_doc.get("chunk_count") or existing_doc.get("chunks_created") or 0)
+                chunk_count = int(
+                    existing_doc.get("chunk_count")
+                    or existing_doc.get("chunks_created")
+                    or 0
+                )
                 return DocumentIndexResponse(
                     doc_id=doc_id,
                     filename=filename,

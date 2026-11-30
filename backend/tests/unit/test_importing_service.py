@@ -1,7 +1,6 @@
 import asyncio
 
 import pytest
-
 from app.core.exceptions import InvalidInputError
 from app.services.importing.service import (
     extract_transactions,

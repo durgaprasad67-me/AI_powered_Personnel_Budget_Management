@@ -112,6 +112,7 @@ app.add_middleware(
 # EXCEPTION HANDLERS
 # ==============================================================================
 
+
 @app.exception_handler(AllKeysExhausted)
 async def gemini_keys_exhausted_handler(request: Request, exc: AllKeysExhausted):
     retry_after = max(1, ceil(exc.retry_in))
@@ -138,7 +139,9 @@ async def http_exception_handler(request: Request, exc: HTTPException):
             headers=exc.headers,
             content=exc.detail,
         )
-    if request.url.path.startswith("/api/auth") or request.url.path.startswith("/api/v1/auth"):
+    if request.url.path.startswith("/api/auth") or request.url.path.startswith(
+        "/api/v1/auth"
+    ):
         return JSONResponse(
             status_code=exc.status_code,
             headers=exc.headers,
@@ -183,7 +186,9 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             msg = msg[len("Value error, ") :]
         errors[field] = msg
 
-    if request.url.path.startswith("/api/auth") or request.url.path.startswith("/api/v1/auth"):
+    if request.url.path.startswith("/api/auth") or request.url.path.startswith(
+        "/api/v1/auth"
+    ):
         return JSONResponse(
             status_code=422,
             content={
@@ -241,6 +246,7 @@ STATIC_CSS_DIR = STATIC_DIR / "css"
 STATIC_JS_DIR = STATIC_DIR / "js"
 
 import mimetypes
+
 mimetypes.init()
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("application/javascript", ".js")
@@ -253,9 +259,13 @@ if STATIC_ASSETS_DIR.exists():
     images_dir = STATIC_ASSETS_DIR / "images"
     icons_dir = STATIC_ASSETS_DIR / "icons"
     if images_dir.exists():
-        app.mount("/static/images", StaticFiles(directory=images_dir), name="static_images")
+        app.mount(
+            "/static/images", StaticFiles(directory=images_dir), name="static_images"
+        )
     if icons_dir.exists():
-        app.mount("/static/icons", StaticFiles(directory=icons_dir), name="static_icons")
+        app.mount(
+            "/static/icons", StaticFiles(directory=icons_dir), name="static_icons"
+        )
 
 # Mount primary /static directory (serves /static/assets, /static/css, /static/js)
 if STATIC_DIR.exists():

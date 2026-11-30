@@ -49,23 +49,19 @@ ADDITIONAL STRICT RAG-ONLY RULES:
 6. Response Scope and Brevity: For simple factual, list, or comparison questions, provide only the direct factual answer supported by the retrieved records. Do not append unrequested financial summaries, total income or expenses, category breakdowns, generic tips, or unsolicited recommendations.
 """.strip()
 
-DEFAULT_SYSTEM_PROMPT = f"{EXISTING_SYSTEM_PROMPT_RULES}\n\n{ADDITIONAL_STRICT_RAG_RULES}\n"
+DEFAULT_SYSTEM_PROMPT = (
+    f"{EXISTING_SYSTEM_PROMPT_RULES}\n\n{ADDITIONAL_STRICT_RAG_RULES}\n"
+)
 
 _DELIMITER_PATTERN = re.compile(
     r"</?\s*(?:untrusted_retrieved_context|retrieved_chunk|conversation_history|question)\b[^>]*>",
     re.IGNORECASE,
 )
 _MONTHS = {
-    name.casefold(): index
-    for index, name in enumerate(calendar.month_name)
-    if name
+    name.casefold(): index for index, name in enumerate(calendar.month_name) if name
 }
 _MONTHS.update(
-    {
-        name.casefold(): index
-        for index, name in enumerate(calendar.month_abbr)
-        if name
-    }
+    {name.casefold(): index for index, name in enumerate(calendar.month_abbr) if name}
 )
 _CURRENCY_AMOUNT = re.compile(r"(?:₹|\bINR\s*)(\d[\d,]*(?:\.\d{1,2})?)", re.I)
 COMPUTED_RESULT_SYSTEM_PROMPT = """
@@ -98,14 +94,32 @@ def extract_question_subject(question: str) -> str:
         (r"^(?:show\s+me\s+my\s+)(.*)$", r"your \1"),
         (r"^(?:show\s+me\s+the\s+)(.*)$", r"the \1"),
         (r"^(?:show\s+me\s+)(.*)$", r"\1"),
-        (r"^(?:can\s+you\s+(?:find|show|tell\s+me)\s+(?:about\s+)?my\s+)(.*)$", r"your \1"),
-        (r"^(?:can\s+you\s+(?:find|show|tell\s+me)\s+(?:about\s+)?the\s+)(.*)$", r"the \1"),
+        (
+            r"^(?:can\s+you\s+(?:find|show|tell\s+me)\s+(?:about\s+)?my\s+)(.*)$",
+            r"your \1",
+        ),
+        (
+            r"^(?:can\s+you\s+(?:find|show|tell\s+me)\s+(?:about\s+)?the\s+)(.*)$",
+            r"the \1",
+        ),
         (r"^(?:can\s+you\s+(?:find|show|tell\s+me)\s+(?:about\s+)?)(.*)$", r"\1"),
         (r"^(?:do\s+i\s+have\s+(?:any\s+)?)(.*)$", r"your \1"),
-        (r"^(?:is\s+my\s+)(.*?)(?:\s+(?:₹|\$|\d+|more|less|over|under|equal).*|\?|$)", r"your \1"),
-        (r"^(?:is\s+there\s+(?:any\s+)?(?:info|information)\s+(?:about|on)\s+my\s+)(.*)$", r"your \1"),
-        (r"^(?:is\s+there\s+(?:any\s+)?(?:info|information)\s+(?:about|on)\s+the\s+)(.*)$", r"the \1"),
-        (r"^(?:is\s+there\s+(?:any\s+)?(?:info|information)\s+(?:about|on)\s+)(.*)$", r"\1"),
+        (
+            r"^(?:is\s+my\s+)(.*?)(?:\s+(?:₹|\$|\d+|more|less|over|under|equal).*|\?|$)",
+            r"your \1",
+        ),
+        (
+            r"^(?:is\s+there\s+(?:any\s+)?(?:info|information)\s+(?:about|on)\s+my\s+)(.*)$",
+            r"your \1",
+        ),
+        (
+            r"^(?:is\s+there\s+(?:any\s+)?(?:info|information)\s+(?:about|on)\s+the\s+)(.*)$",
+            r"the \1",
+        ),
+        (
+            r"^(?:is\s+there\s+(?:any\s+)?(?:info|information)\s+(?:about|on)\s+)(.*)$",
+            r"\1",
+        ),
         (r"^(?:who\s+(?:is|was)\s+)(.*)$", r"\1"),
     ]
 
@@ -150,9 +164,9 @@ def _log_chunk_id(document, user_id: str, user_ref: str) -> str:
     prefix = f"doc:{user_id}:"
     transaction_prefix = f"txn:{user_id}:"
     if identifier.startswith(prefix):
-        return f"doc:{user_ref}:{identifier[len(prefix):]}"
+        return f"doc:{user_ref}:{identifier[len(prefix) :]}"
     if identifier.startswith(transaction_prefix):
-        return f"txn:{user_ref}:{identifier[len(transaction_prefix):]}"
+        return f"txn:{user_ref}:{identifier[len(transaction_prefix) :]}"
     return hashlib.sha256(identifier.encode("utf-8")).hexdigest()[:16]
 
 
@@ -267,7 +281,11 @@ def _category_for_question(question: str, breakdown: list[Any]):
     for item in breakdown:
         category = str(item.category)
         normalized = re.sub(r"[^a-z]+", "", category.casefold())
-        singular = normalized[:-3] + "y" if normalized.endswith("ies") else normalized.rstrip("s")
+        singular = (
+            normalized[:-3] + "y"
+            if normalized.endswith("ies")
+            else normalized.rstrip("s")
+        )
         if normalized in words or singular in words:
             return item
     aliases = {
@@ -282,8 +300,16 @@ def _category_for_question(question: str, breakdown: list[Any]):
     for word, category in aliases.items():
         if word in words:
             return next(
-                (item for item in breakdown if str(item.category).casefold() == category),
-                {"category": category.title(), "total_amount": 0.0, "transaction_count": 0},
+                (
+                    item
+                    for item in breakdown
+                    if str(item.category).casefold() == category
+                ),
+                {
+                    "category": category.title(),
+                    "total_amount": 0.0,
+                    "transaction_count": 0,
+                },
             )
     return None
 
@@ -319,26 +345,23 @@ async def _phrase_computed_result(
     )
     if not answer.strip():
         return fallback
-    answer_numbers = set(
-        re.findall(r"(?<![A-Za-z])\d[\d,]*(?:\.\d{1,2})?", answer)
-    )
-    required = {
-        _money(value).removeprefix("₹")
-        for value in (required_amounts or [])
-    }
+    answer_numbers = set(re.findall(r"(?<![A-Za-z])\d[\d,]*(?:\.\d{1,2})?", answer))
+    required = {_money(value).removeprefix("₹") for value in (required_amounts or [])}
     required.update(str(value) for value in (required_counts or []))
-    allowed_numbers = set(
-        re.findall(r"(?<![A-Za-z])\d[\d,]*(?:\.\d{1,2})?", facts)
-    )
+    allowed_numbers = set(re.findall(r"(?<![A-Za-z])\d[\d,]*(?:\.\d{1,2})?", facts))
     allowed_numbers.add(str(date.today().year))
-    if not required.issubset(answer_numbers) or not answer_numbers.issubset(allowed_numbers):
+    if not required.issubset(answer_numbers) or not answer_numbers.issubset(
+        allowed_numbers
+    ):
         return fallback
     return answer.strip()
 
 
 def _category_key(value: str) -> str:
     normalized = re.sub(r"[^a-z]+", "", value.casefold())
-    return normalized[:-3] + "y" if normalized.endswith("ies") else normalized.rstrip("s")
+    return (
+        normalized[:-3] + "y" if normalized.endswith("ies") else normalized.rstrip("s")
+    )
 
 
 def _budget_limit(
@@ -357,7 +380,10 @@ def _budget_limit(
         if not re.search(r"\b(budget|limit)\b", text, re.I):
             continue
         text_lower = text.casefold()
-        if re.search(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b", text_lower):
+        if re.search(
+            r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b",
+            text_lower,
+        ):
             if month_name.casefold() not in text_lower:
                 continue
         year_matches = re.findall(r"\b20\d{2}\b", text)
@@ -396,9 +422,31 @@ async def _answer_arithmetic(
         user_id=user_id,
     )
     category = _category_for_question(question, summary.category_breakdown)
-    category_name = str(category.category if hasattr(category, "category") else category["category"]) if category else None
-    category_amount = float(category.total_amount if hasattr(category, "total_amount") else category["total_amount"]) if category else None
-    category_count = int(category.transaction_count if hasattr(category, "transaction_count") else category["transaction_count"]) if category else None
+    category_name = (
+        str(
+            category.category if hasattr(category, "category") else category["category"]
+        )
+        if category
+        else None
+    )
+    category_amount = (
+        float(
+            category.total_amount
+            if hasattr(category, "total_amount")
+            else category["total_amount"]
+        )
+        if category
+        else None
+    )
+    category_count = (
+        int(
+            category.transaction_count
+            if hasattr(category, "transaction_count")
+            else category["transaction_count"]
+        )
+        if category
+        else None
+    )
 
     if re.search(r"\b(remain(?:s|ing)?|left|on track)\b", question, re.I):
         limit = _budget_limit(
@@ -410,7 +458,11 @@ async def _answer_arithmetic(
         if limit is None:
             return NO_ANSWER_REPLY
         limit_amount, _source = limit
-        spent = category_amount if category_amount is not None else float(summary.total_expenses)
+        spent = (
+            category_amount
+            if category_amount is not None
+            else float(summary.total_expenses)
+        )
         remaining = round(limit_amount - spent, 2)
         subject = f" {category_name}" if category_name else ""
         fallback = (
@@ -433,7 +485,9 @@ async def _answer_arithmetic(
 
     if re.search(r"\baverage|\bavg\b", question, re.I):
         if category is None:
-            count = sum(int(item.transaction_count) for item in summary.category_breakdown)
+            count = sum(
+                int(item.transaction_count) for item in summary.category_breakdown
+            )
             total = float(summary.total_expenses)
             subject = "expense"
         else:
@@ -458,7 +512,9 @@ async def _answer_arithmetic(
 
     if re.search(r"\b(count|how many)\b", question, re.I):
         if category is None:
-            count = sum(int(item.transaction_count) for item in summary.category_breakdown)
+            count = sum(
+                int(item.transaction_count) for item in summary.category_breakdown
+            )
             subject = "expenses"
         else:
             count = category_count or 0
@@ -543,7 +599,9 @@ async def answer_with_rag(
 
     is_named, target_name = detect_named_person_query(question)
     if OTHER_USER_QUERY_PATTERN.search(question) or is_named:
-        name_ref = f"'{target_name}' or other individuals" if target_name else "another user"
+        name_ref = (
+            f"'{target_name}' or other individuals" if target_name else "another user"
+        )
         return {
             "question": question,
             "answer": (
@@ -589,7 +647,10 @@ async def answer_with_rag(
         (document, score)
         for document, score in matches
         if score >= threshold
-        and ((document.metadata or {}).get("user_id") == user_id or (document.metadata or {}).get("user_id") is None)
+        and (
+            (document.metadata or {}).get("user_id") == user_id
+            or (document.metadata or {}).get("user_id") is None
+        )
     ][:target_k]
     candidate_events = [
         {
@@ -623,19 +684,23 @@ async def answer_with_rag(
                     "event": "rag_retrieval_debug",
                     "request_id": request_id,
                     "question": question,
-                    "chunks": [
-                        document.page_content for document, _score in matches
-                    ],
+                    "chunks": [document.page_content for document, _score in matches],
                 },
                 separators=(",", ":"),
                 ensure_ascii=False,
             )
         )
 
-    source_chunks = [_source_chunk(document, score, user_id) for document, score in passed]
+    source_chunks = [
+        _source_chunk(document, score, user_id) for document, score in passed
+    ]
     sources = list(dict.fromkeys(item["source"] for item in source_chunks))
 
-    if _is_arithmetic_question(question) and analytics is not None and not re.search(r"\b(pdf|docx|txt|document)\b", question, re.I):
+    if (
+        _is_arithmetic_question(question)
+        and analytics is not None
+        and not re.search(r"\b(pdf|docx|txt|document)\b", question, re.I)
+    ):
         answer = await _answer_arithmetic(
             question,
             user_id,

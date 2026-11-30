@@ -26,11 +26,7 @@ router = APIRouter(tags=["Analytics"])
 def _budget_range(budget: dict) -> tuple[Date, Date]:
     start = Date.fromisoformat(str(budget["start_date"]))
     raw_end = budget.get("end_date")
-    end = (
-        Date.fromisoformat(str(raw_end))
-        if raw_end
-        else period_end(start)
-    )
+    end = Date.fromisoformat(str(raw_end)) if raw_end else period_end(start)
     return start, end
 
 
@@ -86,8 +82,7 @@ def _active_budget_roots(
         budget
         for budget in active
         if not any(
-            other is not budget and _budget_covers(other, budget)
-            for other in active
+            other is not budget and _budget_covers(other, budget) for other in active
         )
     ]
 
@@ -166,9 +161,7 @@ async def dashboard(
 
     # A category budget under an All budget is a sub-allocation, not a second
     # independent allocation. Count only the broadest active budgets.
-    top_level_budgets = _active_budget_roots(
-        budgets["items"], start_date, end_date
-    )
+    top_level_budgets = _active_budget_roots(budgets["items"], start_date, end_date)
     allocated_budget = 0.0
     available_allocated_budget = 0.0
     for budget in top_level_budgets:
@@ -178,7 +171,9 @@ async def dashboard(
         spent = sum(
             float(transaction["amount"])
             for transaction in transactions
-            if usage_start.isoformat() <= str(transaction["date"]) <= usage_end.isoformat()
+            if usage_start.isoformat()
+            <= str(transaction["date"])
+            <= usage_end.isoformat()
             and _transaction_matches_budget(transaction, budget)
         )
         limit = float(budget["amount"])

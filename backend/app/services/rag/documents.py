@@ -94,10 +94,7 @@ def _parse_csv(filename: str, content: bytes) -> list[Document]:
     headers = matrix[0]
     if not any(headers):
         raise ValueError("CSV document must contain a header row.")
-    rows = [
-        (row + [""] * len(headers))[: len(headers)]
-        for row in matrix[1:]
-    ]
+    rows = [(row + [""] * len(headers))[: len(headers)] for row in matrix[1:]]
     return [_table_document(headers, rows, source=filename)] if rows else []
 
 
@@ -127,10 +124,7 @@ def _parse_xlsx(filename: str, content: bytes) -> list[Document]:
             if not matrix:
                 continue
             headers = matrix[0]
-            rows = [
-                (row + [""] * len(headers))[: len(headers)]
-                for row in matrix[1:]
-            ]
+            rows = [(row + [""] * len(headers))[: len(headers)] for row in matrix[1:]]
             if rows:
                 parsed.append(
                     _table_document(

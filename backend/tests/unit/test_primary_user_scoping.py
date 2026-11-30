@@ -1,8 +1,7 @@
 import asyncio
-from datetime import datetime, timezone, timedelta
-import pytest
-from starlette.testclient import TestClient
+from datetime import datetime, timedelta, timezone
 
+import pytest
 from app.api.deps import (
     get_budget_service,
     get_goal_service,
@@ -12,13 +11,13 @@ from app.api.deps import (
 )
 from app.core.security import create_access_token, hash_password, hash_refresh_token
 from app.core.user_context import (
-    DEFAULT_CURRENT_USER_ID,
     build_user_scope_filter,
 )
 from app.main import app
 from app.services.budgets import BudgetService
 from app.services.goals import GoalService
 from app.services.transactions import TransactionService
+from starlette.testclient import TestClient
 from tests.fakes import (
     FakeBudgetRepository,
     FakeGoalRepository,
@@ -39,7 +38,9 @@ def isolation_env():
     app.dependency_overrides.clear()
     app.dependency_overrides[get_user_repository] = lambda: user_repo
     app.dependency_overrides[get_session_repository] = lambda: session_repo
-    app.dependency_overrides[get_transaction_service] = lambda: TransactionService(tx_repo, budget_repo)
+    app.dependency_overrides[get_transaction_service] = lambda: TransactionService(
+        tx_repo, budget_repo
+    )
     app.dependency_overrides[get_budget_service] = lambda: BudgetService(budget_repo)
     app.dependency_overrides[get_goal_service] = lambda: GoalService(goal_repo)
 

@@ -42,6 +42,7 @@ def test_scenario_a_clean_11_rows_sample_file(client, overrides):
     content = _read_fixture("clean_11_rows.csv")
 
     vector_synced = []
+
     async def mock_sync(txs, *, user_id, repository):
         vector_synced.extend(txs)
         return True
@@ -125,22 +126,31 @@ def test_scenario_c_file_with_2_duplicates_skips_duplicates(client, overrides):
     """File with 2 duplicate rows and 9 new rows -> only 9 inserted, only 9 embedded."""
     repo = overrides["transactions"]
     # Pre-insert matching rows 2 and 3 from clean_11_rows.csv
-    asyncio.run(repo.create({
-        "date": "2026-01-05",
-        "description": "Monthly salary",
-        "amount": 52000.0,
-        "transaction_type": "income",
-        "category": "salary",
-    }))
-    asyncio.run(repo.create({
-        "date": "2026-01-11",
-        "description": "Apartment rent",
-        "amount": 14500.0,
-        "transaction_type": "expense",
-        "category": "housing",
-    }))
+    asyncio.run(
+        repo.create(
+            {
+                "date": "2026-01-05",
+                "description": "Monthly salary",
+                "amount": 52000.0,
+                "transaction_type": "income",
+                "category": "salary",
+            }
+        )
+    )
+    asyncio.run(
+        repo.create(
+            {
+                "date": "2026-01-11",
+                "description": "Apartment rent",
+                "amount": 14500.0,
+                "transaction_type": "expense",
+                "category": "housing",
+            }
+        )
+    )
 
     vector_synced = []
+
     async def mock_sync(txs, *, user_id, repository):
         vector_synced.extend(txs)
         return True
@@ -176,7 +186,11 @@ def test_scenario_c_file_with_2_duplicates_skips_duplicates(client, overrides):
         assert len(commit_data["records"]) == 9
         # Zero vector calls for the 2 duplicates
         assert len(vector_synced) == 9
-        assert all(t["description"] not in ("Monthly salary", "Apartment rent") or t["date"] not in ("2026-01-05", "2026-01-11") for t in vector_synced)
+        assert all(
+            t["description"] not in ("Monthly salary", "Apartment rent")
+            or t["date"] not in ("2026-01-05", "2026-01-11")
+            for t in vector_synced
+        )
     finally:
         if orig_service:
             app.dependency_overrides[get_transaction_service] = orig_service
@@ -188,8 +202,7 @@ def test_scenario_c_file_with_2_duplicates_skips_duplicates(client, overrides):
 def test_scenario_d_missing_required_column_amount(client, overrides):
     """File with missing required column (e.g. no 'Amount') -> 422, clear error."""
     csv_missing_amount_col = (
-        b"Date,Description,Type,Category\n"
-        b"2026-01-05,Monthly salary,income,salary\n"
+        b"Date,Description,Type,Category\n2026-01-05,Monthly salary,income,salary\n"
     )
 
     val = client.post(
@@ -200,7 +213,9 @@ def test_scenario_d_missing_required_column_amount(client, overrides):
     data = val.json()
     assert data["status"] == "rejected"
     assert data["code"] == "MISSING_COLUMNS"
-    assert "Amount" in data["message"] or any("Amount" in iss.get("message", "") for iss in data.get("errors", []))
+    assert "Amount" in data["message"] or any(
+        "Amount" in iss.get("message", "") for iss in data.get("errors", [])
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -210,9 +225,9 @@ def test_scenario_e_invalid_rows_lists_spreadsheet_row_numbers(client, overrides
     """File with invalid rows -> 422, lists every bad row with spreadsheet row number."""
     csv_content = (
         b"Date,Description,Amount,Type,Category\n"
-        b"not-a-date,Valid desc,500,expense,food\n"        # Row 2: Bad date
-        b"2026-06-01,Valid desc,-50,expense,food\n"        # Row 3: Non-positive amount
-        b"2026-06-02,Valid desc,100,unknown_type,food\n"   # Row 4: Invalid type
+        b"not-a-date,Valid desc,500,expense,food\n"  # Row 2: Bad date
+        b"2026-06-01,Valid desc,-50,expense,food\n"  # Row 3: Non-positive amount
+        b"2026-06-02,Valid desc,100,unknown_type,food\n"  # Row 4: Invalid type
     )
 
     val = client.post(
@@ -262,7 +277,11 @@ def test_scenario_g_header_only_file_rejected(client, overrides):
     data = val.json()
     assert data["status"] == "rejected"
     assert data["code"] in ("HEADER_ONLY", "NO_TRANSACTIONS_FOUND")
-    assert "no data rows" in data["message"].lower() or "no transactions" in data["message"].lower() or "header" in data["message"].lower()
+    assert (
+        "no data rows" in data["message"].lower()
+        or "no transactions" in data["message"].lower()
+        or "header" in data["message"].lower()
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -287,7 +306,12 @@ def test_scenario_h_non_tabular_file_rejected(client, overrides):
     assert val_bin.status_code == 422
     data_bin = val_bin.json()
     assert data_bin["status"] == "rejected"
-    assert data_bin["code"] in ("CORRUPT_FILE", "HEADER_ONLY", "INVALID_FILE", "BINARY_CSV")
+    assert data_bin["code"] in (
+        "CORRUPT_FILE",
+        "HEADER_ONLY",
+        "INVALID_FILE",
+        "BINARY_CSV",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -299,13 +323,17 @@ def test_scenario_i_confirmation_flow_5_duplicates(client, overrides):
 
     # Pre-insert 5 transactions
     for i in range(1, 6):
-        asyncio.run(repo.create({
-            "date": f"2026-06-{i:02d}",
-            "description": f"Salary part {i}",
-            "amount": 1000.0,
-            "transaction_type": "income",
-            "category": "salary",
-        }))
+        asyncio.run(
+            repo.create(
+                {
+                    "date": f"2026-06-{i:02d}",
+                    "description": f"Salary part {i}",
+                    "amount": 1000.0,
+                    "transaction_type": "income",
+                    "category": "salary",
+                }
+            )
+        )
 
     # 10 rows: 5 duplicates + 5 new
     rows = ["Date,Description,Amount,Type,Category"]
@@ -346,13 +374,17 @@ def test_scenario_i_confirmation_flow_import_all(client, overrides):
 
     # Pre-insert 5 transactions
     for i in range(1, 6):
-        asyncio.run(repo.create({
-            "date": f"2026-07-{i:02d}",
-            "description": f"Bonus {i}",
-            "amount": 500.0,
-            "transaction_type": "income",
-            "category": "salary",
-        }))
+        asyncio.run(
+            repo.create(
+                {
+                    "date": f"2026-07-{i:02d}",
+                    "description": f"Bonus {i}",
+                    "amount": 500.0,
+                    "transaction_type": "income",
+                    "category": "salary",
+                }
+            )
+        )
 
     rows = ["Date,Description,Amount,Type,Category"]
     for i in range(1, 6):
@@ -385,20 +417,26 @@ def test_scenario_i_confirmation_flow_20_duplicates_out_of_43(client, overrides)
 
     # Pre-insert 20 transactions
     for i in range(1, 21):
-        asyncio.run(repo.create({
-            "date": f"2026-08-{i:02d}",
-            "description": f"Pre-existing {i}",
-            "amount": 1000.0 * i,
-            "transaction_type": "income",
-            "category": "salary",
-        }))
+        asyncio.run(
+            repo.create(
+                {
+                    "date": f"2026-08-{i:02d}",
+                    "description": f"Pre-existing {i}",
+                    "amount": 1000.0 * i,
+                    "transaction_type": "income",
+                    "category": "salary",
+                }
+            )
+        )
 
     # 43 rows total: 20 duplicates + 23 new rows
     rows = ["Date,Description,Amount,Type,Category"]
     for i in range(1, 21):
         rows.append(f"2026-08-{i:02d},Pre-existing {i},{1000.0 * i},income,salary")
     for i in range(21, 44):
-        rows.append(f"2026-09-{i - 20:02d},New transaction {i},{500.0 * i},expense,food")
+        rows.append(
+            f"2026-09-{i - 20:02d},New transaction {i},{500.0 * i},expense,food"
+        )
     csv_content = "\n".join(rows).encode("utf-8")
 
     val = client.post(
@@ -426,7 +464,6 @@ def test_scenario_i_confirmation_flow_20_duplicates_out_of_43(client, overrides)
     res_all = commit_all.json()
     assert len(res_all["records"]) == 43
     assert res_all["summary"]["duplicates"] == 0 or res_all["imported_records"] == 43
-
 
 
 # ---------------------------------------------------------------------------
@@ -505,7 +542,11 @@ def test_scenario_j_add_transaction_page_still_works(client, overrides):
     )
     assert overdraw_resp.status_code == 422
     err_text = overdraw_resp.json()["detail"].lower()
-    assert "cashout failed" in err_text or "available balance" in err_text or "cash outflows exceed" in err_text
+    assert (
+        "cashout failed" in err_text
+        or "available balance" in err_text
+        or "cash outflows exceed" in err_text
+    )
 
     # 6. Verify MongoDB record has auto-generated fingerprint
     repo = overrides["transactions"]

@@ -1,13 +1,13 @@
 from datetime import datetime, timedelta, timezone
-import pytest
-from fastapi.testclient import TestClient
 
+import pytest
 from app.api.deps import (
     get_session_repository,
     get_user_repository,
 )
 from app.core.security import hash_password
 from app.main import app
+from fastapi.testclient import TestClient
 from tests.fakes import FakeSessionRepository, FakeUserRepository
 
 
@@ -34,6 +34,7 @@ def client(fake_user_repo, fake_session_repo):
 @pytest.fixture
 def registered_user(fake_user_repo):
     import asyncio
+
     user = asyncio.run(
         fake_user_repo.create(
             {
@@ -50,6 +51,7 @@ def registered_user(fake_user_repo):
 # 1. LOGIN TESTS
 # ==============================================================================
 
+
 def test_login_user_not_found_401(client):
     res = client.post(
         "/api/auth/login",
@@ -59,7 +61,10 @@ def test_login_user_not_found_401(client):
     data = res.json()
     assert data["success"] is False
     assert data["error"]["code"] == "USER_NOT_FOUND"
-    assert "We couldn't find an account with this email/username" in data["error"]["message"]
+    assert (
+        "We couldn't find an account with this email/username"
+        in data["error"]["message"]
+    )
     assert data["error"]["field"] == "identifier"
 
 
@@ -122,11 +127,16 @@ def test_login_success_by_username_and_by_email(client, registered_user):
 # 2. COOKIES & REMEMBER ME TESTS
 # ==============================================================================
 
+
 def test_login_cookies_session_vs_remember_me(client, registered_user):
     # 1. Unchecked remember_me => session cookies (max_age is None)
     res_session = client.post(
         "/api/auth/login",
-        json={"identifier": "charlie_test", "password": "Valid#Pass2026!", "remember_me": False},
+        json={
+            "identifier": "charlie_test",
+            "password": "Valid#Pass2026!",
+            "remember_me": False,
+        },
     )
     assert res_session.status_code == 200
     cookies_header = res_session.headers.get_list("set-cookie")
@@ -141,7 +151,11 @@ def test_login_cookies_session_vs_remember_me(client, registered_user):
     # 2. Checked remember_me => persistent cookies (Max-Age present)
     res_remember = client.post(
         "/api/auth/login",
-        json={"identifier": "charlie_test", "password": "Valid#Pass2026!", "remember_me": True},
+        json={
+            "identifier": "charlie_test",
+            "password": "Valid#Pass2026!",
+            "remember_me": True,
+        },
     )
     assert res_remember.status_code == 200
     remember_cookies = " ".join(res_remember.headers.get_list("set-cookie"))
@@ -151,6 +165,7 @@ def test_login_cookies_session_vs_remember_me(client, registered_user):
 # ==============================================================================
 # 3. CSRF PROTECTION TESTS
 # ==============================================================================
+
 
 def test_csrf_cookie_set_on_pages_and_exempt_on_login_register(client):
     # GET /login sets csrf_token cookie
@@ -164,7 +179,9 @@ def test_csrf_cookie_set_on_pages_and_exempt_on_login_register(client):
     assert "csrf_token=" in " ".join(res_reg_page.headers.get_list("set-cookie"))
 
 
-def test_csrf_protection_blocks_mutating_requests_with_invalid_header(client, registered_user):
+def test_csrf_protection_blocks_mutating_requests_with_invalid_header(
+    client, registered_user
+):
     # Log in first to get cookies
     login_res = client.post(
         "/api/auth/login",
@@ -204,6 +221,7 @@ def test_csrf_protection_blocks_mutating_requests_with_invalid_header(client, re
 # ==============================================================================
 # 4. REFRESH, LOGOUT, & ME TESTS
 # ==============================================================================
+
 
 def test_refresh_token_rotation_and_replay_detection(client, registered_user):
     # 1. Login
@@ -306,8 +324,12 @@ def test_get_me_returns_user_details_and_no_sensitive_fields(client, registered_
 # 5. ACCESS TOKEN VERIFICATION CHECKS REVOKED / EXPIRED SESSION
 # ==============================================================================
 
-def test_access_token_fails_when_session_revoked(client, registered_user, fake_session_repo):
+
+def test_access_token_fails_when_session_revoked(
+    client, registered_user, fake_session_repo
+):
     import asyncio
+
     login_res = client.post(
         "/api/auth/login",
         json={"identifier": "charlie_test", "password": "Valid#Pass2026!"},
@@ -324,7 +346,9 @@ def test_access_token_fails_when_session_revoked(client, registered_user, fake_s
     assert me_res.json()["error"]["code"] == "SESSION_REVOKED"
 
 
-def test_access_token_fails_when_session_expired(client, registered_user, fake_session_repo):
+def test_access_token_fails_when_session_expired(
+    client, registered_user, fake_session_repo
+):
     login_res = client.post(
         "/api/auth/login",
         json={"identifier": "charlie_test", "password": "Valid#Pass2026!"},

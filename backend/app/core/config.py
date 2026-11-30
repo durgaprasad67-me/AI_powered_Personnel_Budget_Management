@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     gemini_request_timeout_seconds: float = Field(default=30.0, gt=0)
     gemini_max_output_tokens: int = Field(default=1024, ge=1, le=65536)
     chroma_persist_directory: str = Field(
-        default_factory=lambda: str((Path(__file__).resolve().parents[2] / "chroma_db").resolve()),
+        default_factory=lambda: str(
+            (Path(__file__).resolve().parents[2] / "chroma_db").resolve()
+        ),
         description="Canonical absolute path to Chroma persistent store.",
     )
     chroma_collection_name: str = "finsight_knowledge"
@@ -95,7 +97,16 @@ class Settings(BaseSettings):
             "placeholder",
         }
         lower = clean.lower()
-        if clean in placeholders or any(p in lower for p in ("change_this", "changeme", "placeholder", "your_secret_key", "secret_key_placeholder")):
+        if clean in placeholders or any(
+            p in lower
+            for p in (
+                "change_this",
+                "changeme",
+                "placeholder",
+                "your_secret_key",
+                "secret_key_placeholder",
+            )
+        ):
             raise ValueError(
                 "JWT_SECRET is set to an insecure placeholder. App refuses to start."
             )
@@ -114,6 +125,7 @@ class Settings(BaseSettings):
             clean = value.strip()
             if clean.startswith("[") and clean.endswith("]"):
                 import json
+
                 try:
                     return json.loads(clean)
                 except Exception:
@@ -122,7 +134,6 @@ class Settings(BaseSettings):
         if isinstance(value, (list, tuple, set)):
             return list(value)
         return value
-
 
     @field_validator("gemini_api_keys", mode="before")
     @classmethod

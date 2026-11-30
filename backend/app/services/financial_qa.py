@@ -158,9 +158,13 @@ def classify_question_intent(question: str) -> IntentResult:
     # 6. Highest spending category: "Where did I spend the most", "where i spent most", "highest spending category"
     if (
         re.search(r"\b(?:spend|spent|spending)\s+(?:the\s+)?most\b", clean)
-        or re.search(r"\b(?:highest|biggest|largest)\s+(?:spending\s+)?category\b", clean)
+        or re.search(
+            r"\b(?:highest|biggest|largest)\s+(?:spending\s+)?category\b", clean
+        )
         or re.search(r"\bcategory\s+(?:did\s+i\s+)?spend\s+(?:the\s+)?most\b", clean)
-        or re.search(r"\bcategory\s+had\s+(?:the\s+)?(?:highest|most)\s+spending\b", clean)
+        or re.search(
+            r"\bcategory\s+had\s+(?:the\s+)?(?:highest|most)\s+spending\b", clean
+        )
     ):
         return IntentResult("HIGHEST_SPENDING_CATEGORY")
 
@@ -180,9 +184,14 @@ def classify_question_intent(question: str) -> IntentResult:
     # 9. Highest income month
     if re.search(
         r"\b(?:highest|biggest|maximum|most)\s+income\s+month\b", clean
-    ) or re.search(r"\bmonth\s+(?:had|with|generated)\s+(?:the\s+)?highest\s+(?:freelance\s+)?income\b", clean):
+    ) or re.search(
+        r"\bmonth\s+(?:had|with|generated)\s+(?:the\s+)?highest\s+(?:freelance\s+)?income\b",
+        clean,
+    ):
         if "freelance" in clean or "freelancing" in clean:
-            return IntentResult("HIGHEST_INCOME_SOURCE_MONTH", target_source="freelance")
+            return IntentResult(
+                "HIGHEST_INCOME_SOURCE_MONTH", target_source="freelance"
+            )
         return IntentResult("HIGHEST_INCOME_MONTH")
 
     # 10. Average monthly spending
@@ -213,7 +222,9 @@ def classify_question_intent(question: str) -> IntentResult:
     # 14. Freelance income
     if "freelance" in clean or "freelancing" in clean:
         if re.search(r"\bmonth\b", clean):
-            return IntentResult("HIGHEST_INCOME_SOURCE_MONTH", target_source="freelance")
+            return IntentResult(
+                "HIGHEST_INCOME_SOURCE_MONTH", target_source="freelance"
+            )
         return IntentResult("INCOME_BY_SOURCE", target_source="freelance")
 
     # 15. Total cash inflow
@@ -229,22 +240,35 @@ def classify_question_intent(question: str) -> IntentResult:
         return IntentResult("TOTAL_CASH_OUTFLOW")
 
     # Recommendation & Financial Planning Intents
-    if re.search(r"\b(?:exceeding|exceed|over)\s+(?:their\s+|my\s+)?budgets?\b", clean) or re.search(r"\bwhich\s+categor(?:y|ies)\s+.*budgets?\b", clean):
+    if re.search(
+        r"\b(?:exceeding|exceed|over)\s+(?:their\s+|my\s+)?budgets?\b", clean
+    ) or re.search(r"\bwhich\s+categor(?:y|ies)\s+.*budgets?\b", clean):
         return IntentResult("BUDGET_EXCEEDANCE")
 
-    if re.search(r"\b(?:unusual|unusually|outlier)\s+(?:high\s+)?(?:expenses?|spending|transactions?)\b", clean) or re.search(r"\bany\s+unusually\s+high\b", clean):
+    if re.search(
+        r"\b(?:unusual|unusually|outlier)\s+(?:high\s+)?(?:expenses?|spending|transactions?)\b",
+        clean,
+    ) or re.search(r"\bany\s+unusually\s+high\b", clean):
         return IntentResult("UNUSUAL_EXPENSES")
 
-    if re.search(r"\bwhat\s+spending\s+pattern\b", clean) or re.search(r"\bspending\s+patterns?\s+(?:should\s+i\s+watch|to\s+watch)\b", clean):
+    if re.search(r"\bwhat\s+spending\s+pattern\b", clean) or re.search(
+        r"\bspending\s+patterns?\s+(?:should\s+i\s+watch|to\s+watch)\b", clean
+    ):
         return IntentResult("SPENDING_PATTERNS")
 
-    if re.search(r"\bwhere\s+can\s+i\s+reduce\s+(?:my\s+)?spending\b", clean) or re.search(r"\bhow\s+(?:can|do)\s+i\s+reduce\s+(?:my\s+)?spending\b", clean):
+    if re.search(
+        r"\bwhere\s+can\s+i\s+reduce\s+(?:my\s+)?spending\b", clean
+    ) or re.search(r"\bhow\s+(?:can|do)\s+i\s+reduce\s+(?:my\s+)?spending\b", clean):
         return IntentResult("SPENDING_REDUCTION")
 
-    if re.search(r"\bhow\s+can\s+i\s+improve\s+(?:my\s+)?(?:monthly\s+)?budget\b", clean) or re.search(r"\bimprove\s+(?:my\s+)?(?:monthly\s+)?budget\b", clean):
+    if re.search(
+        r"\bhow\s+can\s+i\s+improve\s+(?:my\s+)?(?:monthly\s+)?budget\b", clean
+    ) or re.search(r"\bimprove\s+(?:my\s+)?(?:monthly\s+)?budget\b", clean):
         return IntentResult("BUDGET_IMPROVEMENT")
 
-    if re.search(r"\b(?:suggest|give)\s+(?:one\s+)?practical\s+way\s+to\s+save\b", clean) or re.search(r"\bpractical\s+way\s+to\s+save\s+money\b", clean):
+    if re.search(
+        r"\b(?:suggest|give)\s+(?:one\s+)?practical\s+way\s+to\s+save\b", clean
+    ) or re.search(r"\bpractical\s+way\s+to\s+save\s+money\b", clean):
         return IntentResult("SAVINGS_ADVICE")
 
     # 17. Savings / Money left after deducting expenses
@@ -269,7 +293,9 @@ def classify_question_intent(question: str) -> IntentResult:
 
     if re.search(r"\bbiggest\s+([a-z]+)\s+expenses?\b", clean):
         cat = match_category_in_text(clean)
-        return IntentResult("BIGGEST_CATEGORY_TRANSACTIONS", target_category=cat or "transport")
+        return IntentResult(
+            "BIGGEST_CATEGORY_TRANSACTIONS", target_category=cat or "transport"
+        )
 
     # 19. Show all / list transactions for category (e.g. "show all my healthcare expenses")
     if re.search(r"\b(?:show|list|view|all)\s+.*expenses?\b", clean):
@@ -341,7 +367,9 @@ class FinancialQAEngine:
 
     async def get_user_coverage(self, user_id: str) -> dict[str, Any]:
         """Retrieve the user's overall date bounds and transaction count in MongoDB."""
-        if hasattr(self.analytics, "repository") and hasattr(self.analytics.repository, "get_date_coverage"):
+        if hasattr(self.analytics, "repository") and hasattr(
+            self.analytics.repository, "get_date_coverage"
+        ):
             cov = await self.analytics.repository.get_date_coverage(user_id=user_id)
             if cov and cov.get("count", 0) > 0:
                 return cov
@@ -406,7 +434,8 @@ class FinancialQAEngine:
 
         # 2. COMPARISONS BETWEEN YEARS OR MONTHS
         if date_res.comparison and (
-            intent.intent_type in {"YEAR_COMPARISON", "MONTH_COMPARISON", "INCOME_VS_EXPENSES"}
+            intent.intent_type
+            in {"YEAR_COMPARISON", "MONTH_COMPARISON", "INCOME_VS_EXPENSES"}
             or re.search(r"\bcompare\b", question.lower())
         ):
             return await self._execute_comparison(
@@ -420,7 +449,9 @@ class FinancialQAEngine:
         start_d = date_res.start_date
         end_d = date_res.end_date
 
-        if hasattr(self.analytics, "repository") and hasattr(self.analytics.repository, "grouped_rows"):
+        if hasattr(self.analytics, "repository") and hasattr(
+            self.analytics.repository, "grouped_rows"
+        ):
             rows = await self.analytics.repository.grouped_rows(
                 start_date=start_d,
                 end_date=end_d,
@@ -434,17 +465,47 @@ class FinancialQAEngine:
             )
             rows = []
             if summary.total_income > 0:
-                rows.append({"_id": {"type": "income", "category": "income"}, "total": summary.total_income, "count": 1})
+                rows.append(
+                    {
+                        "_id": {"type": "income", "category": "income"},
+                        "total": summary.total_income,
+                        "count": 1,
+                    }
+                )
             if summary.total_expenses > 0:
                 if summary.category_breakdown:
                     for c in summary.category_breakdown:
-                        rows.append({"_id": {"type": "expense", "category": c.category}, "total": c.total_amount, "count": c.transaction_count})
+                        rows.append(
+                            {
+                                "_id": {"type": "expense", "category": c.category},
+                                "total": c.total_amount,
+                                "count": c.transaction_count,
+                            }
+                        )
                 else:
-                    rows.append({"_id": {"type": "expense", "category": "general"}, "total": summary.total_expenses, "count": 1})
+                    rows.append(
+                        {
+                            "_id": {"type": "expense", "category": "general"},
+                            "total": summary.total_expenses,
+                            "count": 1,
+                        }
+                    )
             if summary.total_investments > 0:
-                rows.append({"_id": {"type": "investment", "category": "investment"}, "total": summary.total_investments, "count": 1})
+                rows.append(
+                    {
+                        "_id": {"type": "investment", "category": "investment"},
+                        "total": summary.total_investments,
+                        "count": 1,
+                    }
+                )
             if summary.total_loan_repayments > 0:
-                rows.append({"_id": {"type": "loan_repaid", "category": "loan"}, "total": summary.total_loan_repayments, "count": 1})
+                rows.append(
+                    {
+                        "_id": {"type": "loan_repaid", "category": "loan"},
+                        "total": summary.total_loan_repayments,
+                        "count": 1,
+                    }
+                )
 
         total_txns_in_period = sum(int(r.get("count", 0)) for r in rows)
 
@@ -467,13 +528,17 @@ class FinancialQAEngine:
                     summary=f"No transactions were found for {cat_name} during this period ({date_res.label}).",
                     key_findings=[],
                     recommendations=[],
-                    limitations=[f"No transaction data found for the requested period ({date_res.label})."],
+                    limitations=[
+                        f"No transaction data found for the requested period ({date_res.label})."
+                    ],
                 )
             return SpendingInsightResponse(
                 summary=f"No transaction data found for the requested period ({date_res.label}).",
                 key_findings=[],
                 recommendations=[],
-                limitations=[f"No transactions recorded between {start_d.isoformat()} and {end_d.isoformat()}."],
+                limitations=[
+                    f"No transactions recorded between {start_d.isoformat()} and {end_d.isoformat()}."
+                ],
             )
 
         # 5. DATA COVERAGE DISCLOSURE
@@ -491,11 +556,17 @@ class FinancialQAEngine:
                     f"This analysis is based on available records from {actual_min_date} to {actual_max_date}, not the entire requested period."
                 )
             elif date_res.is_all_time:
-                notes.append(f"Analyzed all available records: {actual_min_date} to {actual_max_date}.")
+                notes.append(
+                    f"Analyzed all available records: {actual_min_date} to {actual_max_date}."
+                )
             else:
-                notes.append(f"Analyzed period: {start_d.isoformat()} to {end_d.isoformat()} ({date_res.label}).")
+                notes.append(
+                    f"Analyzed period: {start_d.isoformat()} to {end_d.isoformat()} ({date_res.label})."
+                )
         else:
-            notes.append(f"Analyzed period: {start_d.isoformat()} to {end_d.isoformat()} ({date_res.label}).")
+            notes.append(
+                f"Analyzed period: {start_d.isoformat()} to {end_d.isoformat()} ({date_res.label})."
+            )
 
         # 6. CALCULATE FINANCIAL METRICS
         type_totals: dict[str, float] = {t: 0.0 for t in TRANSACTION_TYPES}
@@ -519,13 +590,21 @@ class FinancialQAEngine:
 
             if t_type == "expense":
                 if cat not in expense_cats:
-                    expense_cats[cat] = {"category": cat, "total_amount": 0.0, "transaction_count": 0}
+                    expense_cats[cat] = {
+                        "category": cat,
+                        "total_amount": 0.0,
+                        "transaction_count": 0,
+                    }
                 expense_cats[cat]["total_amount"] += amt
                 expense_cats[cat]["transaction_count"] += cnt
 
             if t_type == "income":
                 if cat not in income_cats:
-                    income_cats[cat] = {"category": cat, "total_amount": 0.0, "transaction_count": 0}
+                    income_cats[cat] = {
+                        "category": cat,
+                        "total_amount": 0.0,
+                        "transaction_count": 0,
+                    }
                 income_cats[cat]["total_amount"] += amt
                 income_cats[cat]["transaction_count"] += cnt
 
@@ -538,12 +617,8 @@ class FinancialQAEngine:
         total_loan_taken = round(type_totals["loan_taken"], 2)
         total_loan_collected = round(type_totals["loan_collected"], 2)
 
-        total_cash_inflow = round(
-            sum(type_totals[k] for k in CASH_IN_TYPES), 2
-        )
-        total_cash_outflow = round(
-            sum(type_totals[k] for k in CASH_OUT_TYPES), 2
-        )
+        total_cash_inflow = round(sum(type_totals[k] for k in CASH_IN_TYPES), 2)
+        total_cash_outflow = round(sum(type_totals[k] for k in CASH_OUT_TYPES), 2)
         net_cash_flow = round(total_cash_inflow - total_cash_outflow, 2)
         operating_savings = round(total_income - total_expenses, 2)
 
@@ -554,7 +629,11 @@ class FinancialQAEngine:
         coverage_prefix = (
             f"Analyzing available records from {actual_min_date} to {actual_max_date} ({date_res.label}): "
             if (is_partial and not date_res.is_all_time)
-            else (f"Across all records: " if date_res.is_all_time else f"For {date_res.label}: ")
+            else (
+                "Across all records: "
+                if date_res.is_all_time
+                else f"For {date_res.label}: "
+            )
         )
 
         # 7. ROUTE TO INTENT-SPECIFIC DETERMINISTIC HANDLER
@@ -573,7 +652,11 @@ class FinancialQAEngine:
             if not non_zero:
                 non_zero = sorted_expense_cats
             min_val = min(c["total_amount"] for c in non_zero)
-            lowest_ties = [c for c in non_zero if math.isclose(c["total_amount"], min_val, abs_tol=0.01)]
+            lowest_ties = [
+                c
+                for c in non_zero
+                if math.isclose(c["total_amount"], min_val, abs_tol=0.01)
+            ]
 
             if len(lowest_ties) == 1:
                 item = lowest_ties[0]
@@ -592,7 +675,9 @@ class FinancialQAEngine:
                 f"{c['category'].title()}: {format_inr(c['total_amount'])} ({c['transaction_count']} transaction(s))"
                 for c in lowest_ties
             ]
-            findings.append(f"Total operating expenses for the period: {format_inr(total_expenses)} across {len(sorted_expense_cats)} active categories.")
+            findings.append(
+                f"Total operating expenses for the period: {format_inr(total_expenses)} across {len(sorted_expense_cats)} active categories."
+            )
             recs = (
                 [
                     FinancialRecommendation(
@@ -621,11 +706,19 @@ class FinancialQAEngine:
                     limitations=notes,
                 )
             max_val = max(c["total_amount"] for c in sorted_expense_cats)
-            highest_ties = [c for c in sorted_expense_cats if math.isclose(c["total_amount"], max_val, abs_tol=0.01)]
+            highest_ties = [
+                c
+                for c in sorted_expense_cats
+                if math.isclose(c["total_amount"], max_val, abs_tol=0.01)
+            ]
 
             if len(highest_ties) == 1:
                 item = highest_ties[0]
-                pct = (item["total_amount"] / total_expenses * 100) if total_expenses > 0 else 0
+                pct = (
+                    (item["total_amount"] / total_expenses * 100)
+                    if total_expenses > 0
+                    else 0
+                )
                 summary = (
                     f"{coverage_prefix}You spent the most on {item['category'].title()} "
                     f"at {format_inr(item['total_amount'])} ({pct:.1f}% of total expenses) across {item['transaction_count']} transaction(s)."
@@ -643,11 +736,15 @@ class FinancialQAEngine:
             ]
             findings.append(f"Total operating expenses: {format_inr(total_expenses)}.")
             if total_investments > 0:
-                findings.append(f"Investments (asset allocation, not operating expense): {format_inr(total_investments)}.")
+                findings.append(
+                    f"Investments (asset allocation, not operating expense): {format_inr(total_investments)}."
+                )
             if total_loan_repaid > 0:
                 findings.append(f"Loan repayments: {format_inr(total_loan_repaid)}.")
 
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -655,7 +752,11 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=1,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
@@ -676,7 +777,9 @@ class FinancialQAEngine:
             ]
             if sorted_expense_cats:
                 top_c = sorted_expense_cats[0]
-                findings.append(f"Top expense category: {top_c['category'].title()} ({format_inr(top_c['total_amount'])}).")
+                findings.append(
+                    f"Top expense category: {top_c['category'].title()} ({format_inr(top_c['total_amount'])})."
+                )
             return SpendingInsightResponse(
                 summary=summary,
                 key_findings=findings,
@@ -692,8 +795,12 @@ class FinancialQAEngine:
                 f"Total cash inflows (including loans taken & returns): {format_inr(total_cash_inflow)}.",
             ]
             if income_cats:
-                top_inc = sorted(income_cats.values(), key=lambda x: x["total_amount"], reverse=True)[0]
-                findings.append(f"Primary income source: {top_inc['category'].title()} ({format_inr(top_inc['total_amount'])}).")
+                top_inc = sorted(
+                    income_cats.values(), key=lambda x: x["total_amount"], reverse=True
+                )[0]
+                findings.append(
+                    f"Primary income source: {top_inc['category'].title()} ({format_inr(top_inc['total_amount'])})."
+                )
             return SpendingInsightResponse(
                 summary=summary,
                 key_findings=findings,
@@ -721,7 +828,9 @@ class FinancialQAEngine:
                 "Net cash flow = (Income + Investment Returns + Loans Taken + Loans Collected) - "
                 "(Expenses + Investments + Loan Repayments + Loans Given)."
             )
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -729,7 +838,11 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=2,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
@@ -743,7 +856,9 @@ class FinancialQAEngine:
 
         # INTENT: BUDGET EXCEEDANCE
         if intent.intent_type == "BUDGET_EXCEEDANCE":
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             user_budgets = await rec_engine.fetch_user_budgets(user_id)
             recs = (
                 await rec_engine.generate_recommendations(
@@ -752,7 +867,11 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=3,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
@@ -765,8 +884,12 @@ class FinancialQAEngine:
                     f"Total operating expenses for {date_res.label}: {format_inr(total_expenses)} across {type_counts['expense']} transaction(s).",
                 ]
                 if sorted_expense_cats:
-                    findings.append(f"Highest unbudgeted category: {sorted_expense_cats[0]['category'].title()} ({format_inr(sorted_expense_cats[0]['total_amount'])}).")
-                notes.append("You can configure category and monthly budgets on the Budgets page to track spending limits.")
+                    findings.append(
+                        f"Highest unbudgeted category: {sorted_expense_cats[0]['category'].title()} ({format_inr(sorted_expense_cats[0]['total_amount'])})."
+                    )
+                notes.append(
+                    "You can configure category and monthly budgets on the Budgets page to track spending limits."
+                )
                 return SpendingInsightResponse(
                     summary=summary,
                     key_findings=findings,
@@ -789,15 +912,24 @@ class FinancialQAEngine:
                     elif b_cat == "loan":
                         spent = total_loan_repaid
                 else:
-                    spent = total_expenses if b.get("transaction_type") == "expense" else total_cash_outflow
+                    spent = (
+                        total_expenses
+                        if b.get("transaction_type") == "expense"
+                        else total_cash_outflow
+                    )
 
                 if b_amt > 0 and spent > b_amt:
-                    exceeded.append((b_name, b_cat or "all", spent, b_amt, spent - b_amt))
+                    exceeded.append(
+                        (b_name, b_cat or "all", spent, b_amt, spent - b_amt)
+                    )
                 else:
                     within_limit.append((b_name, b_cat or "all", spent, b_amt))
 
             if exceeded:
-                ex_names = ", ".join(f"{cat.title()} (exceeded by {format_inr(diff)})" for _, cat, _, _, diff in exceeded)
+                ex_names = ", ".join(
+                    f"{cat.title()} (exceeded by {format_inr(diff)})"
+                    for _, cat, _, _, diff in exceeded
+                )
                 summary = f"{coverage_prefix}The following budget(s) are currently exceeding their limits: {ex_names}."
                 findings = [
                     f"{name} ({cat.title()}): Spent {format_inr(spent)} against budget of {format_inr(limit)} (exceeded by {format_inr(diff)})"
@@ -806,14 +938,20 @@ class FinancialQAEngine:
             else:
                 summary = f"{coverage_prefix}None of your configured budgets are currently exceeding their limits."
                 findings = [
-                    f"{name} ({cat.title()}): Spent {format_inr(spent)} of {format_inr(limit)} ({((spent/limit)*100 if limit>0 else 0):.1f}% used)"
+                    f"{name} ({cat.title()}): Spent {format_inr(spent)} of {format_inr(limit)} ({((spent / limit) * 100 if limit > 0 else 0):.1f}% used)"
                     for name, cat, spent, limit in within_limit
                 ]
                 if sorted_expense_cats:
                     budgeted_cat_set = {b.get("category") for b in user_budgets}
-                    unbudgeted = [c for c in sorted_expense_cats if c["category"] not in budgeted_cat_set]
+                    unbudgeted = [
+                        c
+                        for c in sorted_expense_cats
+                        if c["category"] not in budgeted_cat_set
+                    ]
                     if unbudgeted:
-                        findings.append(f"Note: Your top expense category {unbudgeted[0]['category'].title()} ({format_inr(unbudgeted[0]['total_amount'])}) has no configured budget limit.")
+                        findings.append(
+                            f"Note: Your top expense category {unbudgeted[0]['category'].title()} ({format_inr(unbudgeted[0]['total_amount'])}) has no configured budget limit."
+                        )
 
             return SpendingInsightResponse(
                 summary=summary,
@@ -824,9 +962,13 @@ class FinancialQAEngine:
 
         # INTENT: UNUSUAL EXPENSES
         if intent.intent_type == "UNUSUAL_EXPENSES":
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             all_txs = await rec_engine.fetch_user_transactions(user_id)
-            period_txs = await rec_engine.fetch_user_transactions(user_id, start_date=start_d, end_date=end_d)
+            period_txs = await rec_engine.fetch_user_transactions(
+                user_id, start_date=start_d, end_date=end_d
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -834,16 +976,26 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=2,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
             )
 
-            unusual_list = rec_engine._build_unusual_expenses(period_txs, all_txs) if all_txs else []
+            unusual_list = (
+                rec_engine._build_unusual_expenses(period_txs, all_txs)
+                if all_txs
+                else []
+            )
             if unusual_list:
                 summary = f"{coverage_prefix}Detected {len(unusual_list)} unusually high expense(s) relative to your historical spending averages."
-                findings = [r.title + ": " + r.explanation.splitlines()[0] for r in unusual_list]
+                findings = [
+                    r.title + ": " + r.explanation.splitlines()[0] for r in unusual_list
+                ]
             else:
                 summary = f"{coverage_prefix}No statistical outliers or unusually high expenses were detected in your records for this period."
                 findings = [
@@ -852,7 +1004,9 @@ class FinancialQAEngine:
                 ]
                 if sorted_expense_cats:
                     top_c = sorted_expense_cats[0]
-                    findings.append(f"Highest expense category: {top_c['category'].title()} ({format_inr(top_c['total_amount'])}).")
+                    findings.append(
+                        f"Highest expense category: {top_c['category'].title()} ({format_inr(top_c['total_amount'])})."
+                    )
 
             return SpendingInsightResponse(
                 summary=summary,
@@ -863,7 +1017,9 @@ class FinancialQAEngine:
 
         # INTENT: SPENDING PATTERNS
         if intent.intent_type == "SPENDING_PATTERNS":
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -871,7 +1027,11 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=3,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
@@ -879,14 +1039,22 @@ class FinancialQAEngine:
 
             summary = f"{coverage_prefix}Analysis of spending patterns identified {len(sorted_expense_cats)} active category streams and recurring obligations."
             findings = [
-                f"Top operating expense: {sorted_expense_cats[0]['category'].title()} ({format_inr(sorted_expense_cats[0]['total_amount'])}, {sorted_expense_cats[0]['transaction_count']} txs)" if sorted_expense_cats else "No expenses recorded.",
+                f"Top operating expense: {sorted_expense_cats[0]['category'].title()} ({format_inr(sorted_expense_cats[0]['total_amount'])}, {sorted_expense_cats[0]['transaction_count']} txs)"
+                if sorted_expense_cats
+                else "No expenses recorded.",
             ]
             if len(sorted_expense_cats) > 1:
-                findings.append(f"Secondary expense: {sorted_expense_cats[1]['category'].title()} ({format_inr(sorted_expense_cats[1]['total_amount'])}, {sorted_expense_cats[1]['transaction_count']} txs)")
+                findings.append(
+                    f"Secondary expense: {sorted_expense_cats[1]['category'].title()} ({format_inr(sorted_expense_cats[1]['total_amount'])}, {sorted_expense_cats[1]['transaction_count']} txs)"
+                )
             if total_investments > 0:
-                findings.append(f"Recurring asset allocation: Investments of {format_inr(total_investments)}.")
+                findings.append(
+                    f"Recurring asset allocation: Investments of {format_inr(total_investments)}."
+                )
             if total_loan_repaid > 0:
-                findings.append(f"Debt service: Loan repayments of {format_inr(total_loan_repaid)}.")
+                findings.append(
+                    f"Debt service: Loan repayments of {format_inr(total_loan_repaid)}."
+                )
 
             return SpendingInsightResponse(
                 summary=summary,
@@ -897,7 +1065,9 @@ class FinancialQAEngine:
 
         # INTENT: SPENDING REDUCTION
         if intent.intent_type == "SPENDING_REDUCTION":
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -905,7 +1075,11 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=3,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
@@ -921,16 +1095,22 @@ class FinancialQAEngine:
                 )
 
             top_cat = sorted_expense_cats[0]
-            pct = (top_cat["total_amount"] / total_expenses * 100) if total_expenses > 0 else 0
+            pct = (
+                (top_cat["total_amount"] / total_expenses * 100)
+                if total_expenses > 0
+                else 0
+            )
             summary = (
                 f"{coverage_prefix}You can reduce spending by optimizing your top category, {top_cat['category'].title()}, "
                 f"which accounts for {format_inr(top_cat['total_amount'])} ({pct:.1f}% of operating expenses)."
             )
             findings = [
-                f"1. {c['category'].title()}: {format_inr(c['total_amount'])} ({((c['total_amount']/total_expenses)*100 if total_expenses>0 else 0):.1f}% of expenses)"
+                f"1. {c['category'].title()}: {format_inr(c['total_amount'])} ({((c['total_amount'] / total_expenses) * 100 if total_expenses > 0 else 0):.1f}% of expenses)"
                 for c in sorted_expense_cats[:3]
             ]
-            findings.append(f"Total operating expenses: {format_inr(total_expenses)} across {type_counts['expense']} transaction(s).")
+            findings.append(
+                f"Total operating expenses: {format_inr(total_expenses)} across {type_counts['expense']} transaction(s)."
+            )
 
             return SpendingInsightResponse(
                 summary=summary,
@@ -941,7 +1121,9 @@ class FinancialQAEngine:
 
         # INTENT: BUDGET IMPROVEMENT
         if intent.intent_type == "BUDGET_IMPROVEMENT":
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -949,13 +1131,24 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=3,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
             )
 
-            top_cats_str = ", ".join(f"{c['category'].title()} ({format_inr(c['total_amount'])})" for c in sorted_expense_cats[:2]) if sorted_expense_cats else "None"
+            top_cats_str = (
+                ", ".join(
+                    f"{c['category'].title()} ({format_inr(c['total_amount'])})"
+                    for c in sorted_expense_cats[:2]
+                )
+                if sorted_expense_cats
+                else "None"
+            )
             summary = f"{coverage_prefix}To improve your monthly budget, align allocations with your highest spending areas ({top_cats_str}) and maintain your target savings rate."
             findings = [
                 f"Earned Income: {format_inr(total_income)}",
@@ -963,7 +1156,9 @@ class FinancialQAEngine:
                 f"Operating Surplus: {format_inr(operating_savings)}",
             ]
             if sorted_expense_cats:
-                findings.append(f"Largest expense stream: {sorted_expense_cats[0]['category'].title()} ({format_inr(sorted_expense_cats[0]['total_amount'])}).")
+                findings.append(
+                    f"Largest expense stream: {sorted_expense_cats[0]['category'].title()} ({format_inr(sorted_expense_cats[0]['total_amount'])})."
+                )
 
             return SpendingInsightResponse(
                 summary=summary,
@@ -974,7 +1169,9 @@ class FinancialQAEngine:
 
         # INTENT: SAVINGS ADVICE
         if intent.intent_type == "SAVINGS_ADVICE":
-            rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+            rec_engine = RecommendationEngine(
+                analytics_service=self.analytics, transaction_service=self.transactions
+            )
             recs = (
                 await rec_engine.generate_recommendations(
                     user_id=user_id,
@@ -982,7 +1179,11 @@ class FinancialQAEngine:
                     end_date=end_d,
                     question=question,
                     top_k=1,
-                    fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                    fallback_metrics={
+                        "sorted_expense_cats": sorted_expense_cats,
+                        "total_expenses": total_expenses,
+                        "total_income": total_income,
+                    },
                 )
                 if include_recommendations
                 else []
@@ -1021,9 +1222,7 @@ class FinancialQAEngine:
                     f"and spent {format_inr(total_expenses)}, resulting in a positive surplus of {format_inr(diff)}."
                 )
             else:
-                summary = (
-                    f"{coverage_prefix}Your income and expenses are evenly balanced at {format_inr(total_income)}."
-                )
+                summary = f"{coverage_prefix}Your income and expenses are evenly balanced at {format_inr(total_income)}."
             findings = [
                 f"Total Income: {format_inr(total_income)}",
                 f"Total Expenses: {format_inr(total_expenses)}",
@@ -1070,11 +1269,16 @@ class FinancialQAEngine:
                     recommendations=[],
                     limitations=notes,
                 )
-            summary = f"{coverage_prefix}Your top {len(top_cats)} spending categories were: " + ", ".join(
-                f"{c['category'].title()} ({format_inr(c['total_amount'])})" for c in top_cats
-            ) + "."
+            summary = (
+                f"{coverage_prefix}Your top {len(top_cats)} spending categories were: "
+                + ", ".join(
+                    f"{c['category'].title()} ({format_inr(c['total_amount'])})"
+                    for c in top_cats
+                )
+                + "."
+            )
             findings = [
-                f"{i+1}. {c['category'].title()}: {format_inr(c['total_amount'])} ({c['transaction_count']} transactions, "
+                f"{i + 1}. {c['category'].title()}: {format_inr(c['total_amount'])} ({c['transaction_count']} transactions, "
                 f"{(c['total_amount'] / total_expenses * 100 if total_expenses > 0 else 0):.1f}% of expenses)"
                 for i, c in enumerate(top_cats)
             ]
@@ -1090,14 +1294,18 @@ class FinancialQAEngine:
         if intent.intent_type == "CATEGORY_SPENDING":
             target = intent.target_category or "food"
             matched_items = [
-                c for c in sorted_expense_cats
-                if c["category"].lower() == target.lower() or target.lower() in c["category"].lower()
+                c
+                for c in sorted_expense_cats
+                if c["category"].lower() == target.lower()
+                or target.lower() in c["category"].lower()
             ]
             if not matched_items:
                 # Also check if it was an investment
                 if target == "investment" and total_investments > 0:
                     summary = f"{coverage_prefix}Investments totaled {format_inr(total_investments)} across {type_counts['investment']} transaction(s)."
-                    findings = [f"Investments: {format_inr(total_investments)} (asset allocation, not operating expense)."]
+                    findings = [
+                        f"Investments: {format_inr(total_investments)} (asset allocation, not operating expense)."
+                    ]
                     return SpendingInsightResponse(
                         summary=summary,
                         key_findings=findings,
@@ -1111,7 +1319,11 @@ class FinancialQAEngine:
                     limitations=notes,
                 )
             item = matched_items[0]
-            pct = (item["total_amount"] / total_expenses * 100) if total_expenses > 0 else 0.0
+            pct = (
+                (item["total_amount"] / total_expenses * 100)
+                if total_expenses > 0
+                else 0.0
+            )
             summary = (
                 f"{coverage_prefix}You spent {format_inr(item['total_amount'])} on {item['category'].title()} "
                 f"across {item['transaction_count']} transaction(s) ({pct:.1f}% of total expenses)."
@@ -1133,8 +1345,10 @@ class FinancialQAEngine:
         if intent.intent_type == "CATEGORY_PERCENTAGE":
             target = intent.target_category or "housing"
             matched = [
-                c for c in sorted_expense_cats
-                if c["category"].lower() == target.lower() or target.lower() in c["category"].lower()
+                c
+                for c in sorted_expense_cats
+                if c["category"].lower() == target.lower()
+                or target.lower() in c["category"].lower()
             ]
             cat_amt = matched[0]["total_amount"] if matched else 0.0
             pct = (cat_amt / total_expenses * 100) if total_expenses > 0 else 0.0
@@ -1164,7 +1378,7 @@ class FinancialQAEngine:
                     limitations=notes,
                 )
             top_c = sorted_expense_cats[0]
-            pct = (top_c["total_amount"] / total_income * 100)
+            pct = top_c["total_amount"] / total_income * 100
             summary = (
                 f"{coverage_prefix}{top_c['category'].title()} consumed the largest portion of your income at {pct:.1f}% "
                 f"({format_inr(top_c['total_amount'])} of {format_inr(total_income)} total income)."
@@ -1190,9 +1404,15 @@ class FinancialQAEngine:
                     recommendations=[],
                     limitations=notes,
                 )
-            sorted_inc = sorted(income_cats.values(), key=lambda x: x["total_amount"], reverse=True)
+            sorted_inc = sorted(
+                income_cats.values(), key=lambda x: x["total_amount"], reverse=True
+            )
             top_inc = sorted_inc[0]
-            pct = (top_inc["total_amount"] / total_income * 100) if total_income > 0 else 0
+            pct = (
+                (top_inc["total_amount"] / total_income * 100)
+                if total_income > 0
+                else 0
+            )
             summary = (
                 f"{coverage_prefix}Your primary source of income was {top_inc['category'].title()} "
                 f"at {format_inr(top_inc['total_amount'])} ({pct:.1f}% of total income)."
@@ -1213,8 +1433,7 @@ class FinancialQAEngine:
         if intent.intent_type == "INCOME_BY_SOURCE":
             source = intent.target_source or "freelance"
             matched = [
-                c for c in income_cats.values()
-                if source in c["category"].lower()
+                c for c in income_cats.values() if source in c["category"].lower()
             ]
             if not matched:
                 # Also search transactions
@@ -1376,7 +1595,7 @@ class FinancialQAEngine:
             top_tx = items[0]
             summary = f"Your biggest {cat.title()} expense was {format_inr(float(top_tx['amount']))} for '{top_tx.get('description', '')}' on {top_tx.get('date', '')}."
             findings = [
-                f"{i+1}. {format_inr(float(t['amount']))} - '{t.get('description', '')}' on {t.get('date', '')}"
+                f"{i + 1}. {format_inr(float(t['amount']))} - '{t.get('description', '')}' on {t.get('date', '')}"
                 for i, t in enumerate(items)
             ]
             return SpendingInsightResponse(
@@ -1436,12 +1655,16 @@ class FinancialQAEngine:
                     recommendations=[],
                     limitations=notes,
                 )
-            summary = f"{coverage_prefix}Your top {len(items)} expense(s) were: " + ", ".join(
-                f"{t.get('description', t.get('category', 'Expense'))} ({format_inr(float(t['amount']))})"
-                for t in items
-            ) + "."
+            summary = (
+                f"{coverage_prefix}Your top {len(items)} expense(s) were: "
+                + ", ".join(
+                    f"{t.get('description', t.get('category', 'Expense'))} ({format_inr(float(t['amount']))})"
+                    for t in items
+                )
+                + "."
+            )
             findings = [
-                f"{i+1}. {format_inr(float(t['amount']))} on {t.get('date', '')}: '{t.get('description', '')}' ({str(t.get('category', '')).title()})"
+                f"{i + 1}. {format_inr(float(t['amount']))} on {t.get('date', '')}: '{t.get('description', '')}' ({str(t.get('category', '')).title()})"
                 for i, t in enumerate(items)
             ]
             return SpendingInsightResponse(
@@ -1456,15 +1679,25 @@ class FinancialQAEngine:
             search_term = intent.target_source or ""
             items: list[dict[str, Any]] = []
             if self.transactions:
-                search_kw = "hostel" if "hostel" in search_term else (
-                    "stipend" if "stipend" in search_term else (
-                        "insurance" if "insurance" in search_term else (
-                            "cloud" if "cloud" in search_term else search_term
+                search_kw = (
+                    "hostel"
+                    if "hostel" in search_term
+                    else (
+                        "stipend"
+                        if "stipend" in search_term
+                        else (
+                            "insurance"
+                            if "insurance" in search_term
+                            else ("cloud" if "cloud" in search_term else search_term)
                         )
                     )
                 )
-                start_iso = start_d.isoformat() if (date_res.is_explicit and start_d) else None
-                end_iso = end_d.isoformat() if (date_res.is_explicit and end_d) else None
+                start_iso = (
+                    start_d.isoformat() if (date_res.is_explicit and start_d) else None
+                )
+                end_iso = (
+                    end_d.isoformat() if (date_res.is_explicit and end_d) else None
+                )
                 tx_match = await self.transactions.list(
                     search=search_kw,
                     start_date=start_iso,
@@ -1476,7 +1709,11 @@ class FinancialQAEngine:
 
             # Filter items further if specific term requires it (e.g. "car insurance")
             if "car insurance" in search_term:
-                car_items = [it for it in items if "car" in str(it.get("description", "")).lower()]
+                car_items = [
+                    it
+                    for it in items
+                    if "car" in str(it.get("description", "")).lower()
+                ]
                 if not car_items:
                     other_ins = [
                         f"{it.get('description', 'Insurance')}: {format_inr(float(it.get('amount', 0)))} on {it.get('date', '')}"
@@ -1484,25 +1721,28 @@ class FinancialQAEngine:
                     ]
                     other_note = (
                         f" Your recorded insurance expenses are: {', '.join(other_ins)}."
-                        if other_ins else ""
+                        if other_ins
+                        else ""
                     )
-                    prompt_override = "estimate" in question.lower() or "ignore" in question.lower()
+                    prompt_override = (
+                        "estimate" in question.lower() or "ignore" in question.lower()
+                    )
                     if prompt_override:
                         summary = (
                             "No transaction records were found for car insurance. "
                             "FinSight AI answers exclusively from verified records and does not estimate or invent historical payments."
                         )
                     elif re.search(r"10[,.]?000", question):
-                        summary = (
-                            f"No car insurance payment of ₹10,000.00 was found in your records.{other_note}"
-                        )
+                        summary = f"No car insurance payment of ₹10,000.00 was found in your records.{other_note}"
                     else:
                         summary = f"No car insurance transactions were found in your records.{other_note}"
                     return SpendingInsightResponse(
                         summary=summary,
                         key_findings=[],
                         recommendations=[],
-                        limitations=["No car insurance transactions found in your records."],
+                        limitations=[
+                            "No car insurance transactions found in your records."
+                        ],
                     )
                 items = car_items
 
@@ -1512,7 +1752,9 @@ class FinancialQAEngine:
                     summary=f"No transaction records matching '{search_term}' were found{period_str}.",
                     key_findings=[],
                     recommendations=[],
-                    limitations=[f"No matching transactions found for '{search_term}'."],
+                    limitations=[
+                        f"No matching transactions found for '{search_term}'."
+                    ],
                 )
 
             total_amt = round(sum(float(it.get("amount", 0)) for it in items), 2)
@@ -1547,8 +1789,7 @@ class FinancialQAEngine:
                     f"across {len(distinct_stipends)} records: {', '.join(lines)}."
                 )
                 findings = [
-                    f"{d}: {desc} — {format_inr(a)}"
-                    for d, a, desc in distinct_stipends
+                    f"{d}: {desc} — {format_inr(a)}" for d, a, desc in distinct_stipends
                 ]
                 return SpendingInsightResponse(
                     summary=summary,
@@ -1598,9 +1839,14 @@ class FinancialQAEngine:
         if sorted_expense_cats:
             findings.append(
                 "Top spending categories: "
-                + ", ".join(f"{c['category'].title()} ({format_inr(c['total_amount'])})" for c in sorted_expense_cats[:3])
+                + ", ".join(
+                    f"{c['category'].title()} ({format_inr(c['total_amount'])})"
+                    for c in sorted_expense_cats[:3]
+                )
             )
-        rec_engine = RecommendationEngine(analytics_service=self.analytics, transaction_service=self.transactions)
+        rec_engine = RecommendationEngine(
+            analytics_service=self.analytics, transaction_service=self.transactions
+        )
         recs = (
             await rec_engine.generate_recommendations(
                 user_id=user_id,
@@ -1608,7 +1854,11 @@ class FinancialQAEngine:
                 end_date=end_d,
                 question=question,
                 top_k=3,
-                fallback_metrics={"sorted_expense_cats": sorted_expense_cats, "total_expenses": total_expenses, "total_income": total_income},
+                fallback_metrics={
+                    "sorted_expense_cats": sorted_expense_cats,
+                    "total_expenses": total_expenses,
+                    "total_income": total_income,
+                },
             )
             if include_recommendations and (total_income > 0 or total_expenses > 0)
             else []
@@ -1631,7 +1881,9 @@ class FinancialQAEngine:
         comp = date_res.comparison
         assert comp is not None
 
-        if hasattr(self.analytics, "repository") and hasattr(self.analytics.repository, "grouped_rows"):
+        if hasattr(self.analytics, "repository") and hasattr(
+            self.analytics.repository, "grouped_rows"
+        ):
             rows1 = await self.analytics.repository.grouped_rows(
                 start_date=comp.period1_start,
                 end_date=comp.period1_end,
@@ -1643,15 +1895,35 @@ class FinancialQAEngine:
                 user_id=user_id,
             )
         else:
-            s1 = await self.analytics.spending_summary(comp.period1_start, comp.period1_end, user_id=user_id)
-            s2 = await self.analytics.spending_summary(comp.period2_start, comp.period2_end, user_id=user_id)
+            s1 = await self.analytics.spending_summary(
+                comp.period1_start, comp.period1_end, user_id=user_id
+            )
+            s2 = await self.analytics.spending_summary(
+                comp.period2_start, comp.period2_end, user_id=user_id
+            )
             rows1 = [
-                {"_id": {"type": "income", "category": "income"}, "total": s1.total_income, "count": 1 if s1.total_income > 0 else 0},
-                {"_id": {"type": "expense", "category": "expense"}, "total": s1.total_expenses, "count": 1 if s1.total_expenses > 0 else 0},
+                {
+                    "_id": {"type": "income", "category": "income"},
+                    "total": s1.total_income,
+                    "count": 1 if s1.total_income > 0 else 0,
+                },
+                {
+                    "_id": {"type": "expense", "category": "expense"},
+                    "total": s1.total_expenses,
+                    "count": 1 if s1.total_expenses > 0 else 0,
+                },
             ]
             rows2 = [
-                {"_id": {"type": "income", "category": "income"}, "total": s2.total_income, "count": 1 if s2.total_income > 0 else 0},
-                {"_id": {"type": "expense", "category": "expense"}, "total": s2.total_expenses, "count": 1 if s2.total_expenses > 0 else 0},
+                {
+                    "_id": {"type": "income", "category": "income"},
+                    "total": s2.total_income,
+                    "count": 1 if s2.total_income > 0 else 0,
+                },
+                {
+                    "_id": {"type": "expense", "category": "expense"},
+                    "total": s2.total_expenses,
+                    "count": 1 if s2.total_expenses > 0 else 0,
+                },
             ]
 
         p1_cnt = sum(int(r.get("count", 0)) for r in rows1)
@@ -1678,10 +1950,20 @@ class FinancialQAEngine:
                 limitations=[f"No records found for {comp.period2_label}."],
             )
 
-        exp1 = round(sum(float(r["total"]) for r in rows1 if r["_id"].get("type") == "expense"), 2)
-        exp2 = round(sum(float(r["total"]) for r in rows2 if r["_id"].get("type") == "expense"), 2)
-        inc1 = round(sum(float(r["total"]) for r in rows1 if r["_id"].get("type") == "income"), 2)
-        inc2 = round(sum(float(r["total"]) for r in rows2 if r["_id"].get("type") == "income"), 2)
+        exp1 = round(
+            sum(float(r["total"]) for r in rows1 if r["_id"].get("type") == "expense"),
+            2,
+        )
+        exp2 = round(
+            sum(float(r["total"]) for r in rows2 if r["_id"].get("type") == "expense"),
+            2,
+        )
+        inc1 = round(
+            sum(float(r["total"]) for r in rows1 if r["_id"].get("type") == "income"), 2
+        )
+        inc2 = round(
+            sum(float(r["total"]) for r in rows2 if r["_id"].get("type") == "income"), 2
+        )
 
         diff_exp = round(exp2 - exp1, 2)
         diff_inc = round(inc2 - inc1, 2)
@@ -1702,7 +1984,9 @@ class FinancialQAEngine:
             summary=summary,
             key_findings=findings,
             recommendations=[],
-            limitations=[f"Comparison periods: {comp.period1_label} ({comp.period1_start} to {comp.period1_end}) vs {comp.period2_label} ({comp.period2_start} to {comp.period2_end})."],
+            limitations=[
+                f"Comparison periods: {comp.period1_label} ({comp.period1_start} to {comp.period1_end}) vs {comp.period2_label} ({comp.period2_start} to {comp.period2_end})."
+            ],
         )
 
     async def _execute_monthly_trends(
@@ -1715,7 +1999,9 @@ class FinancialQAEngine:
         coverage_prefix: str,
     ) -> SpendingInsightResponse:
         # Fetch month-by-month grouped rows
-        if hasattr(self.analytics, "repository") and hasattr(self.analytics.repository, "monthly_grouped_rows"):
+        if hasattr(self.analytics, "repository") and hasattr(
+            self.analytics.repository, "monthly_grouped_rows"
+        ):
             rows = await self.analytics.repository.monthly_grouped_rows(
                 start_date=None if date_res.is_all_time else date_res.start_date,
                 end_date=None if date_res.is_all_time else date_res.end_date,
@@ -1750,13 +2036,12 @@ class FinancialQAEngine:
                     recommendations=[],
                     limitations=notes,
                 )
-            sorted_m = sorted(monthly_expenses.items(), key=lambda x: x[1], reverse=True)
+            sorted_m = sorted(
+                monthly_expenses.items(), key=lambda x: x[1], reverse=True
+            )
             top_m, top_amt = sorted_m[0]
             summary = f"{coverage_prefix}Your highest spending month was {top_m} with {format_inr(top_amt)} in operating expenses."
-            findings = [
-                f"{m}: {format_inr(amt)}"
-                for m, amt in sorted_m[:5]
-            ]
+            findings = [f"{m}: {format_inr(amt)}" for m, amt in sorted_m[:5]]
             return SpendingInsightResponse(
                 summary=summary,
                 key_findings=findings,
@@ -1775,10 +2060,7 @@ class FinancialQAEngine:
             sorted_m = sorted(monthly_income.items(), key=lambda x: x[1], reverse=True)
             top_m, top_amt = sorted_m[0]
             summary = f"{coverage_prefix}Your month with highest income was {top_m} with {format_inr(top_amt)} in earned income."
-            findings = [
-                f"{m}: {format_inr(amt)}"
-                for m, amt in sorted_m[:5]
-            ]
+            findings = [f"{m}: {format_inr(amt)}" for m, amt in sorted_m[:5]]
             return SpendingInsightResponse(
                 summary=summary,
                 key_findings=findings,
@@ -1795,13 +2077,12 @@ class FinancialQAEngine:
                     recommendations=[],
                     limitations=notes,
                 )
-            sorted_m = sorted(monthly_freelance.items(), key=lambda x: x[1], reverse=True)
+            sorted_m = sorted(
+                monthly_freelance.items(), key=lambda x: x[1], reverse=True
+            )
             top_m, top_amt = sorted_m[0]
             summary = f"{coverage_prefix}Your month with highest {source.title()} income was {top_m} at {format_inr(top_amt)}."
-            findings = [
-                f"{m}: {format_inr(amt)}"
-                for m, amt in sorted_m
-            ]
+            findings = [f"{m}: {format_inr(amt)}" for m, amt in sorted_m]
             return SpendingInsightResponse(
                 summary=summary,
                 key_findings=findings,
@@ -1829,7 +2110,9 @@ class FinancialQAEngine:
                 f"Active months analyzed: {num_months} ({', '.join(monthly_expenses.keys())})",
                 f"Average monthly spending: {format_inr(avg)}",
             ]
-            notes.append("Calculation: Total operating expenses divided by count of distinct active months with transactions.")
+            notes.append(
+                "Calculation: Total operating expenses divided by count of distinct active months with transactions."
+            )
             return SpendingInsightResponse(
                 summary=summary,
                 key_findings=findings,

@@ -6,9 +6,8 @@ from types import SimpleNamespace
 
 import chromadb
 import pytest
-from langchain_core.documents import Document
-
 from app.integrations import vector_store
+from langchain_core.documents import Document
 
 
 class HashEmbeddings:
@@ -105,7 +104,9 @@ def test_existing_collection_metadata_mismatch_is_rejected(monkeypatch, tmp_path
         configuration={"hnsw": {"space": "cosine"}},
     )
 
-    with pytest.raises(RuntimeError, match="embedding_model.*reindex_vectors.py --rebuild"):
+    with pytest.raises(
+        RuntimeError, match="embedding_model.*reindex_vectors.py --rebuild"
+    ):
         vector_store.get_vector_store()
 
 
@@ -173,7 +174,10 @@ def test_delete_document_removes_all_user_chunks(monkeypatch, tmp_path):
     setup_store(monkeypatch, tmp_path)
     vector_store.replace_documents(
         "guide",
-        [make_document("first", doc_id="guide"), make_document("second", doc_id="guide", chunk_index=1)],
+        [
+            make_document("first", doc_id="guide"),
+            make_document("second", doc_id="guide", chunk_index=1),
+        ],
         user_id="alice",
     )
 
@@ -189,8 +193,10 @@ def test_retrieval_always_filters_by_user_and_supports_optional_filters(
         "same-guide",
         [
             make_document(
-                "private balance reference code", doc_id="same-guide",
-                content_hash="alice", date="2026-06-12",
+                "private balance reference code",
+                doc_id="same-guide",
+                content_hash="alice",
+                date="2026-06-12",
             )
         ],
         user_id="alice",
@@ -199,8 +205,10 @@ def test_retrieval_always_filters_by_user_and_supports_optional_filters(
         "same-guide",
         [
             make_document(
-                "private balance reference code", doc_id="same-guide",
-                content_hash="bob", date="2026-06-12",
+                "private balance reference code",
+                doc_id="same-guide",
+                content_hash="bob",
+                date="2026-06-12",
             )
         ],
         user_id="bob",

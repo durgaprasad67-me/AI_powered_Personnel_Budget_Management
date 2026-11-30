@@ -101,9 +101,9 @@ class BudgetRepository:
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
         """Return a conflict when detailed allocations exceed a global budget."""
-        candidate_is_global = (
-            budget.get("transaction_type") == "all" and not budget.get("category")
-        )
+        candidate_is_global = budget.get(
+            "transaction_type"
+        ) == "all" and not budget.get("category")
 
         def date_range(item: dict[str, Any]) -> tuple[Date, Date]:
             start = Date.fromisoformat(str(item["start_date"]))
@@ -136,8 +136,7 @@ class BudgetRepository:
                 item
                 for item in existing
                 if not (
-                    item.get("transaction_type") == "all"
-                    and not item.get("category")
+                    item.get("transaction_type") == "all" and not item.get("category")
                 )
                 and date_range(item)[0] <= global_end
                 and global_start <= date_range(item)[1]
@@ -259,8 +258,8 @@ class BudgetRepository:
         exclude_transaction_id: int | None = None,
     ) -> dict[str, Any]:
         """Compute monthly budget status, spending, and remaining amount in IST."""
-        from app.domain.transaction_types import CASH_IN_TYPES, CASH_OUT_TYPES
         from app.core.config import get_settings
+        from app.domain.transaction_types import CASH_IN_TYPES, CASH_OUT_TYPES
 
         settings = get_settings()
         dt = Date.fromisoformat(str(date)[:10])
@@ -285,9 +284,10 @@ class BudgetRepository:
         async for doc in self.budgets.find(_scoped_filter({}, user_id)):
             b = serialize_budget(doc)
             b_start = b["start_date"]
-            b_end = b.get("end_date") or default_budget_end_date(
-                Date.fromisoformat(b_start)
-            ).isoformat()
+            b_end = (
+                b.get("end_date")
+                or default_budget_end_date(Date.fromisoformat(b_start)).isoformat()
+            )
             if not (b_start <= month_end and b_end >= month_start):
                 continue
             b_type = b.get("transaction_type", "expense")
@@ -315,9 +315,10 @@ class BudgetRepository:
         candidate_statuses = []
         for budget in matching_budgets:
             b_start = budget["start_date"]
-            b_end = budget.get("end_date") or default_budget_end_date(
-                Date.fromisoformat(b_start)
-            ).isoformat()
+            b_end = (
+                budget.get("end_date")
+                or default_budget_end_date(Date.fromisoformat(b_start)).isoformat()
+            )
             eff_start = max(b_start, month_start)
             eff_end = min(b_end, month_end)
             spent = await self.spent_amount(
@@ -372,13 +373,17 @@ class BudgetRepository:
             return []
 
         clean_category = category.strip().lower() if category else ""
-        budgets = [serialize_budget(item) async for item in self.budgets.find(_scoped_filter({}, user_id))]
+        budgets = [
+            serialize_budget(item)
+            async for item in self.budgets.find(_scoped_filter({}, user_id))
+        ]
         violations = []
         for budget in budgets:
             start_date = budget["start_date"]
-            end_date = budget.get("end_date") or default_budget_end_date(
-                Date.fromisoformat(start_date)
-            ).isoformat()
+            end_date = (
+                budget.get("end_date")
+                or default_budget_end_date(Date.fromisoformat(start_date)).isoformat()
+            )
             budget_type = budget.get("transaction_type", "expense")
             if not (start_date <= date <= end_date):
                 continue
@@ -435,10 +440,7 @@ class BudgetRepository:
                 elif staged_type != budget_type:
                     continue
                 staged_cat = (staged_category or "").strip().lower()
-                if (
-                    budget_category_values
-                    and staged_cat not in budget_category_values
-                ):
+                if budget_category_values and staged_cat not in budget_category_values:
                     continue
                 current += float(staged.get("amount", 0))
             projected = round(current + amount, 2)

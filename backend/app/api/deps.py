@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import Any
+
 from fastapi import Depends, Header, HTTPException, Request
 
 from app.core.security import is_authenticated, require_auth, verify_access_token
@@ -43,6 +44,7 @@ def get_current_user_id(
     Client-supplied header spoofing (such as X-User-Id) is strictly ignored."""
     if hasattr(request, "app") and hasattr(request.app, "dependency_overrides"):
         from app.api.deps import get_current_user
+
         if get_current_user in request.app.dependency_overrides:
             try:
                 user = request.app.dependency_overrides[get_current_user]()
@@ -236,5 +238,3 @@ async def get_current_user(
         )
 
     return user
-
-

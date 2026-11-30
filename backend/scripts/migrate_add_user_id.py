@@ -2,10 +2,13 @@
 """
 FinSight AI - User ID Scoping Migration Script (Backend scripts wrapper)
 """
+
 from pathlib import Path
 
 # Run root migration script
-root_script = Path(__file__).resolve().parent.parent.parent / "scripts" / "migrate_add_user_id.py"
+root_script = (
+    Path(__file__).resolve().parent.parent.parent / "scripts" / "migrate_add_user_id.py"
+)
 if not root_script.exists():
     root_script = Path(__file__).resolve().parent / "migrate_add_user_id.py"
 

@@ -1,11 +1,9 @@
+import math
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-from app.domain.transaction_types import TYPE_ALIASES
-
-import math
-
 from app.core.config import get_settings
+from app.domain.transaction_types import TYPE_ALIASES
 
 CURRENCY_JUNK = re.compile(
     r"₹|[$€£,]|\b(?:rs\.?|inr)(?=\s|\d|$)|\s+",
@@ -37,7 +35,10 @@ def normalize_category(value) -> str:
         raise ValueError("Category must be text.")
     normalized = clean_lower(value)
     settings = get_settings()
-    if len(normalized) < settings.category_min_length or len(normalized) > settings.category_max_length:
+    if (
+        len(normalized) < settings.category_min_length
+        or len(normalized) > settings.category_max_length
+    ):
         raise ValueError(
             f"Category must be between {settings.category_min_length} and "
             f"{settings.category_max_length} characters."

@@ -1,7 +1,6 @@
 from datetime import timedelta
-import pytest
-from fastapi.testclient import TestClient
 
+import pytest
 from app.api.deps import get_user_repository
 from app.core.security import (
     create_access_token,
@@ -13,12 +12,13 @@ from app.core.security import (
 )
 from app.main import app
 from app.schemas.users import RegisterRequest
+from fastapi.testclient import TestClient
 from tests.fakes import FakeUserRepository
-
 
 # ==============================================================================
 # 1. SECURITY HELPERS TESTS
 # ==============================================================================
+
 
 def test_password_hashing_and_verification():
     plain = "SuperSecure#2026!Pass"
@@ -46,6 +46,7 @@ def test_access_token_creation_and_verification():
 
 def test_access_token_expiration_fails_verification():
     import jwt
+
     token = create_access_token(
         user_id="user_123",
         session_id="sess_123",
@@ -71,6 +72,7 @@ def test_refresh_token_generation_and_hashing():
 # ==============================================================================
 # 2. SCHEMA VALIDATION TESTS
 # ==============================================================================
+
 
 def test_username_validation_rules():
     # Valid username
@@ -220,6 +222,7 @@ def test_password_validation_rules():
 # ==============================================================================
 # 3. ENDPOINT TESTS (POST /api/auth/register)
 # ==============================================================================
+
 
 @pytest.fixture
 def fake_user_repo():

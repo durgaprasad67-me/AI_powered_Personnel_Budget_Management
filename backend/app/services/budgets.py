@@ -26,8 +26,7 @@ class BudgetService:
         if conflict is None:
             return
         details = ", ".join(
-            f'{item["name"]} ({item["amount"]:,.2f})'
-            for item in conflict["budgets"]
+            f"{item['name']} ({item['amount']:,.2f})" for item in conflict["budgets"]
         )
         raise InvalidInputError(
             "Budget plan conflict: the All transaction types budget "
@@ -56,7 +55,9 @@ class BudgetService:
         skip: int,
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any]:
-        items, total = await self.repository.list(limit=limit, skip=skip, user_id=user_id)
+        items, total = await self.repository.list(
+            limit=limit, skip=skip, user_id=user_id
+        )
         return {"items": items, "total": total, "limit": limit, "skip": skip}
 
     async def get(
@@ -118,9 +119,7 @@ class BudgetService:
         start_date = budget["start_date"]
         end_date = budget.get("end_date")
         if end_date is None:
-            end_date = period_end(
-                Date.fromisoformat(start_date)
-            ).isoformat()
+            end_date = period_end(Date.fromisoformat(start_date)).isoformat()
 
         spent_amount = await self.repository.spent_amount(
             start_date=start_date,

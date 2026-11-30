@@ -3,8 +3,8 @@ Unit tests for the file validation service and import messages.
 """
 
 from pathlib import Path
-import pytest
 
+import pytest
 from app.services.importing.validation_service import ValidationService
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures"
@@ -40,7 +40,10 @@ def test_missing_amount_cell(validator):
     assert report.status == "rejected"
     assert report.invalid_rows_count == 1
     assert len(report.valid_rows) == 2
-    assert any(iss["code"] == "MISSING_VALUE" and iss["row"] == 3 and iss["column"] == "Amount" for iss in report.issues)
+    assert any(
+        iss["code"] == "MISSING_VALUE" and iss["row"] == 3 and iss["column"] == "Amount"
+        for iss in report.issues
+    )
 
 
 def test_missing_category_column(validator):
@@ -57,7 +60,9 @@ def test_bad_type(validator):
     report = validator.validate_file("bad_type.csv", content)
 
     assert report.status == "rejected"
-    assert any(iss["code"] == "INVALID_TYPE" and iss["row"] == 2 for iss in report.issues)
+    assert any(
+        iss["code"] == "INVALID_TYPE" and iss["row"] == 2 for iss in report.issues
+    )
 
 
 def test_bad_date(validator):
@@ -65,7 +70,9 @@ def test_bad_date(validator):
     report = validator.validate_file("bad_date.csv", content)
 
     assert report.status == "rejected"
-    assert any(iss["code"] == "INVALID_DATE" and iss["row"] == 2 for iss in report.issues)
+    assert any(
+        iss["code"] == "INVALID_DATE" and iss["row"] == 2 for iss in report.issues
+    )
 
 
 def test_empty_file(validator):
@@ -101,7 +108,7 @@ def test_formula_injection_sanitization(validator):
 
 
 def test_currency_symbol_and_formatting_tolerance(validator):
-    csv_text = "Date,Description,Amount,Type,Category\n2026-01-05,Groceries,\"₹1,350.50\",expense,food\n"
+    csv_text = 'Date,Description,Amount,Type,Category\n2026-01-05,Groceries,"₹1,350.50",expense,food\n'
     report = validator.validate_file("currency.csv", csv_text.encode("utf-8"))
 
     assert report.status == "ready"
@@ -109,7 +116,7 @@ def test_currency_symbol_and_formatting_tolerance(validator):
 
 
 def test_case_and_whitespace_insensitivity(validator):
-    csv_text = "Date,Description,Amount,Type,Category\n2026-01-05,Salary,5000,\" Income \",\" SALARY \"\n"
+    csv_text = 'Date,Description,Amount,Type,Category\n2026-01-05,Salary,5000," Income "," SALARY "\n'
     report = validator.validate_file("case.csv", csv_text.encode("utf-8"))
 
     assert report.status == "ready"
@@ -118,7 +125,9 @@ def test_case_and_whitespace_insensitivity(validator):
 
 
 def test_header_fuzzy_matching_hint(validator):
-    csv_text = "Date,Description,Amont,Type,Category\n2026-01-05,Salary,5000,income,salary\n"
+    csv_text = (
+        "Date,Description,Amont,Type,Category\n2026-01-05,Salary,5000,income,salary\n"
+    )
     report = validator.validate_file("typo.csv", csv_text.encode("utf-8"))
 
     assert report.status == "rejected"
@@ -148,24 +157,32 @@ def test_unsupported_extension_and_content_sniffing(validator):
 
 
 def test_amount_zero_or_negative(validator):
-    csv_zero = "Date,Description,Amount,Type,Category\n2026-01-05,Salary,0,income,salary\n"
+    csv_zero = (
+        "Date,Description,Amount,Type,Category\n2026-01-05,Salary,0,income,salary\n"
+    )
     report_zero = validator.validate_file("zero.csv", csv_zero.encode("utf-8"))
     assert report_zero.status == "rejected"
     assert any(iss["code"] == "AMOUNT_ZERO_OR_NEGATIVE" for iss in report_zero.issues)
 
-    csv_neg = "Date,Description,Amount,Type,Category\n2026-01-05,Salary,-500,income,salary\n"
+    csv_neg = (
+        "Date,Description,Amount,Type,Category\n2026-01-05,Salary,-500,income,salary\n"
+    )
     report_neg = validator.validate_file("neg.csv", csv_neg.encode("utf-8"))
     assert report_neg.status == "rejected"
     assert any(iss["code"] == "AMOUNT_ZERO_OR_NEGATIVE" for iss in report_neg.issues)
 
 
 def test_date_future_and_floor(validator):
-    csv_future = "Date,Description,Amount,Type,Category\n2099-01-01,Salary,5000,income,salary\n"
+    csv_future = (
+        "Date,Description,Amount,Type,Category\n2099-01-01,Salary,5000,income,salary\n"
+    )
     report_future = validator.validate_file("future.csv", csv_future.encode("utf-8"))
     assert report_future.status == "rejected"
     assert any(iss["code"] == "FUTURE_DATE" for iss in report_future.issues)
 
-    csv_old = "Date,Description,Amount,Type,Category\n1990-01-01,Salary,5000,income,salary\n"
+    csv_old = (
+        "Date,Description,Amount,Type,Category\n1990-01-01,Salary,5000,income,salary\n"
+    )
     report_old = validator.validate_file("old.csv", csv_old.encode("utf-8"))
     assert report_old.status == "rejected"
     assert any(iss["code"] == "DATE_TOO_OLD" for iss in report_old.issues)
@@ -173,7 +190,9 @@ def test_date_future_and_floor(validator):
 
 def test_description_length_and_category_length(validator):
     long_desc = "X" * 250
-    csv_text = f"Date,Description,Amount,Type,Category\n2026-01-05,{long_desc},5000,income,s\n"
+    csv_text = (
+        f"Date,Description,Amount,Type,Category\n2026-01-05,{long_desc},5000,income,s\n"
+    )
     report = validator.validate_file("limits.csv", csv_text.encode("utf-8"))
     assert report.status == "rejected"
     assert any(iss["code"] == "DESCRIPTION_TOO_LONG" for iss in report.issues)
@@ -183,13 +202,17 @@ def test_description_length_and_category_length(validator):
 def test_partial_import_policy(validator):
     content = (FIXTURES_DIR / "missing_amount.csv").read_bytes()
     # With allow_partial=False, entire file rejected
-    report_strict = validator.validate_file("missing_amount.csv", content, allow_partial=False)
+    report_strict = validator.validate_file(
+        "missing_amount.csv", content, allow_partial=False
+    )
     assert report_strict.status == "rejected"
     assert report_strict.invalid_rows_count == 1
     assert len(report_strict.valid_rows) == 2
 
     # With allow_partial=True, status is ready to import valid rows
-    report_partial = validator.validate_file("missing_amount.csv", content, allow_partial=True)
+    report_partial = validator.validate_file(
+        "missing_amount.csv", content, allow_partial=True
+    )
     assert report_partial.status == "ready"
     assert report_partial.invalid_rows_count == 1
     assert len(report_partial.valid_rows) == 2
@@ -205,4 +228,3 @@ def test_text_file_pipe_separated(validator):
     assert report.status == "ready"
     assert len(report.valid_rows) == 2
     assert report.valid_rows[0]["description"] == "Monthly salary"
-

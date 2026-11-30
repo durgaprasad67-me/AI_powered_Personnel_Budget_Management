@@ -139,7 +139,9 @@ def _archive_and_recreate_collection(
         legacy_col.modify(name=archive_name)
         logger.info("Preserved legacy collection as '%s'", archive_name)
     except Exception as e:
-        logger.warning("Could not rename legacy collection '%s': %s", collection_name, e)
+        logger.warning(
+            "Could not rename legacy collection '%s': %s", collection_name, e
+        )
 
     col_meta = dict(expected_metadata)
     col_meta["hnsw:space"] = "cosine"
@@ -148,7 +150,9 @@ def _archive_and_recreate_collection(
         metadata=col_meta,
         configuration={"hnsw": {"space": "cosine"}},
     )
-    logger.info("Created replacement collection '%s' with cosine configuration", collection_name)
+    logger.info(
+        "Created replacement collection '%s' with cosine configuration", collection_name
+    )
 
     if doc_texts and doc_metas:
         unique_chunks: dict[str, tuple[str, dict[str, Any]]] = {}
@@ -190,7 +194,9 @@ def _archive_and_recreate_collection(
                     collection_name,
                 )
             except Exception as exc:
-                logger.warning("Could not re-embed legacy chunks during migration: %s", exc)
+                logger.warning(
+                    "Could not re-embed legacy chunks during migration: %s", exc
+                )
 
 
 def _validate_collection(
@@ -308,7 +314,10 @@ def mark_transaction_vector_stale(
     if not result.get("ids") or not metadata_list or not metadata_list[0]:
         return False
     metadata = metadata_list[0]
-    if metadata.get("user_id") != user_id or metadata.get("source_type") != "transaction":
+    if (
+        metadata.get("user_id") != user_id
+        or metadata.get("source_type") != "transaction"
+    ):
         return False
     metadata["vector_state"] = "stale"
     collection.update(ids=[chunk_id], metadatas=[sanitize_metadata(metadata)])
@@ -433,9 +442,7 @@ def _document_identity(document: Document, user_id: str, index: int) -> str:
     if not doc_id:
         digest = hashlib.sha256(
             (
-                str(metadata.get("source", "document"))
-                + "\n"
-                + document.page_content
+                str(metadata.get("source", "document")) + "\n" + document.page_content
             ).encode("utf-8")
         ).hexdigest()
         doc_id = digest
@@ -534,9 +541,7 @@ def replace_documents(
     )
     if content_hash is None:
         content_hash = hashlib.sha256(
-            "\n".join(document.page_content for document in documents).encode(
-                "utf-8"
-            )
+            "\n".join(document.page_content for document in documents).encode("utf-8")
         ).hexdigest()
 
     for index, document in enumerate(documents):
@@ -611,9 +616,7 @@ def _build_where(
             {"date_epoch": {"$gte": _date_epoch_filter(start_date, end=False)}}
         )
     if end_date is not None:
-        clauses.append(
-            {"date_epoch": {"$lte": _date_epoch_filter(end_date, end=True)}}
-        )
+        clauses.append({"date_epoch": {"$lte": _date_epoch_filter(end_date, end=True)}})
 
     return clauses[0] if len(clauses) == 1 else {"$and": clauses}
 
@@ -683,13 +686,21 @@ async def retrieve_documents(
             cid = str(meta.get("chunk_id", ""))
             doc_id = meta.get("doc_id")
             chunk_index = meta.get("chunk_index")
-            chunk_hash = hashlib.sha256(clean_text.encode("utf-8")).hexdigest() if clean_text else ""
+            chunk_hash = (
+                hashlib.sha256(clean_text.encode("utf-8")).hexdigest()
+                if clean_text
+                else ""
+            )
             tfp = re.sub(r"\s+", " ", clean_text.casefold())
 
             is_dup = False
             if cid and cid in seen_chunk_ids:
                 is_dup = True
-            elif doc_id and chunk_index is not None and (str(doc_id), int(chunk_index)) in seen_chunk_keys:
+            elif (
+                doc_id
+                and chunk_index is not None
+                and (str(doc_id), int(chunk_index)) in seen_chunk_keys
+            ):
                 is_dup = True
             elif chunk_hash and chunk_hash in seen_chunk_hashes:
                 is_dup = True
@@ -768,7 +779,9 @@ async def retrieve_documents(
         clean_text = (text or "").strip()
         doc_id = safe_metadata.get("doc_id")
         chunk_index = safe_metadata.get("chunk_index")
-        chunk_hash = hashlib.sha256(clean_text.encode("utf-8")).hexdigest() if clean_text else ""
+        chunk_hash = (
+            hashlib.sha256(clean_text.encode("utf-8")).hexdigest() if clean_text else ""
+        )
         text_fingerprint = re.sub(r"\s+", " ", clean_text.casefold())
 
         # Duplicate chunk prevention: detect identical chunk IDs, identical (doc_id, chunk_index),
@@ -776,11 +789,19 @@ async def retrieve_documents(
         is_duplicate = False
         if str(chunk_id) in seen_chunk_ids:
             is_duplicate = True
-        elif doc_id and chunk_index is not None and (str(doc_id), int(chunk_index)) in seen_chunk_keys:
+        elif (
+            doc_id
+            and chunk_index is not None
+            and (str(doc_id), int(chunk_index)) in seen_chunk_keys
+        ):
             is_duplicate = True
         elif chunk_hash and chunk_hash in seen_chunk_hashes:
             is_duplicate = True
-        elif text_fingerprint and len(text_fingerprint) > 30 and text_fingerprint in seen_text_fingerprints:
+        elif (
+            text_fingerprint
+            and len(text_fingerprint) > 30
+            and text_fingerprint in seen_text_fingerprints
+        ):
             is_duplicate = True
 
         if is_duplicate:
@@ -807,7 +828,9 @@ async def retrieve_documents(
         if not include_below_threshold and score < minimum_score:
             continue
 
-        matches.append((Document(page_content=text or "", metadata=safe_metadata), score))
+        matches.append(
+            (Document(page_content=text or "", metadata=safe_metadata), score)
+        )
         if not include_below_threshold and len(matches) >= top_k:
             break
 

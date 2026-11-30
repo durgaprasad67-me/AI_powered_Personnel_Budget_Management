@@ -47,7 +47,9 @@ def client(overrides):
 @pytest.fixture
 def overrides():
     transaction_repository = FakeTransactionRepository()
-    budget_repository = FakeBudgetRepository(transaction_repository=transaction_repository)
+    budget_repository = FakeBudgetRepository(
+        transaction_repository=transaction_repository
+    )
     goal_repository = FakeGoalRepository()
     analytics_repository = FakeAnalyticsRepository()
     rag_document_repository = FakeRAGDocumentRepository()
@@ -88,7 +90,10 @@ def overrides():
                 for k, v in query.items():
                     if k == "$or":
                         or_matches = any(
-                            all(doc.get(sub_k) == sub_v for sub_k, sub_v in clause.items())
+                            all(
+                                doc.get(sub_k) == sub_v
+                                for sub_k, sub_v in clause.items()
+                            )
                             for clause in v
                         )
                         if not or_matches:
@@ -196,11 +201,12 @@ def overrides():
     app.dependency_overrides[get_analytics_service] = lambda: AnalyticsService(
         analytics_repository
     )
-    app.dependency_overrides[get_rag_document_repository] = (
-        lambda: rag_document_repository
+    app.dependency_overrides[get_rag_document_repository] = lambda: (
+        rag_document_repository
     )
     from app.api.deps import get_current_user
     from app.core.user_context import DEFAULT_CURRENT_USER_ID
+
     app.dependency_overrides[get_current_user] = lambda: {
         "id": DEFAULT_CURRENT_USER_ID,
         "username": "test_user",
@@ -221,10 +227,12 @@ def overrides():
 
 
 def pytest_pyfunc_call(pyfuncitem):
-    import inspect
     import asyncio
+    import inspect
+
     if inspect.iscoroutinefunction(pyfuncitem.obj):
-        testargs = {arg: pyfuncitem.funcargs[arg] for arg in pyfuncitem._fixtureinfo.argnames}
+        testargs = {
+            arg: pyfuncitem.funcargs[arg] for arg in pyfuncitem._fixtureinfo.argnames
+        }
         asyncio.run(pyfuncitem.obj(**testargs))
         return True
-

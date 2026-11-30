@@ -1,8 +1,8 @@
 from pathlib import Path
-import pytest
-from pydantic import ValidationError
 
+import pytest
 from app.core.config import Settings
+from pydantic import ValidationError
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 REPO_ROOT = BACKEND_DIR.parent
@@ -66,7 +66,11 @@ def test_env_example_and_gitignore():
     assert "ALLOWED_ORIGINS=" in example_content
 
     # Verify .env is in .gitignore
-    gitignore_path = (REPO_ROOT / ".gitignore") if (REPO_ROOT / ".gitignore").exists() else (BACKEND_DIR / ".gitignore")
+    gitignore_path = (
+        (REPO_ROOT / ".gitignore")
+        if (REPO_ROOT / ".gitignore").exists()
+        else (BACKEND_DIR / ".gitignore")
+    )
     with open(gitignore_path, "r", encoding="utf-8") as f:
         gitignore_content = f.read()
     assert ".env" in gitignore_content
@@ -83,7 +87,9 @@ def test_health_endpoint_returns_status_ok(client):
 
 
 def test_settings_refuses_to_start_when_jwt_secret_is_placeholder(monkeypatch):
-    placeholder = "change_this_to_a_secure_random_key_of_at_least_32_chars_in_production"
+    placeholder = (
+        "change_this_to_a_secure_random_key_of_at_least_32_chars_in_production"
+    )
     monkeypatch.setenv("JWT_SECRET", placeholder)
     with pytest.raises(ValidationError) as exc_info:
         Settings(jwt_secret=placeholder)
@@ -91,10 +97,10 @@ def test_settings_refuses_to_start_when_jwt_secret_is_placeholder(monkeypatch):
 
 
 def test_auth_helpers_verification_matrix():
-    from datetime import datetime, timedelta, timezone
-    from fastapi import HTTPException
-    from starlette.requests import Request
+    from datetime import timedelta
+
     from app.core.security import create_access_token, is_authenticated, require_auth
+    from fastapi import HTTPException
 
     class DummyRequest:
         def __init__(self, cookies=None, headers=None):
@@ -146,9 +152,9 @@ def test_auth_helpers_verification_matrix():
 
 
 def test_cookie_attributes_on_set_and_clear(monkeypatch):
-    from fastapi import Response
     from app.api.v1.endpoints.auth import _set_auth_cookies, clear_auth_cookies
     from app.core.config import get_settings
+    from fastapi import Response
 
     # 1. Test in dev mode (secure=False unless explicit)
     res_dev = Response()
@@ -159,12 +165,22 @@ def test_cookie_attributes_on_set_and_clear(monkeypatch):
         csrf_token="test_csrf_token",
         remember_me=False,
     )
-    raw_cookies_dev = [v.decode("latin-1") for k, v in res_dev.raw_headers if k.lower() == b"set-cookie"]
-    access_cookie_dev = next(c for c in raw_cookies_dev if c.startswith("access_token="))
+    raw_cookies_dev = [
+        v.decode("latin-1")
+        for k, v in res_dev.raw_headers
+        if k.lower() == b"set-cookie"
+    ]
+    access_cookie_dev = next(
+        c for c in raw_cookies_dev if c.startswith("access_token=")
+    )
     assert "httponly" in access_cookie_dev.lower()
     assert "samesite=lax" in access_cookie_dev.lower()
     assert "path=/" in access_cookie_dev.lower()
-    assert "max-age=900" in access_cookie_dev.lower() or f"max-age={get_settings().access_token_expire_minutes * 60}" in access_cookie_dev.lower()
+    assert (
+        "max-age=900" in access_cookie_dev.lower()
+        or f"max-age={get_settings().access_token_expire_minutes * 60}"
+        in access_cookie_dev.lower()
+    )
     assert "secure" not in access_cookie_dev.lower()
 
     # 2. Test in production mode (secure=True)
@@ -180,8 +196,14 @@ def test_cookie_attributes_on_set_and_clear(monkeypatch):
             csrf_token="test_csrf_token",
             remember_me=False,
         )
-        raw_cookies_prod = [v.decode("latin-1") for k, v in res_prod.raw_headers if k.lower() == b"set-cookie"]
-        access_cookie_prod = next(c for c in raw_cookies_prod if c.startswith("access_token="))
+        raw_cookies_prod = [
+            v.decode("latin-1")
+            for k, v in res_prod.raw_headers
+            if k.lower() == b"set-cookie"
+        ]
+        access_cookie_prod = next(
+            c for c in raw_cookies_prod if c.startswith("access_token=")
+        )
         assert "httponly" in access_cookie_prod.lower()
         assert "samesite=lax" in access_cookie_prod.lower()
         assert "path=/" in access_cookie_prod.lower()
@@ -190,13 +212,22 @@ def test_cookie_attributes_on_set_and_clear(monkeypatch):
         # 3. Test clear_auth_cookies uses matching path/samesite/secure
         res_clear = Response()
         clear_auth_cookies(res_clear)
-        raw_cookies_clear = [v.decode("latin-1") for k, v in res_clear.raw_headers if k.lower() == b"set-cookie"]
-        access_clear = next(c for c in raw_cookies_clear if c.startswith("access_token="))
+        raw_cookies_clear = [
+            v.decode("latin-1")
+            for k, v in res_clear.raw_headers
+            if k.lower() == b"set-cookie"
+        ]
+        access_clear = next(
+            c for c in raw_cookies_clear if c.startswith("access_token=")
+        )
         assert "path=/" in access_clear.lower()
         assert "samesite=lax" in access_clear.lower()
         assert "secure" in access_clear.lower()
         assert "httponly" in access_clear.lower()
-        assert "max-age=0" in access_clear.lower() or 'access_token=""' in access_clear.lower()
+        assert (
+            "max-age=0" in access_clear.lower()
+            or 'access_token=""' in access_clear.lower()
+        )
     finally:
         monkeypatch.setenv("ENV", "dev")
         monkeypatch.setenv("ENVIRONMENT", "dev")
@@ -222,5 +253,3 @@ def test_logout_endpoints_redirect_and_clear_cookies(client):
     res_post_logout = client.post("/logout", follow_redirects=False)
     assert res_post_logout.status_code == 303
     assert res_post_logout.headers["location"] == "/"
-
-

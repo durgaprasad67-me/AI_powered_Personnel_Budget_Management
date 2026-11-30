@@ -47,9 +47,7 @@ def build_monthly_summary(month: str, rows: list[dict[str, Any]]) -> dict[str, A
                 outflow_by_category.get(category, 0.0) + total
             )
         elif kind in CASH_IN_TYPES:
-            inflow_by_category[category] = (
-                inflow_by_category.get(category, 0.0) + total
-            )
+            inflow_by_category[category] = inflow_by_category.get(category, 0.0) + total
 
     def amount(kind: str) -> float:
         return round(totals.get(kind, 0.0), 2)

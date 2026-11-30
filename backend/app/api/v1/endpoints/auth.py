@@ -1,23 +1,16 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 from math import ceil
 from typing import Any
-import uuid
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
-from pymongo.errors import DuplicateKeyError
 
 from app.api.deps import (
     get_current_user,
     get_database,
     get_session_repository,
     get_user_repository,
-)
-from app.db.collections import (
-    BUDGETS,
-    FINANCIAL_GOALS,
-    IMPORTS,
-    TRANSACTIONS,
 )
 from app.core.config import get_settings
 from app.core.security import (
@@ -29,6 +22,12 @@ from app.core.security import (
     hash_refresh_token,
     verify_access_token,
     verify_password,
+)
+from app.db.collections import (
+    BUDGETS,
+    FINANCIAL_GOALS,
+    IMPORTS,
+    TRANSACTIONS,
 )
 from app.repositories.sessions import SessionRepository
 from app.repositories.users import UserRepository
@@ -66,7 +65,11 @@ def _set_auth_cookies(
     )
 
     # Refresh Token (HttpOnly, SameSite=Lax, Path=/api/auth)
-    refresh_max_age = (settings.remember_me_days * 86400) if remember_me else (settings.refresh_token_expire_days * 86400)
+    refresh_max_age = (
+        (settings.remember_me_days * 86400)
+        if remember_me
+        else (settings.refresh_token_expire_days * 86400)
+    )
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
@@ -126,6 +129,7 @@ _clear_auth_cookies = clear_auth_cookies
 # REGISTER
 # ==============================================================================
 
+
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
@@ -177,31 +181,33 @@ async def register(
                 "password_hash": pwd_hash,
             }
         )
-    except DuplicateKeyError as exc:
-        err_msg = str(exc).lower()
-        if "username" in err_msg:
+    except Exception as exc:
+        if exc.__class__.__name__ == "DuplicateKeyError":
+            err_msg = str(exc).lower()
+            if "username" in err_msg:
+                return JSONResponse(
+                    status_code=status.HTTP_409_CONFLICT,
+                    content={
+                        "success": False,
+                        "error": {
+                            "code": "DUPLICATE_USERNAME",
+                            "message": "This username is already taken.",
+                            "field": "username",
+                        },
+                    },
+                )
             return JSONResponse(
                 status_code=status.HTTP_409_CONFLICT,
                 content={
                     "success": False,
                     "error": {
-                        "code": "DUPLICATE_USERNAME",
-                        "message": "This username is already taken.",
-                        "field": "username",
+                        "code": "DUPLICATE_EMAIL",
+                        "message": "An account with this email already exists.",
+                        "field": "email",
                     },
                 },
             )
-        return JSONResponse(
-            status_code=status.HTTP_409_CONFLICT,
-            content={
-                "success": False,
-                "error": {
-                    "code": "DUPLICATE_EMAIL",
-                    "message": "An account with this email already exists.",
-                    "field": "email",
-                },
-            },
-        )
+        raise
 
     # 5. Return 201 Created without auto-login
     response = JSONResponse(
@@ -231,6 +237,7 @@ async def register(
 # ==============================================================================
 # LOGIN
 # ==============================================================================
+
 
 @router.post(
     "/login",
@@ -382,6 +389,7 @@ async def login(
 # REFRESH
 # ==============================================================================
 
+
 @router.post(
     "/refresh",
     status_code=status.HTTP_200_OK,
@@ -396,7 +404,9 @@ async def refresh_token_endpoint(
     now = datetime.now(timezone.utc)
 
     # Read refresh token from cookie or header
-    raw_token = request.cookies.get("refresh_token") or request.headers.get("x-refresh-token")
+    raw_token = request.cookies.get("refresh_token") or request.headers.get(
+        "x-refresh-token"
+    )
     if not raw_token:
         return JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -531,6 +541,7 @@ async def refresh_token_endpoint(
 # LOGOUT
 # ==============================================================================
 
+
 @router.api_route(
     "/logout",
     methods=["GET", "POST"],
@@ -557,9 +568,13 @@ async def logout(
             pass
 
     if not session_id:
-        refresh_token = request.cookies.get("refresh_token") or request.headers.get("x-refresh-token")
+        refresh_token = request.cookies.get("refresh_token") or request.headers.get(
+            "x-refresh-token"
+        )
         if refresh_token:
-            session = await session_repo.get_by_token_hash(hash_refresh_token(refresh_token))
+            session = await session_repo.get_by_token_hash(
+                hash_refresh_token(refresh_token)
+            )
             if session:
                 session_id = session.get("session_id")
 
@@ -581,6 +596,7 @@ async def logout(
 # ==============================================================================
 # CURRENT USER (ME)
 # ==============================================================================
+
 
 @router.get(
     "/me",
@@ -634,7 +650,9 @@ async def get_me(
         pass
 
     try:
-        goals_count = await database[FINANCIAL_GOALS].count_documents({"user_id": user_id})
+        goals_count = await database[FINANCIAL_GOALS].count_documents(
+            {"user_id": user_id}
+        )
     except Exception:
         pass
 
@@ -684,6 +702,7 @@ async def get_me(
 # ==============================================================================
 # RESET / FORGOT PASSWORD
 # ==============================================================================
+
 
 @router.post(
     "/reset-password",
@@ -741,4 +760,3 @@ async def reset_password(
             "message": "Password reset successfully! Please sign in with your new password.",
         },
     )
-

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+import re
 from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
-import re
 from typing import Any
 
-from bson import ObjectId
-
 from app.core.user_context import DEFAULT_CURRENT_USER_ID
+from bson import ObjectId
 
 
 class FakeTransactionRepository:
@@ -32,6 +31,7 @@ class FakeTransactionRepository:
                 compute_row_fingerprint,
                 compute_row_fingerprint_base,
             )
+
             base_key = compute_row_fingerprint_base(
                 user_id=user_id,
                 date_str=str(saved.get("date", "")),
@@ -63,7 +63,9 @@ class FakeTransactionRepository:
         transaction_type: str,
         within_seconds: float,
     ) -> bool:
-        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=within_seconds)).isoformat()
+        cutoff = (
+            datetime.now(timezone.utc) - timedelta(seconds=within_seconds)
+        ).isoformat()
         for doc in self.documents.values():
             if self._belongs_to_user(doc, user_id):
                 if (
@@ -104,7 +106,11 @@ class FakeTransactionRepository:
             items.sort(
                 key=lambda document: (
                     str(document.get("date", "")),
-                    int(document.get("id", 0) if isinstance(document.get("id"), int) else 0),
+                    int(
+                        document.get("id", 0)
+                        if isinstance(document.get("id"), int)
+                        else 0
+                    ),
                 ),
                 reverse=sort_descending,
             )
@@ -202,7 +208,10 @@ class FakeTransactionRepository:
     def _matches(document: dict[str, Any], key: str, value: Any) -> bool:
         if key == "$or" and isinstance(value, list):
             return any(
-                all(FakeTransactionRepository._matches(document, k, v) for k, v in clause.items())
+                all(
+                    FakeTransactionRepository._matches(document, k, v)
+                    for k, v in clause.items()
+                )
                 for clause in value
             )
         if isinstance(value, dict):
@@ -272,7 +281,8 @@ class FakeBudgetRepository:
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> tuple[list[dict[str, Any]], int]:
         items = [
-            item for item in self.documents.values()
+            item
+            for item in self.documents.values()
             if self._belongs_to_user(item, user_id)
         ]
         return deepcopy(items[skip : skip + limit]), len(items)
@@ -284,14 +294,17 @@ class FakeBudgetRepository:
         exclude_budget_id: str | None = None,
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
-        candidate_is_global = (
-            budget.get("transaction_type") == "all" and not budget.get("category")
-        )
+        candidate_is_global = budget.get(
+            "transaction_type"
+        ) == "all" and not budget.get("category")
         existing = [
             item
             for item in self.documents.values()
             if item.get("id") != exclude_budget_id
-            and (item.get("user_id", DEFAULT_CURRENT_USER_ID) == user_id or user_id == DEFAULT_CURRENT_USER_ID)
+            and (
+                item.get("user_id", DEFAULT_CURRENT_USER_ID) == user_id
+                or user_id == DEFAULT_CURRENT_USER_ID
+            )
         ]
         globals_ = [
             item
@@ -305,8 +318,7 @@ class FakeBudgetRepository:
                 item
                 for item in existing
                 if not (
-                    item.get("transaction_type") == "all"
-                    and not item.get("category")
+                    item.get("transaction_type") == "all" and not item.get("category")
                 )
             ]
             if not candidate_is_global:
@@ -367,7 +379,10 @@ class FakeBudgetRepository:
             total = 0.0
             for tx in self.transaction_repository.documents.values():
                 tx_id = tx.get("id") or tx.get("_id")
-                if exclude_transaction_id is not None and tx_id == exclude_transaction_id:
+                if (
+                    exclude_transaction_id is not None
+                    and tx_id == exclude_transaction_id
+                ):
                     continue
                 tx_date = str(tx.get("date", ""))
                 if not (start_date <= tx_date <= end_date):
@@ -397,6 +412,7 @@ class FakeBudgetRepository:
         exclude_transaction_id: int | None = None,
     ) -> dict[str, Any]:
         from datetime import date as Date
+
         from app.core.config import get_settings
         from app.repositories.budgets import _category_values, period_end
 
@@ -424,8 +440,7 @@ class FakeBudgetRepository:
         for b in self.documents.values():
             b_start = str(b.get("start_date", ""))
             b_end = str(
-                b.get("end_date")
-                or period_end(Date.fromisoformat(b_start)).isoformat()
+                b.get("end_date") or period_end(Date.fromisoformat(b_start)).isoformat()
             )
             if not (b_start <= month_end and b_end >= month_start):
                 continue
@@ -581,7 +596,9 @@ class FakeGoalRepository:
         changes: dict[str, Any],
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any] | None:
-        if goal_id not in self.documents or not self._belongs_to_user(self.documents[goal_id], user_id):
+        if goal_id not in self.documents or not self._belongs_to_user(
+            self.documents[goal_id], user_id
+        ):
             return None
         self.documents[goal_id].update(deepcopy(changes))
         return await self.get(goal_id, user_id=user_id)
@@ -626,13 +643,19 @@ class FakeRAGDocumentRepository:
         if source:
             saved["source"] = source
             saved["original_filename"] = source
-        status = str(saved.get("status") or saved.get("vector_index_status") or "processing")
+        status = str(
+            saved.get("status") or saved.get("vector_index_status") or "processing"
+        )
         saved["status"] = status
         saved["vector_index_status"] = status
         chunks = int(saved.get("chunk_count") or saved.get("chunks_created") or 0)
         saved["chunk_count"] = chunks
         saved["chunks_created"] = chunks
-        saved["collection_name"] = str(saved.get("collection_name") or saved.get("chroma_collection") or "finsight_knowledge")
+        saved["collection_name"] = str(
+            saved.get("collection_name")
+            or saved.get("chroma_collection")
+            or "finsight_knowledge"
+        )
         saved["chroma_collection"] = saved["collection_name"]
         self.documents[key] = saved
         return deepcopy(saved)
@@ -642,7 +665,8 @@ class FakeRAGDocumentRepository:
             (
                 deepcopy(item)
                 for item in self.documents.values()
-                if item["user_id"] == user_id and (item.get("doc_id") == doc_id or item.get("document_id") == doc_id)
+                if item["user_id"] == user_id
+                and (item.get("doc_id") == doc_id or item.get("document_id") == doc_id)
             ),
             None,
         )
@@ -688,7 +712,9 @@ class FakeRAGDocumentRepository:
         error_message: str,
     ) -> bool:
         for item in self.documents.values():
-            if item["user_id"] == user_id and (item.get("doc_id") == doc_id or item.get("document_id") == doc_id):
+            if item["user_id"] == user_id and (
+                item.get("doc_id") == doc_id or item.get("document_id") == doc_id
+            ):
                 item.update(
                     {
                         "status": "failed",
@@ -704,7 +730,8 @@ class FakeRAGDocumentRepository:
             (
                 key
                 for key, item in self.documents.items()
-                if item["user_id"] == user_id and (item.get("doc_id") == doc_id or item.get("document_id") == doc_id)
+                if item["user_id"] == user_id
+                and (item.get("doc_id") == doc_id or item.get("document_id") == doc_id)
             ),
             None,
         )
@@ -728,7 +755,9 @@ class FakeUserRepository:
             doc = deepcopy(u)
             uid = str(doc.get("id") or doc.get("_id") or ObjectId())
             doc["id"] = uid
-            doc["username_lower"] = doc.get("username_lower", doc.get("username", "").lower())
+            doc["username_lower"] = doc.get(
+                "username_lower", doc.get("username", "").lower()
+            )
             doc["email"] = doc.get("email", "").lower()
             self.users[uid] = doc
 
@@ -743,9 +772,13 @@ class FakeUserRepository:
         # Check unique constraints
         for existing in self.users.values():
             if existing.get("email") == email:
-                raise DuplicateKeyError(f"E11000 duplicate key error collection: users index: users_email_unique dup key: {{ email: '{email}' }}")
+                raise DuplicateKeyError(
+                    f"E11000 duplicate key error collection: users index: users_email_unique dup key: {{ email: '{email}' }}"
+                )
             if existing.get("username_lower") == username_lower:
-                raise DuplicateKeyError(f"E11000 duplicate key error collection: users index: users_username_lower_unique dup key: {{ username_lower: '{username_lower}' }}")
+                raise DuplicateKeyError(
+                    f"E11000 duplicate key error collection: users index: users_username_lower_unique dup key: {{ username_lower: '{username_lower}' }}"
+                )
 
         now = datetime.now(timezone.utc)
         doc.setdefault("created_at", now)
@@ -801,7 +834,13 @@ class FakeUserRepository:
     ) -> dict[str, Any]:
         user = self.users.get(str(user_id))
         if not user:
-            return {"failed_attempts": 0, "locked": False, "locked_until": None, "lockout_until": None, "remaining_attempts": max_attempts}
+            return {
+                "failed_attempts": 0,
+                "locked": False,
+                "locked_until": None,
+                "lockout_until": None,
+                "remaining_attempts": max_attempts,
+            }
 
         attempts = user.get("failed_login_attempts", 0) + 1
         user["failed_login_attempts"] = attempts
@@ -810,7 +849,9 @@ class FakeUserRepository:
         lockout_until = None
         if attempts >= max_attempts:
             locked = True
-            lockout_until = datetime.now(timezone.utc) + timedelta(minutes=lockout_minutes)
+            lockout_until = datetime.now(timezone.utc) + timedelta(
+                minutes=lockout_minutes
+            )
             user["locked_until"] = lockout_until
             user["lockout_until"] = lockout_until
 
@@ -856,6 +897,7 @@ class FakeSessionRepository:
         ip_address: str = "",
     ) -> dict[str, Any]:
         import uuid
+
         now = datetime.now(timezone.utc)
         sid = session_id or uuid.uuid4().hex
         resolved_ip = ip or ip_address or ""
@@ -886,7 +928,9 @@ class FakeSessionRepository:
                 return deepcopy(s)
         return None
 
-    async def get_by_previous_token_hash(self, previous_hash: str) -> dict[str, Any] | None:
+    async def get_by_previous_token_hash(
+        self, previous_hash: str
+    ) -> dict[str, Any] | None:
         for s in self.sessions.values():
             if s.get("previous_refresh_token_hash") == previous_hash:
                 return deepcopy(s)
@@ -924,5 +968,3 @@ class FakeSessionRepository:
                 s["revoked_at"] = now
                 count += 1
         return count
-
-

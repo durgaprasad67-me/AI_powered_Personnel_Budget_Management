@@ -1,11 +1,10 @@
 import math
 from types import SimpleNamespace
 
-from pydantic import SecretStr
-
 from app.core.config import Settings
 from app.integrations import llm
 from app.integrations.gemini_key_pool import GeminiKeyPool
+from pydantic import SecretStr
 
 
 def test_gemini_client_uses_explicit_timeout_and_single_attempt(monkeypatch):
@@ -24,9 +23,7 @@ def test_gemini_client_uses_explicit_timeout_and_single_attempt(monkeypatch):
     options = captured["http_options"]
     assert options.timeout == 30_000
     assert options.retry_options.attempts == 1
-    assert isinstance(
-        options.async_client_args["transport"], llm._GeminiHttpxTransport
-    )
+    assert isinstance(options.async_client_args["transport"], llm._GeminiHttpxTransport)
 
 
 def test_chat_model_sets_retry_timeout_and_output_limit(monkeypatch):
@@ -50,9 +47,7 @@ def test_chat_model_sets_retry_timeout_and_output_limit(monkeypatch):
     assert captured["retries"] == 1
     assert captured["request_timeout"] == 12
     assert captured["max_tokens"] == 256
-    assert isinstance(
-        captured["client_args"]["transport"], llm._GeminiHttpxTransport
-    )
+    assert isinstance(captured["client_args"]["transport"], llm._GeminiHttpxTransport)
     assert captured["google_api_key"].get_secret_value() == "unit-test-key"
 
 
@@ -63,7 +58,9 @@ def test_embedding_function_uses_retrieval_tasks_and_normalizes(monkeypatch):
     class FakeModels:
         def embed_content(self, **kwargs):
             calls.append(kwargs)
-            count = len(kwargs["contents"]) if isinstance(kwargs["contents"], list) else 1
+            count = (
+                len(kwargs["contents"]) if isinstance(kwargs["contents"], list) else 1
+            )
             values = [3.0] + [0.0] * 767
             return SimpleNamespace(
                 embeddings=[SimpleNamespace(values=values) for _ in range(count)]

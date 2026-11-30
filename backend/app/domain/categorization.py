@@ -101,18 +101,49 @@ def guess_type(category, description) -> str:
     loan_context = normalized_category in {"loan", "loan return"} or bool(
         description_words
         & {
-            "loan", "emi", "borrow", "borrowed", "lender", "lending",
-            "repayment", "repayments",
+            "loan",
+            "emi",
+            "borrow",
+            "borrowed",
+            "lender",
+            "lending",
+            "repayment",
+            "repayments",
         }
     )
     if loan_context:
         # Specific loan actions determine cash direction and must be tested
         # before the generic "loan" category default.
         loan_actions = (
-            ("loan_repaid", {"emi", "installment", "instalment", "repayment", "repayments", "repaid", "paid"}),
-            ("loan_collected", {"collect", "collected", "collection", "recovered", "recover"}),
+            (
+                "loan_repaid",
+                {
+                    "emi",
+                    "installment",
+                    "instalment",
+                    "repayment",
+                    "repayments",
+                    "repaid",
+                    "paid",
+                },
+            ),
+            (
+                "loan_collected",
+                {"collect", "collected", "collection", "recovered", "recover"},
+            ),
             ("loan_given", {"lend", "lent", "given"}),
-            ("loan_taken", {"borrow", "borrowed", "took", "take", "taken", "received", "disbursed"}),
+            (
+                "loan_taken",
+                {
+                    "borrow",
+                    "borrowed",
+                    "took",
+                    "take",
+                    "taken",
+                    "received",
+                    "disbursed",
+                },
+            ),
         )
         for transaction_type, action_words in loan_actions:
             if description_words & action_words:

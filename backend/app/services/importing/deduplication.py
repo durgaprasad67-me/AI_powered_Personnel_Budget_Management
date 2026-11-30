@@ -31,7 +31,9 @@ def compute_row_fingerprint_base(
     amt_val = float(amount or 0.0)
     amt_str = f"{amt_val:.2f}"
     clean_type = normalize_type(tx_type or "expense")
-    return f"{user_id.strip()}:{str(date_str).strip()}:{clean_desc}:{amt_str}:{clean_type}"
+    return (
+        f"{user_id.strip()}:{str(date_str).strip()}:{clean_desc}:{amt_str}:{clean_type}"
+    )
 
 
 def compute_row_fingerprint(base_key: str, occurrence: int = 1) -> str:
@@ -165,7 +167,9 @@ class DeduplicationService:
             )
             if prev_import:
                 created_date = prev_import.get("created_at", "recently")
-                count = prev_import.get("counts", {}).get("imported_count", len(valid_rows))
+                count = prev_import.get("counts", {}).get(
+                    "imported_count", len(valid_rows)
+                )
                 msg = render_message(
                     "FILE_ALREADY_IMPORTED",
                     import_date=created_date,
@@ -212,7 +216,13 @@ class DeduplicationService:
             query = {"user_id": user_id, "fingerprint": {"$in": fps}}
             cursor = transactions_collection.find(
                 query,
-                projection={"fingerprint": 1, "date": 1, "description": 1, "amount": 1, "transaction_type": 1},
+                projection={
+                    "fingerprint": 1,
+                    "date": 1,
+                    "description": 1,
+                    "amount": 1,
+                    "transaction_type": 1,
+                },
             )
             async for doc in cursor:
                 if doc.get("fingerprint"):

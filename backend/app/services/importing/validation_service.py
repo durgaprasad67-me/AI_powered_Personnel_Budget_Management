@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import difflib
 import math
-from pathlib import Path
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 from typing import Any
 
 from app.core.config import get_settings
@@ -134,7 +134,9 @@ class ValidationIssue:
             "row": self.row,
             "column": self.column,
             "severity": self.severity,
-            "sample_value": str(self.sample_value) if self.sample_value is not None else None,
+            "sample_value": str(self.sample_value)
+            if self.sample_value is not None
+            else None,
         }
 
 
@@ -172,7 +174,9 @@ class ValidationService:
     def __init__(self) -> None:
         self.settings = get_settings()
 
-    def parse_date(self, value: Any, row_num: int) -> tuple[str | None, ValidationIssue | None]:
+    def parse_date(
+        self, value: Any, row_num: int
+    ) -> tuple[str | None, ValidationIssue | None]:
         """Validate and convert date to ISO YYYY-MM-DD. A missing date is an error."""
         if is_blank(value):
             return None, ValidationIssue(
@@ -191,7 +195,9 @@ class ValidationService:
         elif isinstance(value, (int, float)) and not isinstance(value, bool):
             # Excel serial number (days since 1899-12-30)
             try:
-                parsed_date = (datetime(1899, 12, 30) + timedelta(days=float(value))).date()
+                parsed_date = (
+                    datetime(1899, 12, 30) + timedelta(days=float(value))
+                ).date()
             except Exception:
                 return None, ValidationIssue(
                     code="INVALID_DATE",
@@ -210,17 +216,27 @@ class ValidationService:
                 except ValueError:
                     continue
 
-            if not parsed_date and clean_str.isdigit() and 30000 <= int(clean_str) <= 70000:
+            if (
+                not parsed_date
+                and clean_str.isdigit()
+                and 30000 <= int(clean_str) <= 70000
+            ):
                 try:
-                    parsed_date = (datetime(1899, 12, 30) + timedelta(days=int(clean_str))).date()
+                    parsed_date = (
+                        datetime(1899, 12, 30) + timedelta(days=int(clean_str))
+                    ).date()
                 except Exception:
                     pass
 
             if not parsed_date:
                 digits = re.sub(r"\D", "", clean_str)
-                if len(digits) == 8 and (clean_str.startswith("19") or clean_str.startswith("20")):
+                if len(digits) == 8 and (
+                    clean_str.startswith("19") or clean_str.startswith("20")
+                ):
                     try:
-                        parsed_date = datetime.strptime(f"{digits[:4]}-{digits[4:6]}-{digits[6:]}", "%Y-%m-%d").date()
+                        parsed_date = datetime.strptime(
+                            f"{digits[:4]}-{digits[4:6]}-{digits[6:]}", "%Y-%m-%d"
+                        ).date()
                     except ValueError:
                         pass
 
@@ -256,7 +272,9 @@ class ValidationService:
 
         return parsed_date.isoformat(), None
 
-    def parse_amount(self, value: Any, row_num: int) -> tuple[float | None, ValidationIssue | None]:
+    def parse_amount(
+        self, value: Any, row_num: int
+    ) -> tuple[float | None, ValidationIssue | None]:
         """Validate amount: numeric, > 0, currency symbols stripped, reasonable decimals."""
         if is_blank(value):
             return None, ValidationIssue(
@@ -349,7 +367,9 @@ class ValidationService:
         rounded = float(dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
         return rounded, None
 
-    def parse_type(self, value: Any, row_num: int) -> tuple[str | None, ValidationIssue | None]:
+    def parse_type(
+        self, value: Any, row_num: int
+    ) -> tuple[str | None, ValidationIssue | None]:
         """Validate transaction type against domain canonical types and aliases."""
         if is_blank(value):
             return None, ValidationIssue(
@@ -372,7 +392,9 @@ class ValidationService:
 
         return canonical, None
 
-    def parse_category(self, value: Any, row_num: int) -> tuple[str | None, ValidationIssue | None]:
+    def parse_category(
+        self, value: Any, row_num: int
+    ) -> tuple[str | None, ValidationIssue | None]:
         """Validate category: required, length 2-30 characters, clean spaces, lowercase."""
         if is_blank(value):
             return None, ValidationIssue(
@@ -490,7 +512,9 @@ class ValidationService:
                 max_rows=MAX_ROWS,
                 filename=filename,
             )
-            issue = ValidationIssue(code="MAX_ROWS_EXCEEDED", message=msg, severity="BLOCKING")
+            issue = ValidationIssue(
+                code="MAX_ROWS_EXCEEDED", message=msg, severity="BLOCKING"
+            )
             return ValidationReport(
                 status="rejected",
                 filename=filename,
@@ -548,7 +572,9 @@ class ValidationService:
             else:
                 unknown_headers.append(raw_hdr)
                 # Fuzzy matching hint
-                matches = difflib.get_close_matches(norm, all_aliases_list, n=1, cutoff=0.7)
+                matches = difflib.get_close_matches(
+                    norm, all_aliases_list, n=1, cutoff=0.7
+                )
                 if matches:
                     suggested_canonical = HEADER_ALIASES[matches[0]]
                     hint_msg = render_message(
@@ -597,7 +623,9 @@ class ValidationService:
                 sheet_name=table.sheet_name,
             )
 
-        missing_cols = [c.capitalize() for c in REQUIRED_COLUMNS if c not in col_mapping]
+        missing_cols = [
+            c.capitalize() for c in REQUIRED_COLUMNS if c not in col_mapping
+        ]
         if missing_cols:
             file_cols_str = ", ".join(table.headers) if table.headers else "none"
             missing_str = ", ".join(missing_cols)
@@ -639,7 +667,9 @@ class ValidationService:
             )
 
         if unknown_headers:
-            warn_msg = render_message("UNKNOWN_COLUMNS", columns=", ".join(unknown_headers))
+            warn_msg = render_message(
+                "UNKNOWN_COLUMNS", columns=", ".join(unknown_headers)
+            )
             warnings.append(
                 ValidationIssue(
                     code="UNKNOWN_COLUMNS",
@@ -695,7 +725,9 @@ class ValidationService:
             data = parsed_row.raw_data
 
             # Check if entire row is blank
-            row_vals = [data.get(h) for h in (date_hdr, desc_hdr, amt_hdr, type_hdr, cat_hdr)]
+            row_vals = [
+                data.get(h) for h in (date_hdr, desc_hdr, amt_hdr, type_hdr, cat_hdr)
+            ]
             if all(is_blank(v) for v in row_vals):
                 continue
 

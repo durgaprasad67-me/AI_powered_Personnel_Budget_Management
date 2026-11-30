@@ -52,7 +52,9 @@ def test_monthly_summary_keeps_loans_and_investments_out_of_spending():
     assert summary["type_breakdown"]["investment"] == 10000.0
     assert summary["type_breakdown"]["loan_repaid"] == 12000.0
     assert len(summary["type_details"]) == 8
-    food_expense = next(item for item in summary["type_details"] if item["type"] == "expense")
+    food_expense = next(
+        item for item in summary["type_details"] if item["type"] == "expense"
+    )
     assert food_expense["stream"] == "outflow"
     assert food_expense["total"] == 4000.5
     assert food_expense["categories"] == {"food": 4000.5}

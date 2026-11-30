@@ -1,4 +1,5 @@
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -14,7 +15,6 @@ class HomeResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-
 
 
 class ImportResult(BaseModel):

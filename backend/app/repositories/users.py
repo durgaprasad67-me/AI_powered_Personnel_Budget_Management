@@ -93,11 +93,23 @@ class UserRepository:
     ) -> dict[str, Any]:
         object_id = self.parse_id(user_id)
         if not object_id:
-            return {"failed_attempts": 0, "locked": False, "locked_until": None, "lockout_until": None, "remaining_attempts": max_attempts}
+            return {
+                "failed_attempts": 0,
+                "locked": False,
+                "locked_until": None,
+                "lockout_until": None,
+                "remaining_attempts": max_attempts,
+            }
 
         user = await self.collection.find_one({"_id": object_id})
         if not user:
-            return {"failed_attempts": 0, "locked": False, "locked_until": None, "lockout_until": None, "remaining_attempts": max_attempts}
+            return {
+                "failed_attempts": 0,
+                "locked": False,
+                "locked_until": None,
+                "lockout_until": None,
+                "remaining_attempts": max_attempts,
+            }
 
         attempts = user.get("failed_login_attempts", 0) + 1
         now = datetime.now(timezone.utc)

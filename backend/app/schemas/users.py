@@ -1,9 +1,14 @@
-from datetime import datetime
 import re
+from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator, model_validator
-
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 RESERVED_USERNAMES = {
     "admin",
@@ -115,9 +120,7 @@ TOP_100_COMMON_PASSWORDS = {
     "superman1",
 }
 
-EMAIL_REGEX = re.compile(
-    r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$"
-)
+EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$")
 SPECIAL_CHAR_REGEX = re.compile(r"[!@#$%^&*(),.?\":{}|<>\-_+=\[\]\\;'/`~]")
 
 
@@ -172,7 +175,9 @@ class RegisterRequest(BaseModel):
         if "@" in u:
             raise ValueError("Username cannot contain '@'.")
         if not re.match(r"^[a-zA-Z0-9_.]+$", u):
-            raise ValueError("Username can only contain letters, numbers, underscores, and periods.")
+            raise ValueError(
+                "Username can only contain letters, numbers, underscores, and periods."
+            )
         if ".." in u or "__" in u:
             raise ValueError("Username cannot contain consecutive dots or underscores.")
         if u.endswith((".", "_")):
@@ -202,7 +207,9 @@ class RegisterRequest(BaseModel):
 
         # Common password check (checked before character classes)
         if p.lower() in TOP_100_COMMON_PASSWORDS:
-            raise ValueError("Password is too common. Please choose a stronger password.")
+            raise ValueError(
+                "Password is too common. Please choose a stronger password."
+            )
 
         if not any(c.isupper() for c in p):
             raise ValueError("Password must contain at least one uppercase letter.")
@@ -230,7 +237,9 @@ class RegisterRequest(BaseModel):
 
         # Sequence check (1234, abcd, 4321, etc.)
         if has_sequential_chars(p, min_length=4):
-            raise ValueError("Password cannot contain sequential characters (e.g. 1234, abcd).")
+            raise ValueError(
+                "Password cannot contain sequential characters (e.g. 1234, abcd)."
+            )
 
         return p
 
@@ -383,7 +392,9 @@ class ResetPasswordRequest(BaseModel):
         if " " in p:
             raise ValueError("Password cannot contain spaces.")
         if p.lower() in TOP_100_COMMON_PASSWORDS:
-            raise ValueError("Password is too common. Please choose a stronger password.")
+            raise ValueError(
+                "Password is too common. Please choose a stronger password."
+            )
         if not any(c.isupper() for c in p):
             raise ValueError("Password must contain at least one uppercase letter.")
         if not any(c.islower() for c in p):
@@ -410,5 +421,3 @@ class ResetPasswordRequest(BaseModel):
             if v != info.data["new_password"]:
                 raise ValueError("Passwords do not match.")
         return v
-
-

@@ -37,7 +37,9 @@ def build_transaction_text(transaction: dict[str, Any]) -> str:
     ).strip()
     category = str(transaction.get("category") or "uncategorized").strip()
     amount = float(transaction.get("amount", 0))
-    source_id = transaction.get("receipt_id", transaction.get("id", transaction.get("_id")))
+    source_id = transaction.get(
+        "receipt_id", transaction.get("id", transaction.get("_id"))
+    )
     reference = f" {source_id}" if source_id is not None else ""
     text = (
         f"Transaction{reference} on {transaction_date}: {merchant}, "
@@ -50,7 +52,9 @@ def build_transaction_text(transaction: dict[str, Any]) -> str:
 
 
 def transaction_text_hash(transaction: dict[str, Any]) -> str:
-    return hashlib.sha256(build_transaction_text(transaction).encode("utf-8")).hexdigest()
+    return hashlib.sha256(
+        build_transaction_text(transaction).encode("utf-8")
+    ).hexdigest()
 
 
 def _transaction_document(
@@ -105,7 +109,8 @@ def index_transactions_sync(
     # Check for chunks whose content_hash is already indexed in Chroma
     existing_hashes = get_existing_content_hashes(user_id, content_hashes)
     docs_to_index = [
-        doc for doc in documents
+        doc
+        for doc in documents
         if doc.metadata.get("content_hash") not in existing_hashes
     ]
 
@@ -155,7 +160,9 @@ async def sync_transactions_best_effort(
         import_ids = {str(t["import_id"]) for t in transactions if t.get("import_id")}
         for imp_id in import_ids:
             try:
-                await asyncio.to_thread(delete_transactions_by_import_id, imp_id, user_id)
+                await asyncio.to_thread(
+                    delete_transactions_by_import_id, imp_id, user_id
+                )
             except Exception as cleanup_exc:
                 logger.warning(
                     "Could not remove import batch vectors during rollback",

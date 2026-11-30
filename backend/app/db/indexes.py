@@ -1,8 +1,8 @@
 from app.db.collections import (
     BUDGETS,
     FINANCIAL_GOALS,
-    IMPORTS,
     IMPORT_STAGING,
+    IMPORTS,
     RAG_DOCUMENTS,
     SESSIONS,
     TRANSACTIONS,
@@ -154,4 +154,3 @@ async def ensure_indexes(database) -> None:
         unique=True,
         name="import_staging_token",
     )
-

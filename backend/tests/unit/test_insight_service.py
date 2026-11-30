@@ -3,7 +3,6 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
-
 from app.core.exceptions import ExternalServiceError
 from app.integrations.gemini_key_pool import GeminiKeyPool
 from app.integrations.llm import LLMNotConfiguredError
@@ -67,7 +66,7 @@ def test_spending_insights_valid_json_clears_recommendations():
 def test_spending_insights_normalizes_extra_recommendation_fields_and_markdown():
     # Tests that extra fields in recommendations, markdown wrapping, and dict findings don't trigger invalid structure error
     response_text = (
-        'Here is your financial analysis:\n```json\n'
+        "Here is your financial analysis:\n```json\n"
         '{"summary":"You spent most on groceries.",'
         '"key_findings":[{"finding":"Groceries was ₹7,700"},{"text":"Investments were ₹16,000"}],'
         '"recommendations":[{"title":"Review groceries","explanation":"Shop with a list","category":"Food","priority":"high"}],'
@@ -188,9 +187,7 @@ def test_spending_insights_tries_backup_model_after_provider_error(monkeypatch):
     )
 
     result = asyncio.run(
-        service.spending_insights(
-            SpendingInsightRequest(question="How can I save?")
-        )
+        service.spending_insights(SpendingInsightRequest(question="How can I save?"))
     )
 
     assert result.summary == "Good progress"
@@ -277,14 +274,20 @@ def test_spending_insights_out_of_scope_query_taj_mahal():
 
     # Dynamic summary mentioning the question
     assert "what is Taj MahaL ?" in result.summary
-    assert "couldn't find any financial records" in result.summary or "not found" in result.summary.lower()
+    assert (
+        "couldn't find any financial records" in result.summary
+        or "not found" in result.summary.lower()
+    )
 
     # Key findings must be empty (NO cash inflow/outflow or financial stats)
     assert result.key_findings == []
 
     # Recommendations guide the user on what financial questions to ask
     assert len(result.recommendations) > 0
-    assert any("financial" in rec.title.lower() or "financial" in rec.explanation.lower() for rec in result.recommendations)
+    assert any(
+        "financial" in rec.title.lower() or "financial" in rec.explanation.lower()
+        for rec in result.recommendations
+    )
 
     # Notes reflect application boundary
     assert any("personal financial data" in note.lower() for note in result.limitations)
@@ -335,7 +338,10 @@ def test_spending_insights_in_scope_csv_import_report():
     )
 
     # Must NOT be classified as out-of-scope; summary must come from LLM/analytics
-    assert "Here is the spending analysis for your imported CSV transactions." in result.summary
+    assert (
+        "Here is the spending analysis for your imported CSV transactions."
+        in result.summary
+    )
     assert len(result.key_findings) == 2
     assert "couldn't find any financial records" not in result.summary
 
@@ -386,7 +392,6 @@ def test_spending_insights_cross_user_access_warning(question):
     assert any("privacy policy" in note.lower() for note in result.limitations)
 
 
-
 def test_chat_cross_user_access_warning():
     from app.schemas.insights import ChatRequest
 
@@ -410,25 +415,29 @@ def test_chat_cross_user_access_warning():
 
 def test_first_person_have_record_does_not_trigger_access_denied_for_have():
     """Verify that 'Do i have any record about boovan ?' does not treat 'Have' as a person name."""
-    repo = FakeTransactionRepository([
-        {
-            "id": 1,
-            "date": "2026-11-20",
-            "amount": 10000.0,
-            "category": "food",
-            "transaction_type": "expense",
-            "description": "boovan spent on Food .",
-            "user_id": "test_user",
-        }
-    ])
+    repo = FakeTransactionRepository(
+        [
+            {
+                "id": 1,
+                "date": "2026-11-20",
+                "amount": 10000.0,
+                "category": "food",
+                "transaction_type": "expense",
+                "description": "boovan spent on Food .",
+                "user_id": "test_user",
+            }
+        ]
+    )
     tx_service = TransactionService(repo)
 
     captured_payload = {}
+
     async def fake_generate_content(**kwargs):
         nonlocal captured_payload
         contents = kwargs.get("contents", "")
         # Find json in contents
         import json
+
         if "Financial analysis request:\n" in contents:
             raw_json = contents.split("Financial analysis request:\n")[1]
             captured_payload = json.loads(raw_json)
@@ -437,7 +446,9 @@ def test_first_person_have_record_does_not_trigger_access_denied_for_have():
         )
 
     client = SimpleNamespace(
-        aio=SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate_content))
+        aio=SimpleNamespace(
+            models=SimpleNamespace(generate_content=fake_generate_content)
+        )
     )
 
     service = InsightService(
@@ -495,15 +506,36 @@ def test_ramu_third_person_query_triggers_access_denied():
 def test_resolve_month_relative_and_named():
     """Verify relative month parsing like 'previous month', 'last month', and ISO dates."""
     # From November 2026 (2026-11), previous month should resolve to 2026-10
-    assert InsightService._resolve_month("inflow or outflow of previous month ?", "2026-11") == "2026-10"
-    assert InsightService._resolve_month("what did I spend last month ?", "2026-11") == "2026-10"
-    assert InsightService._resolve_month("how was my spending past month ?", "2026-11") == "2026-10"
-    assert InsightService._resolve_month("suggestion for next month for budget", "2026-11") == "2026-12"
-    assert InsightService._resolve_month("how did I do this month ?", "2026-11") == "2026-11"
+    assert (
+        InsightService._resolve_month(
+            "inflow or outflow of previous month ?", "2026-11"
+        )
+        == "2026-10"
+    )
+    assert (
+        InsightService._resolve_month("what did I spend last month ?", "2026-11")
+        == "2026-10"
+    )
+    assert (
+        InsightService._resolve_month("how was my spending past month ?", "2026-11")
+        == "2026-10"
+    )
+    assert (
+        InsightService._resolve_month("suggestion for next month for budget", "2026-11")
+        == "2026-12"
+    )
+    assert (
+        InsightService._resolve_month("how did I do this month ?", "2026-11")
+        == "2026-11"
+    )
     assert InsightService._resolve_month("expenses for 2026-08", "2026-11") == "2026-08"
-    assert InsightService._resolve_month("expenses in march 2026", "2026-11") == "2026-03"
+    assert (
+        InsightService._resolve_month("expenses in march 2026", "2026-11") == "2026-03"
+    )
     # January roll-back to December of previous year
-    assert InsightService._resolve_month("previous month expenses", "2026-01") == "2025-12"
+    assert (
+        InsightService._resolve_month("previous month expenses", "2026-01") == "2025-12"
+    )
     # December roll-forward to January of next year
     assert InsightService._resolve_month("next month budget", "2026-12") == "2027-01"
 
@@ -538,38 +570,50 @@ def test_named_person_detection_possessive_and_preposition():
     from app.services.insights import detect_named_person_query
 
     # False for user requests and generic sentences
-    assert detect_named_person_query("Can u give any suggestion for next month for budget management ?") == (False, None)
+    assert detect_named_person_query(
+        "Can u give any suggestion for next month for budget management ?"
+    ) == (False, None)
     assert detect_named_person_query("how to save money") == (False, None)
     assert detect_named_person_query("tips for budget management") == (False, None)
     assert detect_named_person_query("manage my personal expenses") == (False, None)
 
     # True for genuine third-party snooping queries
-    assert detect_named_person_query("What is Ramu most Spent money here ?") == (True, "Ramu")
+    assert detect_named_person_query("What is Ramu most Spent money here ?") == (
+        True,
+        "Ramu",
+    )
     assert detect_named_person_query("Show me Alice's expenses") == (True, "Alice")
-    assert detect_named_person_query("What is the budget of Charlie?") == (True, "Charlie")
+    assert detect_named_person_query("What is the budget of Charlie?") == (
+        True,
+        "Charlie",
+    )
     assert detect_named_person_query("Did Bob spend money?") == (True, "Bob")
 
 
 def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_months():
     """Verify that an inquiry about previous month does not fetch transactions from current month."""
-    repo = FakeTransactionRepository([
-        {
-            "id": 1,
-            "date": "2026-11-17",
-            "amount": 20000.0,
-            "category": "loan",
-            "transaction_type": "loan_taken",
-            "description": "loan taken from raju",
-            "user_id": "test_user",
-        }
-    ])
+    repo = FakeTransactionRepository(
+        [
+            {
+                "id": 1,
+                "date": "2026-11-17",
+                "amount": 20000.0,
+                "category": "loan",
+                "transaction_type": "loan_taken",
+                "description": "loan taken from raju",
+                "user_id": "test_user",
+            }
+        ]
+    )
     tx_service = TransactionService(repo)
 
     captured_payload = {}
+
     async def fake_generate_content(**kwargs):
         nonlocal captured_payload
         contents = kwargs.get("contents", "")
         import json
+
         if "Financial analysis request:\n" in contents:
             raw_json = contents.split("Financial analysis request:\n")[1]
             captured_payload = json.loads(raw_json)
@@ -578,7 +622,9 @@ def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_m
         )
 
     client = SimpleNamespace(
-        aio=SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate_content))
+        aio=SimpleNamespace(
+            models=SimpleNamespace(generate_content=fake_generate_content)
+        )
     )
 
     service = InsightService(
@@ -602,9 +648,8 @@ def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_m
     assert captured_payload["period"]["start_date"].startswith("2026-10")
     assert captured_payload["period"]["end_date"].startswith("2026-10")
     # Must NOT include the November 17 loan in matching_transactions
-    assert "matching_transactions" not in captured_payload or len(captured_payload["matching_transactions"]) == 0
+    assert (
+        "matching_transactions" not in captured_payload
+        or len(captured_payload["matching_transactions"]) == 0
+    )
     assert "No transactions" in result.summary
-
-
-
-

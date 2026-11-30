@@ -1,8 +1,8 @@
 import pytest
-from pydantic import ValidationError
-from app.schemas.budgets import BudgetCreate, BudgetUpdate
 from app.api.v1.endpoints.dashboard import _transaction_matches_budget
 from app.repositories.budgets import budget_category_values
+from app.schemas.budgets import BudgetCreate, BudgetUpdate
+from pydantic import ValidationError
 
 
 def test_budget_create_accepts_cash_outflows():
@@ -55,19 +55,75 @@ def test_dashboard_transaction_matches_budget_cash_outflow_only():
     invest_budget = {"transaction_type": "investment", "category": "investment"}
 
     # Cash outflows should match corresponding budgets
-    assert _transaction_matches_budget({"transaction_type": "expense", "category": "food"}, all_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "investment", "category": "investment"}, all_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "loan_repaid", "category": "loan"}, all_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "loan_given", "category": "loan"}, all_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "expense", "category": "food"}, food_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "investment", "category": "investment"}, invest_budget) is True
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "expense", "category": "food"}, all_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "investment", "category": "investment"}, all_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "loan_repaid", "category": "loan"}, all_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "loan_given", "category": "loan"}, all_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "expense", "category": "food"}, food_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "investment", "category": "investment"}, invest_budget
+        )
+        is True
+    )
 
     # Cash inflows should NEVER match any budget, even 'all'
-    assert _transaction_matches_budget({"transaction_type": "income", "category": "salary"}, all_budget) is False
-    assert _transaction_matches_budget({"transaction_type": "investment_return", "category": "investment"}, all_budget) is False
-    assert _transaction_matches_budget({"transaction_type": "loan_taken", "category": "loan"}, all_budget) is False
-    assert _transaction_matches_budget({"transaction_type": "loan_collected", "category": "loan"}, all_budget) is False
-    assert _transaction_matches_budget({"transaction_type": "income", "category": "salary"}, food_budget) is False
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "income", "category": "salary"}, all_budget
+        )
+        is False
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "investment_return", "category": "investment"},
+            all_budget,
+        )
+        is False
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "loan_taken", "category": "loan"}, all_budget
+        )
+        is False
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "loan_collected", "category": "loan"}, all_budget
+        )
+        is False
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "income", "category": "salary"}, food_budget
+        )
+        is False
+    )
 
 
 def test_budget_category_values_outflow():
@@ -94,23 +150,26 @@ def test_custom_category_budget_creation_and_case_insensitivity():
 
 def test_custom_category_transaction_triggers_budget_case_insensitively():
     import asyncio
+
     from app.core.exceptions import InvalidInputError
     from app.schemas.transactions import TransactionCreate
     from app.services.transactions import TransactionService
     from tests.fakes import FakeBudgetRepository, FakeTransactionRepository
 
     # Budget set for custom category "gaming"
-    budget_repo = FakeBudgetRepository([
-        {
-            "id": "b1",
-            "name": "Gaming Budget",
-            "category": "gaming",
-            "transaction_type": "expense",
-            "amount": 2000.0,
-            "start_date": "2026-11-01",
-            "end_date": "2026-11-30",
-        }
-    ])
+    budget_repo = FakeBudgetRepository(
+        [
+            {
+                "id": "b1",
+                "name": "Gaming Budget",
+                "category": "gaming",
+                "transaction_type": "expense",
+                "amount": 2000.0,
+                "start_date": "2026-11-01",
+                "end_date": "2026-11-30",
+            }
+        ]
+    )
     tx_repo = FakeTransactionRepository()
     budget_repo.transaction_repository = tx_repo
     tx_service = TransactionService(tx_repo, budget_repository=budget_repo)
@@ -159,23 +218,26 @@ def test_custom_category_transaction_triggers_budget_case_insensitively():
 
 def test_all_categories_and_types_budget_triggers_on_custom_category_outflow():
     import asyncio
+
     from app.core.exceptions import InvalidInputError
     from app.schemas.transactions import TransactionCreate
     from app.services.transactions import TransactionService
     from tests.fakes import FakeBudgetRepository, FakeTransactionRepository
 
     # Global budget: applies to "all" cash outflows and all categories (category=None)
-    budget_repo = FakeBudgetRepository([
-        {
-            "id": "b_global",
-            "name": "Overall Outflow Budget",
-            "category": None,
-            "transaction_type": "all",
-            "amount": 5000.0,
-            "start_date": "2026-11-01",
-            "end_date": "2026-11-30",
-        }
-    ])
+    budget_repo = FakeBudgetRepository(
+        [
+            {
+                "id": "b_global",
+                "name": "Overall Outflow Budget",
+                "category": None,
+                "transaction_type": "all",
+                "amount": 5000.0,
+                "start_date": "2026-11-01",
+                "end_date": "2026-11-30",
+            }
+        ]
+    )
     tx_repo = FakeTransactionRepository()
     budget_repo.transaction_repository = tx_repo
     tx_service = TransactionService(tx_repo, budget_repository=budget_repo)
@@ -227,15 +289,49 @@ def test_dashboard_transaction_matches_custom_category():
     all_budget = {"transaction_type": "all", "category": None}
 
     # Custom category matches case-insensitively
-    assert _transaction_matches_budget({"transaction_type": "expense", "category": "Gaming"}, gaming_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "expense", "category": "gaming"}, gaming_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "expense", "category": "GAMING"}, gaming_budget) is True
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "expense", "category": "Gaming"}, gaming_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "expense", "category": "gaming"}, gaming_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "expense", "category": "GAMING"}, gaming_budget
+        )
+        is True
+    )
 
     # Custom category matches "all" budget for any cash outflow type
-    assert _transaction_matches_budget({"transaction_type": "expense", "category": "Gaming"}, all_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "investment", "category": "Crypto"}, all_budget) is True
-    assert _transaction_matches_budget({"transaction_type": "loan_repaid", "category": "PersonalLoan"}, all_budget) is True
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "expense", "category": "Gaming"}, all_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "investment", "category": "Crypto"}, all_budget
+        )
+        is True
+    )
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "loan_repaid", "category": "PersonalLoan"}, all_budget
+        )
+        is True
+    )
 
     # Inflow with custom category never matches budget
-    assert _transaction_matches_budget({"transaction_type": "income", "category": "GamingPrize"}, all_budget) is False
-
+    assert (
+        _transaction_matches_budget(
+            {"transaction_type": "income", "category": "GamingPrize"}, all_budget
+        )
+        is False
+    )

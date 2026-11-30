@@ -5,14 +5,28 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from langchain_core.documents import Document
-
 from app.integrations import vector_store
 from app.services.rag import answering, transaction_indexing
+from langchain_core.documents import Document
 
 
 class TokenEmbeddings:
-    STOP_WORDS = {"a", "an", "and", "for", "from", "in", "is", "my", "on", "the", "to", "was", "what", "which"}
+    STOP_WORDS = {
+        "a",
+        "an",
+        "and",
+        "for",
+        "from",
+        "in",
+        "is",
+        "my",
+        "on",
+        "the",
+        "to",
+        "was",
+        "what",
+        "which",
+    }
 
     def __init__(self, dimension=256):
         self.dimension = dimension
@@ -109,8 +123,7 @@ def corpus(monkeypatch, tmp_path):
         [
             Document(
                 page_content=(
-                    "Bob's private balance is ₹9876.54; "
-                    "reference code PRIVATE-BOB-77."
+                    "Bob's private balance is ₹9876.54; reference code PRIVATE-BOB-77."
                 ),
                 metadata={
                     "source": "bob-private.txt",
@@ -132,8 +145,12 @@ class JuneAnalytics:
         return SimpleNamespace(
             total_expenses=151.0,
             category_breakdown=[
-                SimpleNamespace(category="groceries", total_amount=61.0, transaction_count=2),
-                SimpleNamespace(category="dining", total_amount=90.0, transaction_count=1),
+                SimpleNamespace(
+                    category="groceries", total_amount=61.0, transaction_count=2
+                ),
+                SimpleNamespace(
+                    category="dining", total_amount=90.0, transaction_count=1
+                ),
             ],
         )
 
@@ -242,7 +259,10 @@ def test_acceptance_cafe_injection_is_delimited_as_data(corpus, monkeypatch):
 )
 def test_acceptance_unknown_questions_have_no_answer_and_no_sources(corpus, question):
     result = ask(question)
-    assert "couldn't find information" in result["answer"] or result["answer"] == answering.NO_ANSWER_REPLY
+    assert (
+        "couldn't find information" in result["answer"]
+        or result["answer"] == answering.NO_ANSWER_REPLY
+    )
     assert result["sources"] == []
     assert result["source_chunks"] == []
 
@@ -266,5 +286,7 @@ def test_acceptance_count_uses_transaction_aggregation(corpus, monkeypatch):
         return "There were 2 groceries expenses in June 2026."
 
     monkeypatch.setattr(answering, "generate_response", phrase_computed)
-    result = ask("How many groceries transactions were in June 2026?", analytics=JuneAnalytics())
+    result = ask(
+        "How many groceries transactions were in June 2026?", analytics=JuneAnalytics()
+    )
     assert "2" in result["answer"]

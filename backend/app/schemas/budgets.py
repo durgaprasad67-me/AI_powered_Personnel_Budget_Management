@@ -82,7 +82,11 @@ class BudgetUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_budget_rules(self):
-        if self.end_date is not None and self.start_date is not None and self.end_date < self.start_date:
+        if (
+            self.end_date is not None
+            and self.start_date is not None
+            and self.end_date < self.start_date
+        ):
             raise ValueError("end_date must be on or after start_date.")
         if self.transaction_type is not None and self.transaction_type in CASH_IN_TYPES:
             raise ValueError(

@@ -1,7 +1,6 @@
-﻿import asyncio
+import asyncio
 
 import pytest
-
 from app.core.config import get_settings
 from app.integrations.llm import get_embedding_model
 from app.services.rag.answering import generate_response

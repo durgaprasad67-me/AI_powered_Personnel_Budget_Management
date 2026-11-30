@@ -74,14 +74,20 @@ def _rows(items: list[dict]) -> list[list[str | int | float]]:
     ]
 
 
-def _create_export(items: list[dict], label: str, file_format: ExportFormat) -> tuple[bytes, str, str]:
+def _create_export(
+    items: list[dict], label: str, file_format: ExportFormat
+) -> tuple[bytes, str, str]:
     rows = _rows(items)
     filename = f"FinSight_Transactions_{label}.{file_format}"
 
     if file_format == "csv":
         output = io.StringIO()
         csv.writer(output).writerows(rows)
-        return output.getvalue().encode("utf-8-sig"), filename, "text/csv; charset=utf-8"
+        return (
+            output.getvalue().encode("utf-8-sig"),
+            filename,
+            "text/csv; charset=utf-8",
+        )
 
     if file_format == "txt":
         content = "\n".join("\t".join(str(value) for value in row) for row in rows)
@@ -95,7 +101,11 @@ def _create_export(items: list[dict], label: str, file_format: ExportFormat) -> 
             sheet.append(row)
         output = io.BytesIO()
         workbook.save(output)
-        return output.getvalue(), filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        return (
+            output.getvalue(),
+            filename,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
 
     if file_format == "docx":
         document = Document()
@@ -109,7 +119,11 @@ def _create_export(items: list[dict], label: str, file_format: ExportFormat) -> 
                 cell.text = str(value)
         output = io.BytesIO()
         document.save(output)
-        return output.getvalue(), filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        return (
+            output.getvalue(),
+            filename,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
 
     document = pymupdf.open()
     page = document.new_page()
@@ -130,11 +144,15 @@ async def export_transactions(
     service: TransactionService = Depends(get_transaction_service),
 ):
     if period == "month" and len(value) != 7:
-        raise HTTPException(status_code=422, detail="Month value must use YYYY-MM format.")
+        raise HTTPException(
+            status_code=422, detail="Month value must use YYYY-MM format."
+        )
     if period == "year" and len(value) != 4:
         raise HTTPException(status_code=422, detail="Year value must use YYYY format.")
 
-    items, label = await _transactions_for_period(service, period=period, value=value, user_id=user_id)
+    items, label = await _transactions_for_period(
+        service, period=period, value=value, user_id=user_id
+    )
     content, filename, media_type = _create_export(items, label, file_format)
     return StreamingResponse(
         io.BytesIO(content),

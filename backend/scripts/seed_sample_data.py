@@ -49,8 +49,10 @@ async def seed() -> None:
         (DATA_DIR / "budgets_sample.json").read_text(encoding="utf-8")
     )
     budgets = [
-        {**BudgetCreate.model_validate(payload).model_dump(mode="json"),
-         "seed_source": SEED_SOURCE}
+        {
+            **BudgetCreate.model_validate(payload).model_dump(mode="json"),
+            "seed_source": SEED_SOURCE,
+        }
         for payload in budget_payloads
     ]
     if budgets:

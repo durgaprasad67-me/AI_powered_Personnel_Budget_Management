@@ -1,10 +1,13 @@
 from datetime import date
+
 from app.domain.date_range_resolver import resolve_date_range
 
 
 def test_resolve_this_year():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("Where did I spend the least this year?", reference_date=ref)
+    res = resolve_date_range(
+        "Where did I spend the least this year?", reference_date=ref
+    )
     assert res.start_date == date(2026, 1, 1)
     assert res.end_date == date(2026, 11, 23)
     assert res.target_year == 2026
@@ -12,7 +15,9 @@ def test_resolve_this_year():
 
 def test_resolve_previous_year():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("Where did I spend the most in the previous year?", reference_date=ref)
+    res = resolve_date_range(
+        "Where did I spend the most in the previous year?", reference_date=ref
+    )
     assert res.start_date == date(2025, 1, 1)
     assert res.end_date == date(2025, 12, 31)
     assert res.target_year == 2025
@@ -35,7 +40,9 @@ def test_resolve_this_month():
 
 def test_resolve_last_month():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("How much did I spend on shopping last month?", reference_date=ref)
+    res = resolve_date_range(
+        "How much did I spend on shopping last month?", reference_date=ref
+    )
     assert res.start_date == date(2026, 10, 1)
     assert res.end_date == date(2026, 10, 31)
 
@@ -49,7 +56,9 @@ def test_resolve_this_week():
 
 def test_resolve_last_7_days():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("What were my expenses for the last 7 days?", reference_date=ref)
+    res = resolve_date_range(
+        "What were my expenses for the last 7 days?", reference_date=ref
+    )
     assert res.start_date == date(2026, 11, 16)
     assert res.end_date == date(2026, 11, 23)
 
@@ -77,7 +86,9 @@ def test_resolve_yesterday():
 
 def test_resolve_explicit_year():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("Did I spend anything on medical expenses in 2025?", reference_date=ref)
+    res = resolve_date_range(
+        "Did I spend anything on medical expenses in 2025?", reference_date=ref
+    )
     assert res.start_date == date(2025, 1, 1)
     assert res.end_date == date(2025, 12, 31)
     assert res.target_year == 2025
@@ -93,14 +104,19 @@ def test_resolve_explicit_month():
 
 def test_resolve_multi_month_range():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("Give me a complete financial summary from January to November 2026.", reference_date=ref)
+    res = resolve_date_range(
+        "Give me a complete financial summary from January to November 2026.",
+        reference_date=ref,
+    )
     assert res.start_date == date(2026, 1, 1)
     assert res.end_date == date(2026, 11, 30)
 
 
 def test_resolve_comparison_between_years():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("Compare my spending between 2025 and 2026.", reference_date=ref)
+    res = resolve_date_range(
+        "Compare my spending between 2025 and 2026.", reference_date=ref
+    )
     assert res.comparison is not None
     assert res.comparison.period1_start == date(2025, 1, 1)
     assert res.comparison.period1_end == date(2025, 12, 31)
@@ -110,7 +126,9 @@ def test_resolve_comparison_between_years():
 
 def test_resolve_comparison_between_months():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("Compare my expenses between October and November.", reference_date=ref)
+    res = resolve_date_range(
+        "Compare my expenses between October and November.", reference_date=ref
+    )
     assert res.comparison is not None
     assert res.comparison.period1_start == date(2026, 10, 1)
     assert res.comparison.period1_end == date(2026, 10, 31)
@@ -120,5 +138,7 @@ def test_resolve_comparison_between_months():
 
 def test_resolve_all_time_highest_transaction():
     ref = date(2026, 11, 23)
-    res = resolve_date_range("What was my highest expense transaction ever?", reference_date=ref)
+    res = resolve_date_range(
+        "What was my highest expense transaction ever?", reference_date=ref
+    )
     assert res.is_all_time is True

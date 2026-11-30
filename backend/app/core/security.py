@@ -1,13 +1,13 @@
-from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
-from typing import Any
 import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any
 
+import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import HTTPException, Request, status
-import jwt
 
 from app.core.config import get_settings
 
@@ -122,6 +122,7 @@ def is_authenticated(request: Request) -> bool:
     """
     if hasattr(request, "app") and hasattr(request.app, "dependency_overrides"):
         from app.api.deps import get_current_user
+
         if get_current_user in request.app.dependency_overrides:
             try:
                 user = request.app.dependency_overrides[get_current_user]()
@@ -172,6 +173,7 @@ def require_auth(request: Request) -> str:
     """
     if hasattr(request, "app") and hasattr(request.app, "dependency_overrides"):
         from app.api.deps import get_current_user
+
         if get_current_user in request.app.dependency_overrides:
             try:
                 user = request.app.dependency_overrides[get_current_user]()

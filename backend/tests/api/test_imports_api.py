@@ -211,13 +211,18 @@ def test_skipped_duplicates_generate_zero_vector_calls(client, overrides):
     # Pre-insert 1 transaction into repo
     repo = overrides["transactions"]
     import asyncio
-    asyncio.run(repo.create({
-        "date": "2026-01-05",
-        "description": "Monthly salary",
-        "amount": 52000.0,
-        "transaction_type": "income",
-        "category": "salary",
-    }))
+
+    asyncio.run(
+        repo.create(
+            {
+                "date": "2026-01-05",
+                "description": "Monthly salary",
+                "amount": 52000.0,
+                "transaction_type": "income",
+                "category": "salary",
+            }
+        )
+    )
 
     # CSV with 1 duplicate and 1 new row
     csv_data = (
@@ -227,6 +232,7 @@ def test_skipped_duplicates_generate_zero_vector_calls(client, overrides):
     )
 
     vector_synced_txs = []
+
     async def mock_sync(txs, *, user_id, repository):
         vector_synced_txs.extend(txs)
         return True
@@ -294,9 +300,9 @@ def test_failed_embedding_records_embedding_failed(client, overrides):
         import_job = db["imports"].docs.get(token)
         assert import_job is not None
         assert import_job["status"] == "embedding_failed"
-        assert "simulated vector embedding timeout" in import_job.get("embedding_error", "")
+        assert "simulated vector embedding timeout" in import_job.get(
+            "embedding_error", ""
+        )
     finally:
         if orig_override:
             app.dependency_overrides[get_transaction_service] = orig_override
-
-

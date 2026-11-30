@@ -1,10 +1,9 @@
 from datetime import date, timedelta
 
 import pytest
-from pydantic import ValidationError
-
 from app.domain.dates import today_ist
 from app.schemas.transactions import TransactionCreate, TransactionUpdate
+from pydantic import ValidationError
 
 BASE = {
     "amount": 10,
@@ -73,22 +72,28 @@ def test_bad_amounts_are_rejected(bad_amount):
 def test_missing_required_fields_are_rejected():
     # Missing amount
     with pytest.raises(ValidationError):
-        TransactionCreate.model_validate({
-            "transaction_type": "expense",
-            "category": "food",
-        })
+        TransactionCreate.model_validate(
+            {
+                "transaction_type": "expense",
+                "category": "food",
+            }
+        )
     # Missing transaction_type
     with pytest.raises(ValidationError):
-        TransactionCreate.model_validate({
-            "amount": 100,
-            "category": "food",
-        })
+        TransactionCreate.model_validate(
+            {
+                "amount": 100,
+                "category": "food",
+            }
+        )
     # Missing category
     with pytest.raises(ValidationError):
-        TransactionCreate.model_validate({
-            "amount": 100,
-            "transaction_type": "expense",
-        })
+        TransactionCreate.model_validate(
+            {
+                "amount": 100,
+                "transaction_type": "expense",
+            }
+        )
 
 
 def test_category_length_and_formatting():
@@ -111,11 +116,13 @@ def test_description_optional_sanitized_and_html_stripped():
     tx_no_desc = make()
     assert tx_no_desc.description == "Lunch"
 
-    tx_empty = TransactionCreate.model_validate({
-        "amount": 50,
-        "transaction_type": "expense",
-        "category": "food",
-    })
+    tx_empty = TransactionCreate.model_validate(
+        {
+            "amount": 50,
+            "transaction_type": "expense",
+            "category": "food",
+        }
+    )
     assert tx_empty.description == ""
 
     # HTML tags and control chars are stripped

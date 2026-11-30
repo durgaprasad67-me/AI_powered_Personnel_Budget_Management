@@ -5,6 +5,8 @@ on:
 jobs:
   compile:
     runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: "ci_build_test_jwt_secret_with_more_than_32_characters_2026"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

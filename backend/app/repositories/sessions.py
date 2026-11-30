@@ -33,6 +33,7 @@ class SessionRepository:
         ip_address: str = "",
     ) -> dict[str, Any]:
         import uuid
+
         now = datetime.now(timezone.utc)
         resolved_ip = ip or ip_address or ""
         doc = {
@@ -64,8 +65,12 @@ class SessionRepository:
         doc = await self.collection.find_one({"refresh_token_hash": refresh_token_hash})
         return serialize_session(doc) if doc else None
 
-    async def get_by_previous_token_hash(self, previous_hash: str) -> dict[str, Any] | None:
-        doc = await self.collection.find_one({"previous_refresh_token_hash": previous_hash})
+    async def get_by_previous_token_hash(
+        self, previous_hash: str
+    ) -> dict[str, Any] | None:
+        doc = await self.collection.find_one(
+            {"previous_refresh_token_hash": previous_hash}
+        )
         return serialize_session(doc) if doc else None
 
     async def rotate_refresh_token(

@@ -143,8 +143,10 @@ def test_real_txt_upload_keeps_filename(client, monkeypatch, overrides):
     captured = {}
     monkeypatch.setattr(
         "app.api.v1.endpoints.rag.index_parsed_document",
-        lambda chunks, **kwargs: captured.update(chunks=chunks)
-        or {"filename": kwargs["source_filename"], "chunks_created": len(chunks)},
+        lambda chunks, **kwargs: (
+            captured.update(chunks=chunks)
+            or {"filename": kwargs["source_filename"], "chunks_created": len(chunks)}
+        ),
     )
     response = client.post(
         "/api/v1/ai/rag/documents",
@@ -171,9 +173,9 @@ def test_reupload_changed_content_uses_same_document_identity(
     calls = []
     monkeypatch.setattr(
         "app.api.v1.endpoints.rag.index_parsed_document",
-        lambda chunks, **kwargs: calls.append((chunks, kwargs)) or {
-            "chunks_created": 1
-        },
+        lambda chunks, **kwargs: (
+            calls.append((chunks, kwargs)) or {"chunks_created": 1}
+        ),
     )
 
     for content in (b"same.txt version one", b"same.txt version two"):

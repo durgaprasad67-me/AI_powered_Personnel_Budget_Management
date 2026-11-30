@@ -123,60 +123,360 @@ OTHER_USER_QUERY_PATTERN = re.compile(
 )
 
 FIRST_PERSON_OR_GENERIC_TOKENS = {
-    "i", "me", "my", "mine", "myself", "we", "us", "our", "ours", "ourselves",
-    "the", "this", "that", "these", "those", "a", "an", "there",
-    "total", "overall", "net", "gross", "all", "any", "each", "every",
-    "current", "last", "past", "recent", "latest", "highest", "lowest",
-    "most", "least", "max", "min", "average", "avg",
-    "monthly", "yearly", "annual", "today", "yesterday",
-    "here", "there", "it", "its", "category", "categories",
-    "account", "accounts", "transaction", "transactions", "expense", "expenses",
-    "income", "inflow", "outflow", "budget", "budgets", "investment", "investments",
-    "money", "cash", "rupees", "inr", "card", "upi", "credit", "debit", "file", "csv",
+    "i",
+    "me",
+    "my",
+    "mine",
+    "myself",
+    "we",
+    "us",
+    "our",
+    "ours",
+    "ourselves",
+    "the",
+    "this",
+    "that",
+    "these",
+    "those",
+    "a",
+    "an",
+    "there",
+    "total",
+    "overall",
+    "net",
+    "gross",
+    "all",
+    "any",
+    "each",
+    "every",
+    "current",
+    "last",
+    "past",
+    "recent",
+    "latest",
+    "highest",
+    "lowest",
+    "most",
+    "least",
+    "max",
+    "min",
+    "average",
+    "avg",
+    "monthly",
+    "yearly",
+    "annual",
+    "today",
+    "yesterday",
+    "here",
+    "there",
+    "it",
+    "its",
+    "category",
+    "categories",
+    "account",
+    "accounts",
+    "transaction",
+    "transactions",
+    "expense",
+    "expenses",
+    "income",
+    "inflow",
+    "outflow",
+    "budget",
+    "budgets",
+    "investment",
+    "investments",
+    "money",
+    "cash",
+    "rupees",
+    "inr",
+    "card",
+    "upi",
+    "credit",
+    "debit",
+    "file",
+    "csv",
     # Financial categories & common financial objects
-    "groceries", "grocery", "food", "dining", "transport", "travel", "utilities",
-    "shopping", "fuel", "bills", "bill", "rent", "health", "healthcare",
-    "insurance", "entertainment", "education", "personal", "salary", "wages",
-    "bonus", "dividend", "interest", "debt", "loan", "loans", "emi", "tax", "taxes",
+    "groceries",
+    "grocery",
+    "food",
+    "dining",
+    "transport",
+    "travel",
+    "utilities",
+    "shopping",
+    "fuel",
+    "bills",
+    "bill",
+    "rent",
+    "health",
+    "healthcare",
+    "insurance",
+    "entertainment",
+    "education",
+    "personal",
+    "salary",
+    "wages",
+    "bonus",
+    "dividend",
+    "interest",
+    "debt",
+    "loan",
+    "loans",
+    "emi",
+    "tax",
+    "taxes",
     # Verbs and modals that might precede a keyword or follow pronouns
-    "have", "has", "had", "having", "do", "did", "does", "done", "doing",
-    "am", "is", "are", "was", "were", "be", "been", "being",
-    "can", "could", "will", "would", "shall", "should", "may", "might", "must",
-    "get", "got", "getting", "give", "gave", "given", "giving",
-    "show", "shows", "showed", "shown", "showing",
-    "find", "finds", "found", "finding",
-    "tell", "tells", "told", "telling",
-    "check", "checks", "checked", "checking",
-    "see", "sees", "saw", "seen", "seeing",
-    "look", "looks", "looked", "looking",
-    "know", "knows", "knew", "known",
-    "spend", "spends", "spent", "spending",
-    "pay", "pays", "paid", "paying",
-    "cost", "costs", "costing",
-    "buy", "buys", "bought", "buying",
+    "have",
+    "has",
+    "had",
+    "having",
+    "do",
+    "did",
+    "does",
+    "done",
+    "doing",
+    "am",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "can",
+    "could",
+    "will",
+    "would",
+    "shall",
+    "should",
+    "may",
+    "might",
+    "must",
+    "get",
+    "got",
+    "getting",
+    "give",
+    "gave",
+    "given",
+    "giving",
+    "show",
+    "shows",
+    "showed",
+    "shown",
+    "showing",
+    "find",
+    "finds",
+    "found",
+    "finding",
+    "tell",
+    "tells",
+    "told",
+    "telling",
+    "check",
+    "checks",
+    "checked",
+    "checking",
+    "see",
+    "sees",
+    "saw",
+    "seen",
+    "seeing",
+    "look",
+    "looks",
+    "looked",
+    "looking",
+    "know",
+    "knows",
+    "knew",
+    "known",
+    "spend",
+    "spends",
+    "spent",
+    "spending",
+    "pay",
+    "pays",
+    "paid",
+    "paying",
+    "cost",
+    "costs",
+    "costing",
+    "buy",
+    "buys",
+    "bought",
+    "buying",
 }
 
 SEARCH_STOPWORDS = {
-    "a", "about", "all", "an", "and", "any", "are", "as", "at", "be", "been",
-    "being", "but", "by", "can", "check", "could", "did", "do", "does", "done",
-    "each", "every", "find", "for", "from", "get", "give", "got", "had", "has",
-    "have", "he", "her", "here", "him", "his", "how", "i", "if", "in", "into",
-    "is", "it", "its", "just", "know", "latest", "least", "like", "look", "many",
-    "me", "mean", "might", "money", "month", "monthly", "most", "much", "must",
-    "my", "myself", "no", "not", "of", "off", "on", "one", "only", "or", "our",
-    "ours", "out", "over", "own", "past", "pay", "payment", "please", "recent",
-    "record", "records", "see", "shall", "she", "should", "show", "so", "some",
-    "spend", "spending", "spent", "tell", "than", "that", "the", "their", "them",
-    "then", "there", "these", "they", "this", "those", "to", "too", "transaction",
-    "transactions", "up", "us", "was", "we", "were", "what", "when", "where",
-    "which", "while", "who", "whom", "whose", "why", "will", "with", "would",
-    "year", "yearly", "you", "your", "yours",
-    "analyse", "analyze", "analysis", "report", "summary", "overview", "insight",
-    "insights", "finance", "finances", "financial", "budget", "budgets",
-    "expense", "expenses", "income", "inflow", "inflows", "outflow", "outflows",
-    "investment", "investments", "cash", "rupees", "inr", "total", "overall",
-    "import", "imported", "importing", "csv", "file", "files", "upload", "uploaded",
-    "history", "statement", "details",
+    "a",
+    "about",
+    "all",
+    "an",
+    "and",
+    "any",
+    "are",
+    "as",
+    "at",
+    "be",
+    "been",
+    "being",
+    "but",
+    "by",
+    "can",
+    "check",
+    "could",
+    "did",
+    "do",
+    "does",
+    "done",
+    "each",
+    "every",
+    "find",
+    "for",
+    "from",
+    "get",
+    "give",
+    "got",
+    "had",
+    "has",
+    "have",
+    "he",
+    "her",
+    "here",
+    "him",
+    "his",
+    "how",
+    "i",
+    "if",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "just",
+    "know",
+    "latest",
+    "least",
+    "like",
+    "look",
+    "many",
+    "me",
+    "mean",
+    "might",
+    "money",
+    "month",
+    "monthly",
+    "most",
+    "much",
+    "must",
+    "my",
+    "myself",
+    "no",
+    "not",
+    "of",
+    "off",
+    "on",
+    "one",
+    "only",
+    "or",
+    "our",
+    "ours",
+    "out",
+    "over",
+    "own",
+    "past",
+    "pay",
+    "payment",
+    "please",
+    "recent",
+    "record",
+    "records",
+    "see",
+    "shall",
+    "she",
+    "should",
+    "show",
+    "so",
+    "some",
+    "spend",
+    "spending",
+    "spent",
+    "tell",
+    "than",
+    "that",
+    "the",
+    "their",
+    "them",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "those",
+    "to",
+    "too",
+    "transaction",
+    "transactions",
+    "up",
+    "us",
+    "was",
+    "we",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "who",
+    "whom",
+    "whose",
+    "why",
+    "will",
+    "with",
+    "would",
+    "year",
+    "yearly",
+    "you",
+    "your",
+    "yours",
+    "analyse",
+    "analyze",
+    "analysis",
+    "report",
+    "summary",
+    "overview",
+    "insight",
+    "insights",
+    "finance",
+    "finances",
+    "financial",
+    "budget",
+    "budgets",
+    "expense",
+    "expenses",
+    "income",
+    "inflow",
+    "inflows",
+    "outflow",
+    "outflows",
+    "investment",
+    "investments",
+    "cash",
+    "rupees",
+    "inr",
+    "total",
+    "overall",
+    "import",
+    "imported",
+    "importing",
+    "csv",
+    "file",
+    "files",
+    "upload",
+    "uploaded",
+    "history",
+    "statement",
+    "details",
 }
 
 FIRST_PERSON_INTENT_PATTERN = re.compile(
@@ -195,17 +495,83 @@ FIRST_PERSON_INTENT_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-ALL_GENERIC_TOKENS = FIRST_PERSON_OR_GENERIC_TOKENS.union(SEARCH_STOPWORDS).union({
-    "for", "from", "with", "by", "about", "after", "before", "under", "over",
-    "between", "through", "without", "next", "last", "past", "prior", "current",
-    "present", "upcoming", "following", "management", "manage", "plan", "planning",
-    "saving", "save", "give", "get", "create", "make", "set", "track", "show",
-    "tell", "find", "see", "look", "check", "know", "help", "suggest", "recommend",
-    "advice", "tip", "tips", "allocation", "allocations", "limit", "limits",
-    "target", "targets", "goal", "goals", "smart", "good", "better", "best",
-    "extra", "higher", "lower", "reduce", "cut", "increase", "general", "personal",
-    "operating", "actual", "future", "daily", "weekly", "monthly", "yearly", "annual",
-})
+ALL_GENERIC_TOKENS = FIRST_PERSON_OR_GENERIC_TOKENS.union(SEARCH_STOPWORDS).union(
+    {
+        "for",
+        "from",
+        "with",
+        "by",
+        "about",
+        "after",
+        "before",
+        "under",
+        "over",
+        "between",
+        "through",
+        "without",
+        "next",
+        "last",
+        "past",
+        "prior",
+        "current",
+        "present",
+        "upcoming",
+        "following",
+        "management",
+        "manage",
+        "plan",
+        "planning",
+        "saving",
+        "save",
+        "give",
+        "get",
+        "create",
+        "make",
+        "set",
+        "track",
+        "show",
+        "tell",
+        "find",
+        "see",
+        "look",
+        "check",
+        "know",
+        "help",
+        "suggest",
+        "recommend",
+        "advice",
+        "tip",
+        "tips",
+        "allocation",
+        "allocations",
+        "limit",
+        "limits",
+        "target",
+        "targets",
+        "goal",
+        "goals",
+        "smart",
+        "good",
+        "better",
+        "best",
+        "extra",
+        "higher",
+        "lower",
+        "reduce",
+        "cut",
+        "increase",
+        "general",
+        "personal",
+        "operating",
+        "actual",
+        "future",
+        "daily",
+        "weekly",
+        "monthly",
+        "yearly",
+        "annual",
+    }
+)
 
 
 def detect_named_person_query(q: str) -> tuple[bool, str | None]:
@@ -291,9 +657,9 @@ class InsightService:
         try:
             return await acall_with_rotation(
                 pool,
-                lambda api_key: self._get_client(
-                    api_key
-                ).aio.models.generate_content(**request),
+                lambda api_key: self._get_client(api_key).aio.models.generate_content(
+                    **request
+                ),
             )
         except LLMNotConfiguredError as exc:
             raise ExternalServiceError(
@@ -339,9 +705,18 @@ class InsightService:
 
         # 3. Explicit named months
         months = {
-            "january": 1, "february": 2, "march": 3, "april": 4,
-            "may": 5, "june": 6, "july": 7, "august": 8,
-            "september": 9, "october": 10, "november": 11, "december": 12,
+            "january": 1,
+            "february": 2,
+            "march": 3,
+            "april": 4,
+            "may": 5,
+            "june": 6,
+            "july": 7,
+            "august": 8,
+            "september": 9,
+            "october": 10,
+            "november": 11,
+            "december": 12,
         }
         for name, month_number in months.items():
             if re.search(rf"\b{name}\b", clean):
@@ -440,7 +815,6 @@ class InsightService:
                     "Show my spending summary",
                 ],
             )
-
 
         start_date, end_date = (
             self._month_dates(request.month) if request.month else (None, None)
@@ -745,11 +1119,24 @@ class InsightService:
             return False
         clean = question.strip().lower()
         if clean in {
-            "analyse my finance", "analyze my finance", "analyse my finances",
-            "analyze my finances", "spending insights", "financial insights",
-            "my spending", "spending analysis", "how did i do", "financial overview",
-            "get insight", "analyze", "analyse", "insights", "finance", "finances",
-            "spending", "expenses",
+            "analyse my finance",
+            "analyze my finance",
+            "analyse my finances",
+            "analyze my finances",
+            "spending insights",
+            "financial insights",
+            "my spending",
+            "spending analysis",
+            "how did i do",
+            "financial overview",
+            "get insight",
+            "analyze",
+            "analyse",
+            "insights",
+            "finance",
+            "finances",
+            "spending",
+            "expenses",
         }:
             return False
         if FINANCIAL_INTENT_PATTERN.search(clean):
@@ -838,7 +1225,11 @@ class InsightService:
             )
         recommendations = []
         if include_recommendations:
-            person_ref = f"people (such as {target_name})" if target_name else "other users or individuals"
+            person_ref = (
+                f"people (such as {target_name})"
+                if target_name
+                else "other users or individuals"
+            )
             recommendations = [
                 FinancialRecommendation(
                     title="Access Restricted to Your Account",
@@ -862,7 +1253,9 @@ class InsightService:
             "Privacy Policy: Accessing or querying financial records of other users or individuals is strictly prohibited."
         ]
         if target_name:
-            limitations.append(f"No transactions or documents matching '{target_name}' were found in your personal financial records.")
+            limitations.append(
+                f"No transactions or documents matching '{target_name}' were found in your personal financial records."
+            )
         return SpendingInsightResponse(
             summary=summary,
             key_findings=[],
@@ -877,9 +1270,14 @@ class InsightService:
         clean = question.strip().lower()
         if "csv" in clean:
             return False
-        if re.search(r"\b(pdf|docx|txt|uploaded\s+documents?|knowledge\s+base)\b", clean):
+        if re.search(
+            r"\b(pdf|docx|txt|uploaded\s+documents?|knowledge\s+base)\b", clean
+        ):
             return True
-        if re.search(r"\b(?:in|from|recorded\s+in)\s+(?:the\s+)?(?:pdf|docx|txt|documents?)\b", clean):
+        if re.search(
+            r"\b(?:in|from|recorded\s+in)\s+(?:the\s+)?(?:pdf|docx|txt|documents?)\b",
+            clean,
+        ):
             return True
         if ("sports shoe" in clean or "sports shoes" in clean) and "resort" in clean:
             return True
@@ -958,7 +1356,10 @@ class InsightService:
             "BUDGET_IMPROVEMENT",
             "SAVINGS_ADVICE",
         }
-        if any(ind in qa_result.summary.lower() for ind in no_data_indicators) or intent.intent_type in recommendation_intents:
+        if (
+            any(ind in qa_result.summary.lower() for ind in no_data_indicators)
+            or intent.intent_type in recommendation_intents
+        ):
             return qa_result
 
         settings = get_settings()
@@ -976,8 +1377,14 @@ class InsightService:
         matching_transactions: list[dict[str, Any]] = []
         search_terms = self._extract_search_terms(request.question)
         if search_terms and self.transaction_service:
-            search_start = start_date.isoformat() if (date_res.is_explicit and start_date) else None
-            search_end = end_date.isoformat() if (date_res.is_explicit and end_date) else None
+            search_start = (
+                start_date.isoformat()
+                if (date_res.is_explicit and start_date)
+                else None
+            )
+            search_end = (
+                end_date.isoformat() if (date_res.is_explicit and end_date) else None
+            )
             for term in search_terms[:3]:
                 try:
                     found = await self.transaction_service.list(
@@ -991,7 +1398,10 @@ class InsightService:
                         search=term,
                     )
                     for item in found.get("items", []):
-                        if not any(tx.get("id") == item.get("id") for tx in matching_transactions):
+                        if not any(
+                            tx.get("id") == item.get("id")
+                            for tx in matching_transactions
+                        ):
                             matching_transactions.append(item)
                 except Exception:
                     pass
@@ -1060,7 +1470,9 @@ Rules:
                 "total_cash_outflow": total_outflows,
                 "expenses": float(summary.total_expenses if summary else 0.0),
                 "investments": float(summary.total_investments if summary else 0.0),
-                "loan_repayments": float(summary.total_loan_repayments if summary else 0.0),
+                "loan_repayments": float(
+                    summary.total_loan_repayments if summary else 0.0
+                ),
                 "top_expense_categories": [
                     {
                         "category": c.category,
@@ -1147,7 +1559,12 @@ Rules:
                             result.recommendations = []
                         elif qa_result.recommendations:
                             is_generic = not result.recommendations or any(
-                                r.title.strip().lower() in ("recommendation", "budget recommendation", "general recommendation")
+                                r.title.strip().lower()
+                                in (
+                                    "recommendation",
+                                    "budget recommendation",
+                                    "general recommendation",
+                                )
                                 for r in result.recommendations
                             )
                             if is_generic:

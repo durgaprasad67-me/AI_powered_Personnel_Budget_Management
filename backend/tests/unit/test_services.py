@@ -2,7 +2,6 @@ import asyncio
 from datetime import date
 
 import pytest
-
 from app.core.exceptions import InvalidInputError, NotFoundError
 from app.schemas.budgets import BudgetCreate, BudgetUpdate
 from app.schemas.goals import FinancialGoalCreate, FinancialGoalUpdate
@@ -220,9 +219,7 @@ def test_transaction_vector_failures_do_not_fail_mongo_crud():
             )
         )
     )
-    created = run(
-        service.create(TransactionCreate.model_validate(transaction_data()))
-    )
+    created = run(service.create(TransactionCreate.model_validate(transaction_data())))
     assert created["id"] == 2
     assert repository.documents[1]["vector_index_status"] == "pending"
     assert repository.documents[2]["vector_index_status"] == "pending"
@@ -324,25 +321,25 @@ def test_budget_service_rejects_global_limit_below_specific_allocations():
     repository = FakeBudgetRepository()
     service = BudgetService(repository)
     run(
-            service.create(
-                BudgetCreate.model_validate(
-                    budget_data(
-                        name="Monthly total",
-                        amount=1_000,
-                        category=None,
-                        transaction_type="all",
-                    )
+        service.create(
+            BudgetCreate.model_validate(
+                budget_data(
+                    name="Monthly total",
+                    amount=1_000,
+                    category=None,
+                    transaction_type="all",
                 )
             )
+        )
     )
     with pytest.raises(InvalidInputError, match="Budget plan conflict"):
-            run(
-                service.create(
-                    BudgetCreate.model_validate(
-                        budget_data(name="Food", amount=1_001, category="food")
-                    )
+        run(
+            service.create(
+                BudgetCreate.model_validate(
+                    budget_data(name="Food", amount=1_001, category="food")
                 )
             )
+        )
 
 
 def test_goal_service_sets_status_updates_and_reports_progress():

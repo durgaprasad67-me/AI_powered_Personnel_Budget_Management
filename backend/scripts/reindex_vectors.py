@@ -131,8 +131,12 @@ async def reindex_documents(database, *, user_id: str | None) -> tuple[int, int]
             skipped += 1
             continue
 
-        model_matches = document.get("embedding_model") == settings.gemini_embedding_model
-        hash_matches = document.get("vector_content_hash") == document.get("content_hash")
+        model_matches = (
+            document.get("embedding_model") == settings.gemini_embedding_model
+        )
+        hash_matches = document.get("vector_content_hash") == document.get(
+            "content_hash"
+        )
         if (
             document.get("vector_index_status") == "indexed"
             and model_matches

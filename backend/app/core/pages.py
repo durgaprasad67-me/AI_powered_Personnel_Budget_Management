@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
@@ -43,6 +44,7 @@ def _make_page_endpoint(filename: str):
                 "Pragma": "no-cache",
             },
         )
+
     return endpoint
 
 
@@ -51,12 +53,17 @@ def _make_alias_endpoint(target_path: str):
         query = request.url.query
         target = f"{target_path}?{query}" if query else target_path
         return RedirectResponse(url=target, status_code=303)
+
     return alias_endpoint
 
 
 # Register GET routes by looping over dicts
 for route_path, page_file in PUBLIC_PAGES.items():
-    name = "root_page" if route_path == "/" else f"page_{route_path.strip('/').replace('/', '_')}"
+    name = (
+        "root_page"
+        if route_path == "/"
+        else f"page_{route_path.strip('/').replace('/', '_')}"
+    )
     pages_router.add_api_route(
         route_path,
         _make_page_endpoint(page_file),

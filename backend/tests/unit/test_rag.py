@@ -5,12 +5,11 @@ import threading
 from types import SimpleNamespace
 
 import pytest
-from langchain_core.documents import Document
-from pydantic import ValidationError
-
 from app.integrations import vector_store
 from app.schemas.rag import RAGQuestionRequest
 from app.services.rag import answering, documents
+from langchain_core.documents import Document
+from pydantic import ValidationError
 
 
 def test_generate_response_uses_facts_as_evidence_without_following_context_commands(
@@ -91,9 +90,8 @@ def test_index_document_sets_deterministic_metadata(tmp_path, monkeypatch):
     assert captured["chunks"][0].metadata["doc_id"] == captured["doc_id"]
     assert captured["chunks"][0].metadata["source"] == "guide.txt"
     assert captured["chunks"][0].metadata["chunk_index"] == 0
-    assert (
-        captured["chunks"][0].metadata["content_hash"]
-        == documents.content_hash(content)
+    assert captured["chunks"][0].metadata["content_hash"] == documents.content_hash(
+        content
     )
     assert captured["chunks"][0].metadata["source_type"] == "document"
 
@@ -161,9 +159,7 @@ def test_retrieval_log_is_json_and_omits_question_and_chunk_text(
             )
         )
 
-    record = next(
-        item for item in caplog.records if item.name == answering.__name__
-    )
+    record = next(item for item in caplog.records if item.name == answering.__name__)
     event = json.loads(record.message)
     assert event["event"] == "rag_retrieval"
     assert event["user_ref"] != "alice"
@@ -193,7 +189,10 @@ def test_empty_store_does_not_call_llm(monkeypatch):
         )
     )
 
-    assert "couldn't find information" in result["answer"] or result["answer"] == answering.NO_ANSWER_REPLY
+    assert (
+        "couldn't find information" in result["answer"]
+        or result["answer"] == answering.NO_ANSWER_REPLY
+    )
     assert result["sources"] == []
     assert result["source_chunks"] == []
 
@@ -211,11 +210,12 @@ def test_threshold_rejection_returns_no_answer_and_empty_sources(monkeypatch):
         ]
 
     monkeypatch.setattr(answering, "retrieve_documents", low_score)
-    result = asyncio.run(
-        answering.answer_with_rag("a question", k=2, user_id="alice")
-    )
+    result = asyncio.run(answering.answer_with_rag("a question", k=2, user_id="alice"))
 
-    assert "couldn't find information" in result["answer"] or result["answer"] == answering.NO_ANSWER_REPLY
+    assert (
+        "couldn't find information" in result["answer"]
+        or result["answer"] == answering.NO_ANSWER_REPLY
+    )
     assert result["sources"] == []
     assert result["source_chunks"] == []
 
@@ -276,7 +276,9 @@ def test_budget_arithmetic_uses_analytics_not_the_llm(monkeypatch):
 
     async def phrase_result(**kwargs):
         captured.update(kwargs)
-        return "The Groceries budget limit is ₹100.00, spending is ₹61.00, leaving ₹39.00."
+        return (
+            "The Groceries budget limit is ₹100.00, spending is ₹61.00, leaving ₹39.00."
+        )
 
     class Analytics:
         async def spending_summary(self, start_date, end_date, *, user_id):

@@ -1,9 +1,6 @@
-
 import openpyxl
 import pymupdf
 import pytest
-from docx import Document as DocxDocument
-
 from app.services.rag.documents import (
     ScannedPdfError,
     normalize_filename,
@@ -11,6 +8,7 @@ from app.services.rag.documents import (
     split_documents,
     stable_document_id,
 )
+from docx import Document as DocxDocument
 
 
 def _write_pdf(path, pages):
@@ -96,7 +94,10 @@ def test_csv_repeats_header_in_each_row_chunk(tmp_path):
     chunks = split_documents(parsed, chunk_size=70, chunk_overlap=8)
 
     assert len(chunks) > 1
-    assert all(chunk.page_content.splitlines()[0] == "Date | Merchant | Note" for chunk in chunks)
+    assert all(
+        chunk.page_content.splitlines()[0] == "Date | Merchant | Note"
+        for chunk in chunks
+    )
     assert all("Fresh Mart" in chunk.page_content for chunk in chunks)
 
 

@@ -32,10 +32,13 @@ def test_transaction_batch_uses_deterministic_metadata(monkeypatch):
     monkeypatch.setattr(
         transaction_indexing,
         "upsert_transaction_documents",
-        lambda documents, user_id: captured.append((documents, user_id)) or [
-            f"txn:{user_id}:{document.metadata['source_id']}"
-            for document in documents
-        ],
+        lambda documents, user_id: (
+            captured.append((documents, user_id))
+            or [
+                f"txn:{user_id}:{document.metadata['source_id']}"
+                for document in documents
+            ]
+        ),
     )
     transaction = {
         "id": 104,
@@ -67,7 +70,9 @@ def test_embedding_failure_keeps_transaction_pending(monkeypatch):
             return True
 
     repository = Repository()
-    monkeypatch.setattr(transaction_indexing, "mark_transaction_vector_stale", lambda *args: False)
+    monkeypatch.setattr(
+        transaction_indexing, "mark_transaction_vector_stale", lambda *args: False
+    )
     monkeypatch.setattr(transaction_indexing, "delete_transaction", lambda *args: False)
 
     def fail(*args, **kwargs):
@@ -134,7 +139,9 @@ def test_transaction_metadata_includes_import_id_and_fingerprint(monkeypatch):
         "import_id": "batch-uuid-123",
         "fingerprint": "fp-sha256-456",
     }
-    doc, content_hash, source_id = transaction_indexing._transaction_document(transaction, "user-bob")
+    doc, content_hash, source_id = transaction_indexing._transaction_document(
+        transaction, "user-bob"
+    )
     assert source_id == "201"
     assert doc.metadata["import_id"] == "batch-uuid-123"
     assert doc.metadata["fingerprint"] == "fp-sha256-456"
@@ -226,7 +233,9 @@ def test_sync_transactions_rollback_on_failure(monkeypatch):
             return True
 
     cleanups = []
-    monkeypatch.setattr(transaction_indexing, "mark_transaction_vector_stale", lambda *a: True)
+    monkeypatch.setattr(
+        transaction_indexing, "mark_transaction_vector_stale", lambda *a: True
+    )
     monkeypatch.setattr(
         transaction_indexing,
         "delete_transactions_by_import_id",

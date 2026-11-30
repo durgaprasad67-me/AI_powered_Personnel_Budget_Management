@@ -1,8 +1,8 @@
 from pathlib import Path
-import pytest
-from starlette.testclient import TestClient
 
+import pytest
 from app.main import app
+from starlette.testclient import TestClient
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -37,7 +37,10 @@ def test_login_page_matches_all_ui_requirements(client):
 
     # 1. Split layout with hero image and alt text
     assert 'class="auth-hero-column"' in content
-    assert ('src="/static/assets/images/auth-hero.png"' in content or 'src="/static/images/auth-hero.png"' in content)
+    assert (
+        'src="/static/assets/images/auth-hero.png"' in content
+        or 'src="/static/images/auth-hero.png"' in content
+    )
     assert 'alt="FinSight AI - Take Control of Your Finances' in content
 
     # 2. Login field with placeholder "Email or Username" and type="text"
@@ -50,7 +53,7 @@ def test_login_page_matches_all_ui_requirements(client):
 
     # 4. Remember Me checkbox
     assert 'id="rememberMe"' in content
-    assert 'Remember Me' in content
+    assert "Remember Me" in content
 
     # 5. Forgot Password link to stub page
     assert 'href="/forgot-password"' in content
@@ -76,7 +79,10 @@ def test_register_page_matches_all_ui_requirements(client):
 
     # 1. Split layout with hero image
     assert 'class="auth-hero-column"' in content
-    assert ('src="/static/assets/images/auth-hero.png"' in content or 'src="/static/images/auth-hero.png"' in content)
+    assert (
+        'src="/static/assets/images/auth-hero.png"' in content
+        or 'src="/static/images/auth-hero.png"' in content
+    )
 
     # 2. Username, Email, Password, Confirm Password fields
     assert 'name="username"' in content
@@ -111,7 +117,10 @@ def test_forgot_password_page_matches_all_ui_requirements(client):
     # 1. Split layout with hero image
     assert 'class="auth-split-layout"' in content
     assert 'class="auth-hero-column"' in content
-    assert ('src="/static/assets/images/auth-hero.png"' in content or 'src="/static/images/auth-hero.png"' in content)
+    assert (
+        'src="/static/assets/images/auth-hero.png"' in content
+        or 'src="/static/images/auth-hero.png"' in content
+    )
 
     # 2. Identifier, New Password, Confirm Password fields
     assert 'name="identifier"' in content
@@ -137,7 +146,7 @@ def test_forgot_password_page_matches_all_ui_requirements(client):
     assert 'id="confirmCapsWarning"' in content
 
     # 6. Back to Sign In
-    assert 'Back to Sign In' in content
+    assert "Back to Sign In" in content
 
     # 7. Scripts
     assert 'src="/static/js/api.js"' in content
@@ -188,7 +197,12 @@ def test_static_assets_served_correctly(client):
 
 def test_all_workspace_pages_have_dynamic_user_name_attributes():
     from app.api.deps import get_current_user
-    app.dependency_overrides[get_current_user] = lambda: {"id": "123", "username": "DemoUser", "email": "demouser@example.com"}
+
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "123",
+        "username": "DemoUser",
+        "email": "demouser@example.com",
+    }
     test_client = TestClient(app, base_url="http://localhost:8000")
 
     pages = [
@@ -216,7 +230,9 @@ def test_all_workspace_pages_have_dynamic_user_name_attributes():
             res = test_client.get(p)
             assert res.status_code == 200, f"Page {p} failed with {res.status_code}"
             assert "data-user-name" in res.text, f"Page {p} missing data-user-name"
-            assert "data-user-initial" in res.text, f"Page {p} missing data-user-initial"
+            assert "data-user-initial" in res.text, (
+                f"Page {p} missing data-user-initial"
+            )
 
         # Check scripts contain dynamic sync logic
         api_js = test_client.get("/static/js/api.js").text
@@ -252,11 +268,20 @@ def test_all_protected_pages_have_anti_flash_auth_guard():
         filepath = html_dir / filename
         assert filepath.exists(), f"{filename} does not exist"
         content = filepath.read_text(encoding="utf-8")
-        assert '<style id="auth-guard-style">body { display: none !important; }</style>' in content, f"{filename} missing auth-guard-style"
+        assert (
+            '<style id="auth-guard-style">body { display: none !important; }</style>'
+            in content
+        ), f"{filename} missing auth-guard-style"
         assert "/api/auth/me" in content, f"{filename} missing /api/auth/me check"
-        assert 'credentials: "include"' in content, f"{filename} missing credentials include"
-        assert "window.location.replace" in content, f"{filename} missing location.replace"
-        assert "auth_expired_banner" in content, f"{filename} missing auth_expired_banner"
+        assert 'credentials: "include"' in content, (
+            f"{filename} missing credentials include"
+        )
+        assert "window.location.replace" in content, (
+            f"{filename} missing location.replace"
+        )
+        assert "auth_expired_banner" in content, (
+            f"{filename} missing auth_expired_banner"
+        )
         assert "pageshow" in content, f"{filename} missing pageshow event handler"
         assert "event.persisted" in content, f"{filename} missing event.persisted check"
 
@@ -278,6 +303,6 @@ def test_all_protected_pages_have_anti_flash_auth_guard():
         filepath = html_dir / filename
         assert filepath.exists(), f"{filename} does not exist"
         content = filepath.read_text(encoding="utf-8")
-        assert "auth-guard-style" not in content, f"Public page {filename} must not have auth-guard-style"
-
-
+        assert "auth-guard-style" not in content, (
+            f"Public page {filename} must not have auth-guard-style"
+        )

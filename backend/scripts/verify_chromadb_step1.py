@@ -13,6 +13,7 @@ if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
 from app.core.config import get_settings
+
 settings_root = get_settings()
 path_from_root = Path(settings_root.chroma_persist_directory).resolve()
 print(f"Project root CWD ({os.getcwd()}): {path_from_root}")
@@ -24,8 +25,12 @@ path_from_backend = Path(settings_backend.chroma_persist_directory).resolve()
 print(f"Backend CWD ({os.getcwd()}): {path_from_backend}")
 
 expected_canonical_path = (backend_dir / "chroma_db").resolve()
-assert path_from_root == expected_canonical_path, f"Path from root mismatch: {path_from_root} != {expected_canonical_path}"
-assert path_from_backend == expected_canonical_path, f"Path from backend mismatch: {path_from_backend} != {expected_canonical_path}"
+assert path_from_root == expected_canonical_path, (
+    f"Path from root mismatch: {path_from_root} != {expected_canonical_path}"
+)
+assert path_from_backend == expected_canonical_path, (
+    f"Path from backend mismatch: {path_from_backend} != {expected_canonical_path}"
+)
 assert path_from_root == path_from_backend, "Root and Backend paths do not match!"
 print("TEST 1-3 PASS: Both resolve to canonical path: " + str(expected_canonical_path))
 
@@ -44,9 +49,15 @@ print(f"Chunk Count: {col.count()}")
 print(f"Collection Metadata: {col.metadata}")
 
 # Test 5: Verify collection metadata
-assert col.metadata.get("embedding_model") == "gemini-embedding-001", f"Bad embedding_model: {col.metadata.get('embedding_model')}"
-assert col.metadata.get("embedding_dim") == 768, f"Bad embedding_dim: {col.metadata.get('embedding_dim')}"
-assert col.metadata.get("distance") == "cosine", f"Bad distance: {col.metadata.get('distance')}"
+assert col.metadata.get("embedding_model") == "gemini-embedding-001", (
+    f"Bad embedding_model: {col.metadata.get('embedding_model')}"
+)
+assert col.metadata.get("embedding_dim") == 768, (
+    f"Bad embedding_dim: {col.metadata.get('embedding_dim')}"
+)
+assert col.metadata.get("distance") == "cosine", (
+    f"Bad distance: {col.metadata.get('distance')}"
+)
 print("TEST 5 PASS: Collection metadata verified.")
 
 # Test 6: Verify cosine distance configuration

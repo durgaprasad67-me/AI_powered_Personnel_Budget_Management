@@ -22,7 +22,7 @@ from app.api.deps import (
     get_transaction_repository,
     get_transaction_service,
 )
-from app.db.collections import IMPORTS, IMPORT_STAGING, TRANSACTIONS
+from app.db.collections import IMPORT_STAGING, IMPORTS, TRANSACTIONS
 from app.repositories.transactions import TransactionRepository
 from app.schemas.imports import (
     DuplicateSummary,
@@ -39,7 +39,10 @@ from app.services.importing.deduplication import (
     compute_file_hashes,
 )
 from app.services.importing.service import extract_transactions, insert_transactions
-from app.services.importing.validation_service import ValidationReport, ValidationService
+from app.services.importing.validation_service import (
+    ValidationReport,
+    ValidationService,
+)
 from app.services.transactions import TransactionService
 
 logger = logging.getLogger(__name__)
@@ -75,7 +78,9 @@ def _build_error_response(report: ValidationReport) -> JSONResponse:
     )
 
     title = "Validation Failed"
-    first_msg = report.issues[0]["message"] if report.issues else "File validation failed."
+    first_msg = (
+        report.issues[0]["message"] if report.issues else "File validation failed."
+    )
 
     actions = ["cancel"]
     if len(report.valid_rows) > 0:
@@ -136,7 +141,9 @@ async def validate_import(
         await file.close()
 
     # Step 1: File and row validation
-    from app.services.importing.service import extract_transactions as original_extract_tx
+    from app.services.importing.service import (
+        extract_transactions as original_extract_tx,
+    )
 
     if extract_transactions is not original_extract_tx:
         # Stubbed path for test monkeypatch compatibility
@@ -176,7 +183,9 @@ async def validate_import(
 
     # Step 2: Duplicate check
     dedupe_service = DeduplicationService()
-    raw_hash, norm_hash = compute_file_hashes(raw_bytes, report.valid_rows, user_id=user_id)
+    raw_hash, norm_hash = compute_file_hashes(
+        raw_bytes, report.valid_rows, user_id=user_id
+    )
 
     imports_col = database[IMPORTS]
     transactions_col = database[TRANSACTIONS]
@@ -314,7 +323,9 @@ async def commit_import(
     imports_col = database[IMPORTS]
     transactions_col = database[TRANSACTIONS]
 
-    staged = await staging_col.find_one({"import_token": payload.import_token, "user_id": user_id})
+    staged = await staging_col.find_one(
+        {"import_token": payload.import_token, "user_id": user_id}
+    )
     if not staged:
         content = ImportResponse(
             status="rejected",
@@ -325,7 +336,9 @@ async def commit_import(
             actions=["cancel"],
         ).model_dump(mode="json")
         content["detail"] = {k: v for k, v in content.items()}["message"]
-        return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content)
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content
+        )
 
     valid_rows = staged.get("valid_rows", [])
 
@@ -374,7 +387,9 @@ async def commit_import(
         validated_models.append(TransactionCreate.model_validate(doc_data))
 
     try:
-        await transaction_service.validate_import_batch(validated_models, user_id=user_id)
+        await transaction_service.validate_import_batch(
+            validated_models, user_id=user_id
+        )
     except Exception as exc:
         msg = getattr(exc, "detail", str(exc))
         if isinstance(msg, dict):
@@ -394,7 +409,9 @@ async def commit_import(
             actions=["cancel"],
         ).model_dump(mode="json")
         content["detail"] = str(msg)
-        return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content)
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content
+        )
 
     # Transition import status: importing
     await imports_col.update_one(
@@ -530,7 +547,9 @@ async def import_transactions(
             "skip_duplicates",
         ):
             token = body.get("import_token")
-            strategy = "import_all" if duplicate_action == "import_all" else "import_new_only"
+            strategy = (
+                "import_all" if duplicate_action == "import_all" else "import_new_only"
+            )
             commit_req = ImportCommitRequest(
                 import_token=token,
                 duplicate_strategy=strategy,

@@ -152,7 +152,9 @@ def parse_excel(filename: str, content: bytes, ext: str) -> ParsedTable:
         import openpyxl
 
         try:
-            wb = openpyxl.load_workbook(BytesIO(content), read_only=True, data_only=True)
+            wb = openpyxl.load_workbook(
+                BytesIO(content), read_only=True, data_only=True
+            )
         except Exception as exc:
             raise ParseError(
                 "CORRUPT_FILE",
@@ -180,8 +182,12 @@ def parse_excel(filename: str, content: bytes, ext: str) -> ParsedTable:
                     raw_hdr = sheet_rows[hdr_idx]
                     headers = [str(c).strip() if c is not None else "" for c in raw_hdr]
                     # Data rows
-                    for r_idx, r in enumerate(sheet_rows[hdr_idx + 1 :], start=hdr_idx + 2):
-                        if not r or not any(c is not None and str(c).strip() for c in r):
+                    for r_idx, r in enumerate(
+                        sheet_rows[hdr_idx + 1 :], start=hdr_idx + 2
+                    ):
+                        if not r or not any(
+                            c is not None and str(c).strip() for c in r
+                        ):
                             continue
                         row_dict = {
                             headers[i]: r[i]
@@ -305,7 +311,10 @@ def parse_pdf(filename: str, content: bytes) -> ParsedTable:
                     if not extracted or len(extracted) < 2:
                         continue
                     if not headers:
-                        headers = [str(c).strip() if c is not None else "" for c in extracted[0]]
+                        headers = [
+                            str(c).strip() if c is not None else ""
+                            for c in extracted[0]
+                        ]
                     for raw_row in extracted[1:]:
                         if not any(str(c).strip() for c in raw_row if c is not None):
                             continue
@@ -313,13 +322,22 @@ def parse_pdf(filename: str, content: bytes) -> ParsedTable:
                         for i in range(min(len(headers), len(raw_row))):
                             if not headers[i]:
                                 continue
-                            val = str(raw_row[i]).strip() if raw_row[i] is not None else ""
-                            if headers[i].strip().lower() in ("date", "transaction date"):
+                            val = (
+                                str(raw_row[i]).strip()
+                                if raw_row[i] is not None
+                                else ""
+                            )
+                            if headers[i].strip().lower() in (
+                                "date",
+                                "transaction date",
+                            ):
                                 digits = re.sub(r"\D", "", val)
                                 if len(digits) == 8:
                                     val = f"{digits[:4]}-{digits[4:6]}-{digits[6:]}"
                             row_dict[headers[i]] = val
-                        rows.append(ParsedRow(row_number=row_counter, raw_data=row_dict))
+                        rows.append(
+                            ParsedRow(row_number=row_counter, raw_data=row_dict)
+                        )
                         row_counter += 1
 
             if not headers or not rows:
@@ -329,7 +347,9 @@ def parse_pdf(filename: str, content: bytes) -> ParsedTable:
                     filename=filename,
                 )
 
-            return ParsedTable(filename=filename, file_type="pdf", headers=headers, rows=rows)
+            return ParsedTable(
+                filename=filename, file_type="pdf", headers=headers, rows=rows
+            )
     except ParseError:
         raise
     except Exception as exc:
@@ -374,7 +394,9 @@ def parse_docx(filename: str, content: bytes) -> ParsedTable:
                 filename=filename,
             )
 
-        return ParsedTable(filename=filename, file_type="docx", headers=headers, rows=rows)
+        return ParsedTable(
+            filename=filename, file_type="docx", headers=headers, rows=rows
+        )
     except ParseError:
         raise
     except Exception as exc:
@@ -451,4 +473,6 @@ def parse_file_to_table(filename: str, content: bytes) -> ParsedTable:
         return parse_docx(filename, content)
     if ext == ".txt":
         return parse_text(filename, content)
-    raise ParseError("UNSUPPORTED_FORMAT", f"Unsupported extension '{ext}'.", extension=ext)
+    raise ParseError(
+        "UNSUPPORTED_FORMAT", f"Unsupported extension '{ext}'.", extension=ext
+    )

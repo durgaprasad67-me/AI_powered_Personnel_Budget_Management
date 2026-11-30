@@ -1,13 +1,13 @@
-from datetime import datetime, timezone, timedelta
-import pytest
-from fastapi.testclient import TestClient
+from datetime import datetime, timedelta, timezone
 
+import pytest
 from app.api.deps import (
     get_session_repository,
     get_user_repository,
 )
 from app.core.security import create_access_token, hash_password, hash_refresh_token
 from app.main import app
+from fastapi.testclient import TestClient
 from tests.fakes import FakeSessionRepository, FakeUserRepository
 
 
@@ -29,6 +29,7 @@ def fresh_client():
 @pytest.fixture
 def auth_session(fresh_client):
     import asyncio
+
     client, user_repo, session_repo = fresh_client
 
     user = asyncio.run(
@@ -59,6 +60,7 @@ def auth_session(fresh_client):
 # 1 & 3. DEFAULT-DENY AUTHMIDDLEWARE & 302 VS 401
 # ==============================================================================
 
+
 def test_unauthenticated_api_returns_401_json(fresh_client):
     client, _, _ = fresh_client
     # Every protected API router must return 401 JSON when requested with no session/cookie
@@ -87,8 +89,12 @@ def test_unauthenticated_api_returns_401_json(fresh_client):
 
     for method, path in protected_api_routes:
         res = client.request(method, path)
-        assert res.status_code == 401, f"{method} {path} returned {res.status_code}, expected 401"
-        assert res.headers.get("content-type", "").startswith("application/json"), f"{method} {path} returned non-JSON content-type: {res.headers.get('content-type')}"
+        assert res.status_code == 401, (
+            f"{method} {path} returned {res.status_code}, expected 401"
+        )
+        assert res.headers.get("content-type", "").startswith("application/json"), (
+            f"{method} {path} returned non-JSON content-type: {res.headers.get('content-type')}"
+        )
         data = res.json()
         assert "success" in data or "detail" in data or "error" in data
 
@@ -104,7 +110,9 @@ def test_unauthenticated_html_returns_303_redirect_to_login(fresh_client):
     for page_path in PROTECTED_PAGES:
         res = client.get(page_path, follow_redirects=False)
         assert res.status_code == 303, f"{page_path} did not return 303"
-        assert res.headers["location"] == f"/?next={page_path}", f"{page_path} wrong location: {res.headers.get('location')}"
+        assert res.headers["location"] == f"/?next={page_path}", (
+            f"{page_path} wrong location: {res.headers.get('location')}"
+        )
         set_cookies = " ".join(res.headers.get_list("set-cookie"))
         assert "access_token" in set_cookies
         assert "refresh_token" in set_cookies
@@ -154,6 +162,7 @@ def test_docs_accessible_in_dev_blocked_in_prod(fresh_client, monkeypatch):
 # 2. NO STATIC MOUNT SERVES HTML PAGES
 # ==============================================================================
 
+
 def test_no_static_mount_serves_html_files(fresh_client):
     client, _, _ = fresh_client
     # HTML files cannot be fetched directly from static mounts - redirect 303, never 200
@@ -192,7 +201,9 @@ def test_direct_data_file_access_blocked_without_auth(fresh_client):
         "/static/reports/spending.pdf",
     ]:
         res = client.get(data_path)
-        assert res.status_code == 401, f"{data_path} did not return 401, returned {res.status_code}"
+        assert res.status_code == 401, (
+            f"{data_path} did not return 401, returned {res.status_code}"
+        )
         assert res.status_code != 200
         assert res.json()["error"]["code"] == "UNAUTHORIZED"
 
@@ -214,6 +225,7 @@ def test_public_allowlist_permits_normalized_static_assets(fresh_client):
 # ==============================================================================
 # 4. LOGGED-IN USERS VISITING /login OR /register REDIRECT TO /dashboard
 # ==============================================================================
+
 
 def test_logged_in_user_redirected_to_dashboard(auth_session):
     client, user, sid = auth_session
@@ -272,12 +284,15 @@ def test_open_redirect_prevention(auth_session):
     ]:
         res_evil = client.get(f"/?next={evil_url}", follow_redirects=False)
         assert res_evil.status_code == 303
-        assert res_evil.headers["location"] == "/dashboard", f"Open redirect not blocked for {evil_url}: {res_evil.headers.get('location')}"
+        assert res_evil.headers["location"] == "/dashboard", (
+            f"Open redirect not blocked for {evil_url}: {res_evil.headers.get('location')}"
+        )
 
 
 # ==============================================================================
 # 6. SECURITY HEADERS & CACHE-CONTROL: NO-STORE
 # ==============================================================================
+
 
 def test_security_headers_and_cache_control_on_responses(fresh_client):
     client, _, _ = fresh_client
@@ -312,7 +327,9 @@ def test_security_headers_and_cache_control_on_responses(fresh_client):
         assert "no-store" in cc, f"Page {p} missing no-store in Cache-Control: {cc}"
 
 
-def test_authenticated_protected_pages_send_no_store_and_logout_back_button(auth_session):
+def test_authenticated_protected_pages_send_no_store_and_logout_back_button(
+    auth_session,
+):
     client, user, sid = auth_session
     pages = [
         "/dashboard",
@@ -347,6 +364,7 @@ def test_authenticated_protected_pages_send_no_store_and_logout_back_button(auth
 # ==============================================================================
 # 7. TRUSTED HOST & CORS MIDDLEWARE
 # ==============================================================================
+
 
 def test_trusted_host_blocks_untrusted_host():
     client = TestClient(app, base_url="http://evil-attacker.com")

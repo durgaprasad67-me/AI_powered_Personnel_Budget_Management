@@ -52,6 +52,7 @@ def run_checks():
     class FakeInsightService:
         async def extract_transaction(self, req):
             from datetime import date
+
             return {
                 "amount": 500.0,
                 "transaction_type": "expense",
@@ -65,10 +66,14 @@ def run_checks():
     app.dependency_overrides.clear()
     app.dependency_overrides[get_user_repository] = lambda: fake_user_repo
     app.dependency_overrides[get_session_repository] = lambda: fake_session_repo
-    app.dependency_overrides[get_analytics_service] = lambda: AnalyticsService(fake_a_repo)
+    app.dependency_overrides[get_analytics_service] = lambda: AnalyticsService(
+        fake_a_repo
+    )
     app.dependency_overrides[get_budget_service] = lambda: BudgetService(fake_b_repo)
     app.dependency_overrides[get_goal_service] = lambda: GoalService(fake_g_repo)
-    app.dependency_overrides[get_transaction_service] = lambda: TransactionService(fake_tx_repo, fake_b_repo)
+    app.dependency_overrides[get_transaction_service] = lambda: TransactionService(
+        fake_tx_repo, fake_b_repo
+    )
     app.dependency_overrides[get_rag_document_repository] = lambda: FakeRAGDocRepo()
     app.dependency_overrides[get_insight_service] = lambda: FakeInsightService()
 
@@ -98,12 +103,20 @@ def run_checks():
     valid_token = create_access_token(user_id=user["id"], session_id=sid)
     garbage_token = "invalid.garbage.token"
     expired_token = jwt.encode(
-        {"sub": user["id"], "sid": sid, "exp": datetime.now(timezone.utc) - timedelta(hours=1)},
+        {
+            "sub": user["id"],
+            "sid": sid,
+            "exp": datetime.now(timezone.utc) - timedelta(hours=1),
+        },
         settings.jwt_secret,
         algorithm=settings.jwt_algorithm,
     )
     tampered_token = jwt.encode(
-        {"sub": user["id"], "sid": sid, "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
+        {
+            "sub": user["id"],
+            "sid": sid,
+            "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+        },
         "tampered_secret_key_12345678901234567890",
         algorithm=settings.jwt_algorithm,
     )
@@ -137,13 +150,19 @@ def run_checks():
         ("/api/v1/financial-goals", "GET", None),
         ("/api/v1/reports/transactions?value=2026-10", "GET", None),
         ("/api/v1/ai/rag/documents", "GET", None),
-        ("/api/v1/ai/extract-transaction", "POST", {"text": "Spent 500 on dinner yesterday"}),
+        (
+            "/api/v1/ai/extract-transaction",
+            "POST",
+            {"text": "Spent 500 on dinner yesterday"},
+        ),
     ]
 
     print("=" * 115)
     print("STEP 8 - FINAL VERIFICATION MATRIX: PROTECTED PAGES")
     print("=" * 115)
-    print(f"{'Page Route':<20} | {'Token Scenario':<16} | {'Status':<6} | {'Result Action':<40} | {'Status'}")
+    print(
+        f"{'Page Route':<20} | {'Token Scenario':<16} | {'Status':<6} | {'Result Action':<40} | {'Status'}"
+    )
     print("-" * 115)
 
     all_passed = True
@@ -156,21 +175,30 @@ def run_checks():
 
             res = client.get(page, follow_redirects=False)
             if scen_name == "Valid Token":
-                passed = (res.status_code == 200 and "no-store" in res.headers.get("cache-control", "").lower())
-                action = f"200 OK (Cache-Control: no-store)"
+                passed = (
+                    res.status_code == 200
+                    and "no-store" in res.headers.get("cache-control", "").lower()
+                )
+                action = "200 OK (Cache-Control: no-store)"
             else:
-                passed = (res.status_code == 303 and res.headers.get("location", "").startswith("/?next="))
+                passed = res.status_code == 303 and res.headers.get(
+                    "location", ""
+                ).startswith("/?next=")
                 action = f"303 Redirect -> {res.headers.get('location')}"
 
             if not passed:
                 all_passed = False
             status_label = "PASS" if passed else "FAIL"
-            print(f"{page:<20} | {scen_name:<16} | {res.status_code:<6} | {action:<40} | {status_label}")
+            print(
+                f"{page:<20} | {scen_name:<16} | {res.status_code:<6} | {action:<40} | {status_label}"
+            )
 
     print("\n" + "=" * 115)
     print("STEP 8 - FINAL VERIFICATION MATRIX: PROTECTED APIS")
     print("=" * 115)
-    print(f"{'API Endpoint':<38} | {'Token Scenario':<16} | {'Status':<6} | {'Result Action':<35} | {'Status'}")
+    print(
+        f"{'API Endpoint':<38} | {'Token Scenario':<16} | {'Status':<6} | {'Result Action':<35} | {'Status'}"
+    )
     print("-" * 115)
 
     for endpoint, method, body in protected_apis:
@@ -186,20 +214,24 @@ def run_checks():
             if method == "GET":
                 res = client.get(endpoint, headers=headers, follow_redirects=False)
             else:
-                res = client.post(endpoint, json=body, headers=headers, follow_redirects=False)
+                res = client.post(
+                    endpoint, json=body, headers=headers, follow_redirects=False
+                )
 
             if scen_name == "Valid Token":
-                passed = (res.status_code == 200)
-                action = f"200 OK JSON"
+                passed = res.status_code == 200
+                action = "200 OK JSON"
             else:
                 is_json = "application/json" in res.headers.get("content-type", "")
-                passed = (res.status_code == 401 and is_json)
-                action = f"401 JSON"
+                passed = res.status_code == 401 and is_json
+                action = "401 JSON"
 
             if not passed:
                 all_passed = False
             status_label = "PASS" if passed else "FAIL"
-            print(f"{endpoint:<38} | {scen_name:<16} | {res.status_code:<6} | {action:<35} | {status_label}")
+            print(
+                f"{endpoint:<38} | {scen_name:<16} | {res.status_code:<6} | {action:<35} | {status_label}"
+            )
 
     print("\n" + "=" * 115)
     print("STEP 8 - ADDITIONAL SCENARIOS: STATIC, DATA, LOGOUT, & AUTH REDIRECTS")
@@ -212,13 +244,18 @@ def run_checks():
     res_signup = client.get("/signup", follow_redirects=False)
     res_next = client.get("/?next=/analytics", follow_redirects=False)
     auth_redirect_passed = (
-        res_signin.status_code == 303 and res_signin.headers.get("location") == "/dashboard"
-        and res_signup.status_code == 303 and res_signup.headers.get("location") == "/dashboard"
-        and res_next.status_code == 303 and res_next.headers.get("location") == "/analytics"
+        res_signin.status_code == 303
+        and res_signin.headers.get("location") == "/dashboard"
+        and res_signup.status_code == 303
+        and res_signup.headers.get("location") == "/dashboard"
+        and res_next.status_code == 303
+        and res_next.headers.get("location") == "/analytics"
     )
     if not auth_redirect_passed:
         all_passed = False
-    print(f"Sign In while Logged In: / -> {res_signin.headers.get('location')}, /signup -> {res_signup.headers.get('location')}, /?next=/analytics -> {res_next.headers.get('location')} [{'PASS' if auth_redirect_passed else 'FAIL'}]")
+    print(
+        f"Sign In while Logged In: / -> {res_signin.headers.get('location')}, /signup -> {res_signup.headers.get('location')}, /?next=/analytics -> {res_next.headers.get('location')} [{'PASS' if auth_redirect_passed else 'FAIL'}]"
+    )
 
     # 2. Direct static HTML and uppercase variants
     static_checks = [
@@ -232,14 +269,18 @@ def run_checks():
     client.cookies.clear()
     for path, desc in static_checks:
         res = client.get(path, follow_redirects=False)
-        passed = (res.status_code in (200, 303))
+        passed = res.status_code in (200, 303)
         if "303" in desc:
-            passed = (res.status_code == 303 and res.headers.get("location", "").startswith("/?next="))
+            passed = res.status_code == 303 and res.headers.get(
+                "location", ""
+            ).startswith("/?next=")
         elif "200" in desc:
-            passed = (res.status_code == 200)
+            passed = res.status_code == 200
         if not passed:
             all_passed = False
-        print(f"Static: {path:<30} -> {res.status_code} ({desc}) [{'PASS' if passed else 'FAIL'}]")
+        print(
+            f"Static: {path:<30} -> {res.status_code} ({desc}) [{'PASS' if passed else 'FAIL'}]"
+        )
 
     # 3. Data files direct access
     data_checks = [
@@ -249,10 +290,14 @@ def run_checks():
     ]
     for path in data_checks:
         res = client.get(path, follow_redirects=False)
-        passed = (res.status_code == 401 and "application/json" in res.headers.get("content-type", ""))
+        passed = res.status_code == 401 and "application/json" in res.headers.get(
+            "content-type", ""
+        )
         if not passed:
             all_passed = False
-        print(f"Data:   {path:<30} -> {res.status_code} JSON [{'PASS' if passed else 'FAIL'}]")
+        print(
+            f"Data:   {path:<30} -> {res.status_code} JSON [{'PASS' if passed else 'FAIL'}]"
+        )
 
     # 4. Logout then Back (revokes session and tests subsequent access)
     client.cookies.set("access_token", valid_token)
@@ -269,7 +314,9 @@ def run_checks():
     )
     if not logout_back_passed:
         all_passed = False
-    print(f"Logout then Back: /dashboard -> {res_dash.status_code}, /logout -> {res_logout.status_code}, Back -> {res_back.status_code} [{'PASS' if logout_back_passed else 'FAIL'}]")
+    print(
+        f"Logout then Back: /dashboard -> {res_dash.status_code}, /logout -> {res_logout.status_code}, Back -> {res_back.status_code} [{'PASS' if logout_back_passed else 'FAIL'}]"
+    )
 
     print("\n" + "=" * 115)
     print(f"OVERALL MATRIX RESULT: {'ALL PASS' if all_passed else 'FAIL'}")
@@ -282,4 +329,3 @@ def run_checks():
 if __name__ == "__main__":
     success = run_checks()
     sys.exit(0 if success else 1)
-

@@ -32,7 +32,9 @@ from app.core.user_context import DEFAULT_CURRENT_USER_ID
 from app.integrations import vector_store
 from app.services.rag import answering
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+)
 logger = logging.getLogger("verify_step5")
 
 
@@ -54,7 +56,13 @@ AUDIT_QUESTIONS = [
     {
         "id": 3,
         "question": "When was the dental appointment and how much did it cost?",
-        "expected_facts": ["2,400", "2400", "Dental appointment", "August 19", "2026-08-19"],
+        "expected_facts": [
+            "2,400",
+            "2400",
+            "Dental appointment",
+            "August 19",
+            "2026-08-19",
+        ],
         "expected_source": "Transactions_Unique_PDF.pdf",
         "should_find": True,
     },
@@ -96,7 +104,14 @@ AUDIT_QUESTIONS = [
     {
         "id": 9,
         "question": "What healthcare expenses are recorded in the PDF dataset?",
-        "expected_facts": ["Pharmacy medicines", "1,120", "1120", "Dental appointment", "2,400", "2400"],
+        "expected_facts": [
+            "Pharmacy medicines",
+            "1,120",
+            "1120",
+            "Dental appointment",
+            "2,400",
+            "2400",
+        ],
         "expected_source": "Transactions_Unique_PDF.pdf",
         "should_find": True,
     },
@@ -142,11 +157,13 @@ async def run_audit():
         system_prompt: str = answering.DEFAULT_SYSTEM_PROMPT,
         history=None,
     ) -> str:
-        contexts_captured.append({
-            "question": question,
-            "context": context,
-            "system_prompt": system_prompt,
-        })
+        contexts_captured.append(
+            {
+                "question": question,
+                "context": context,
+                "system_prompt": system_prompt,
+            }
+        )
         return await original_generate_response(
             question=question,
             context=context,
@@ -156,7 +173,9 @@ async def run_audit():
 
     results = []
 
-    with patch.object(answering, "generate_response", side_effect=tracking_generate_response):
+    with patch.object(
+        answering, "generate_response", side_effect=tracking_generate_response
+    ):
         for q_item in AUDIT_QUESTIONS:
             qid = q_item["id"]
             question = q_item["question"]
@@ -170,7 +189,7 @@ async def run_audit():
             # 1. Retrieve candidates directly to inspect query embedding & deduplication
             raw_collection = vector_store._raw_collection()
             embed_model = vector_store.get_embedding_model()
-            
+
             # Check embedding generation
             query_vec = await embed_model.aembed_query(question)
             embedding_generated = len(query_vec) == settings.gemini_embedding_dim
@@ -183,12 +202,20 @@ async def run_audit():
                 include_below_threshold=True,
             )
 
-            retrieved_chunk_ids = [c[0].metadata.get("chunk_id", "unknown") for c in candidates]
-            retrieved_sources = list(dict.fromkeys(c[0].metadata.get("source", "unknown") for c in candidates))
+            retrieved_chunk_ids = [
+                c[0].metadata.get("chunk_id", "unknown") for c in candidates
+            ]
+            retrieved_sources = list(
+                dict.fromkeys(
+                    c[0].metadata.get("source", "unknown") for c in candidates
+                )
+            )
             retrieved_scores = [round(c[1], 4) for c in candidates]
 
             # Detect duplicates from candidate collection
-            duplicates_found = sum(1 for c in candidates if c[0].metadata.get("is_duplicate"))
+            duplicates_found = sum(
+                1 for c in candidates if c[0].metadata.get("is_duplicate")
+            )
 
             # 2. Call complete RAG answer pipeline
             answer_res = await answering.answer_with_rag(
@@ -196,39 +223,65 @@ async def run_audit():
                 user_id=user_id,
             )
             answer_text = answer_res["answer"]
-            llm_context = contexts_captured[-1]["context"] if contexts_captured else "NONE (LLM not invoked)"
+            llm_context = (
+                contexts_captured[-1]["context"]
+                if contexts_captured
+                else "NONE (LLM not invoked)"
+            )
 
             # 3. Verify correctness
             correct = False
             if should_find:
-                found_any_fact = any(fact.lower() in answer_text.lower() for fact in expected_facts)
+                found_any_fact = any(
+                    fact.lower() in answer_text.lower() for fact in expected_facts
+                )
                 correct = found_any_fact
             else:
                 # Absent questions 11 and 12 must NOT invent answers
-                correct = "couldn't find information" in answer_text or answer_text == answering.NO_ANSWER_REPLY
+                correct = (
+                    "couldn't find information" in answer_text
+                    or answer_text == answering.NO_ANSWER_REPLY
+                )
 
-            logger.info("Embedding Generated: %s (%d dims)", "YES" if embedding_generated else "NO", len(query_vec))
+            logger.info(
+                "Embedding Generated: %s (%d dims)",
+                "YES" if embedding_generated else "NO",
+                len(query_vec),
+            )
             logger.info("Retrieved Chunk IDs: %s", retrieved_chunk_ids)
             logger.info("Retrieved Sources: %s", retrieved_sources)
-            logger.info("Scores: %s (Threshold: %.2f)", retrieved_scores, settings.rag_min_score)
+            logger.info(
+                "Scores: %s (Threshold: %.2f)", retrieved_scores, settings.rag_min_score
+            )
             logger.info("Duplicates in unique results: %d", duplicates_found)
-            logger.info("Context passed to LLM: %s", f"{len(llm_context)} chars" if llm_context != "NONE (LLM not invoked)" else "NONE")
+            logger.info(
+                "Context passed to LLM: %s",
+                f"{len(llm_context)} chars"
+                if llm_context != "NONE (LLM not invoked)"
+                else "NONE",
+            )
             logger.info("AI Answer: %s", answer_text[:200])
             logger.info("Result: %s", "PASS" if correct else "FAIL")
 
-            results.append({
-                "id": qid,
-                "question": question,
-                "embedding_generated": "YES" if embedding_generated else "NO",
-                "retrieved_chunk_ids": retrieved_chunk_ids,
-                "retrieved_sources": retrieved_sources,
-                "scores": retrieved_scores,
-                "duplicates_found": duplicates_found,
-                "context_sent": f"{len(llm_context)} chars" if llm_context != "NONE (LLM not invoked)" else "NONE",
-                "context_preview": llm_context[:150] if llm_context != "NONE (LLM not invoked)" else "NONE",
-                "answer": answer_text,
-                "correct": correct,
-            })
+            results.append(
+                {
+                    "id": qid,
+                    "question": question,
+                    "embedding_generated": "YES" if embedding_generated else "NO",
+                    "retrieved_chunk_ids": retrieved_chunk_ids,
+                    "retrieved_sources": retrieved_sources,
+                    "scores": retrieved_scores,
+                    "duplicates_found": duplicates_found,
+                    "context_sent": f"{len(llm_context)} chars"
+                    if llm_context != "NONE (LLM not invoked)"
+                    else "NONE",
+                    "context_preview": llm_context[:150]
+                    if llm_context != "NONE (LLM not invoked)"
+                    else "NONE",
+                    "answer": answer_text,
+                    "correct": correct,
+                }
+            )
             await asyncio.sleep(1.0)
 
     # Print final summary table
@@ -250,7 +303,9 @@ async def run_audit():
         print(f"       Answer        : {r['answer']}")
         print("-" * 90)
 
-    print(f"\nFinal Audit Verdict: {'ALL 12 QUESTIONS PASSED' if all_ok else 'SOME QUESTIONS FAILED'}")
+    print(
+        f"\nFinal Audit Verdict: {'ALL 12 QUESTIONS PASSED' if all_ok else 'SOME QUESTIONS FAILED'}"
+    )
     return 0 if all_ok else 1
 
 

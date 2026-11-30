@@ -18,6 +18,7 @@ def _scoped_filter(filters: dict[str, Any], user_id: str) -> dict[str, Any]:
         return clauses[0] if len(clauses) == 1 else {"$and": clauses}
     return {**filters, **scope}
 
+
 def serialize_transaction(document: dict[str, Any]) -> dict[str, Any]:
     """Convert MongoDB's _id to a JSON-compatible public id field."""
     result = dict(document)
@@ -68,6 +69,7 @@ class TransactionRepository:
                 compute_row_fingerprint,
                 compute_row_fingerprint_base,
             )
+
             base_key = compute_row_fingerprint_base(
                 user_id=user_id,
                 date_str=str(document.get("date", "")),
@@ -97,7 +99,9 @@ class TransactionRepository:
         within_seconds: float,
     ) -> bool:
         """Check if an identical transaction was saved within the duplicate window."""
-        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=within_seconds)).isoformat()
+        cutoff = (
+            datetime.now(timezone.utc) - timedelta(seconds=within_seconds)
+        ).isoformat()
         query = _scoped_filter(
             {
                 "amount": amount,
@@ -124,13 +128,12 @@ class TransactionRepository:
         query = _scoped_filter(filters, user_id)
         total = await self.collection.count_documents(query)
         direction = -1 if sort_descending else 1
-        sort_clause = sort_by if sort_by is not None else [("date", direction), ("_id", direction)]
-        cursor = (
-            self.collection.find(query)
-            .sort(sort_clause)
-            .skip(skip)
-            .limit(limit)
+        sort_clause = (
+            sort_by
+            if sort_by is not None
+            else [("date", direction), ("_id", direction)]
         )
+        cursor = self.collection.find(query).sort(sort_clause).skip(skip).limit(limit)
         items = [serialize_transaction(document) async for document in cursor]
         return items, total
 

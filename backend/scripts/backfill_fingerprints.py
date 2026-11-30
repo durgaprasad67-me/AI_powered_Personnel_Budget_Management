@@ -38,7 +38,9 @@ async def backfill_fingerprints() -> int:
         print("All transactions already have fingerprints. 0 records updated.")
         return 0
 
-    print(f"Found {len(missing_docs)} transaction(s) missing fingerprints. Starting backfill...")
+    print(
+        f"Found {len(missing_docs)} transaction(s) missing fingerprints. Starting backfill..."
+    )
 
     occurrence_tracker: dict[tuple[str, str], int] = {}
     updated_count = 0
@@ -51,7 +53,9 @@ async def backfill_fingerprints() -> int:
         amount = float(doc.get("amount", 0.0))
         tx_type = str(doc.get("transaction_type") or doc.get("type") or "expense")
 
-        base_key = compute_row_fingerprint_base(user_id, date_str, desc, amount, tx_type)
+        base_key = compute_row_fingerprint_base(
+            user_id, date_str, desc, amount, tx_type
+        )
         tracker_key = (user_id, base_key)
 
         if tracker_key not in occurrence_tracker:

@@ -23,4 +23,3 @@ def get_effective_user_id(user_or_id: Any) -> str:
         return user_or_id.strip()
 
     return DEFAULT_CURRENT_USER_ID
-

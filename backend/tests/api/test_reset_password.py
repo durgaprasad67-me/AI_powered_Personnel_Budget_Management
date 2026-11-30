@@ -1,13 +1,13 @@
 import asyncio
-import pytest
-from fastapi.testclient import TestClient
 
+import pytest
 from app.api.deps import (
     get_session_repository,
     get_user_repository,
 )
 from app.core.security import hash_password
 from app.main import app
+from fastapi.testclient import TestClient
 from tests.fakes import FakeSessionRepository, FakeUserRepository
 
 
@@ -83,7 +83,9 @@ def test_reset_password_mismatched_password_422(client, registered_user):
     assert res.status_code == 422
 
 
-def test_reset_password_success_and_login_with_new_password(client, fake_user_repo, registered_user):
+def test_reset_password_success_and_login_with_new_password(
+    client, fake_user_repo, registered_user
+):
     # 1. Reset password by username
     res = client.post(
         "/api/auth/reset-password",

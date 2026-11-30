@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date as Date
 import logging
 import re
+from datetime import date as Date
 from typing import Any
 
 from app.core.config import get_settings
@@ -97,7 +97,11 @@ class TransactionService:
         if kind not in CASH_OUT_TYPES:
             return None
 
-        clean_cat = clean_lower(transaction.get("category")) if transaction.get("category") else None
+        clean_cat = (
+            clean_lower(transaction.get("category"))
+            if transaction.get("category")
+            else None
+        )
 
         # Check monthly budget status
         if hasattr(self.budget_repository, "get_monthly_budget_status"):
@@ -133,8 +137,8 @@ class TransactionService:
         )
         if violations:
             details = "; ".join(
-                f'{item["name"]}: {item["projected"]:,.2f} used of '
-                f'{item["amount"]:,.2f}'
+                f"{item['name']}: {item['projected']:,.2f} used of "
+                f"{item['amount']:,.2f}"
                 for item in violations
             )
             raise InvalidInputError(
@@ -230,8 +234,7 @@ class TransactionService:
             if item.get("transaction_type") in CASH_IN_TYPES + CASH_OUT_TYPES
         )
         imported_cash_delta = sum(
-            float(item.amount)
-            * (1 if item.transaction_type in CASH_IN_TYPES else -1)
+            float(item.amount) * (1 if item.transaction_type in CASH_IN_TYPES else -1)
             for item in transactions
             if item.transaction_type in CASH_IN_TYPES + CASH_OUT_TYPES
         )
@@ -365,8 +368,7 @@ class TransactionService:
             normalized_type = normalize_type(transaction_type)
             if normalized_type not in TRANSACTION_TYPES:
                 raise InvalidInputError(
-                    "transaction_type must be one of: "
-                    + ", ".join(TRANSACTION_TYPES)
+                    "transaction_type must be one of: " + ", ".join(TRANSACTION_TYPES)
                 )
             filters["transaction_type"] = normalized_type
         if category:
@@ -388,9 +390,23 @@ class TransactionService:
                 {"date": {"$regex": escaped, "$options": "i"}},
             ]
             if " " in term:
-                or_clauses.append({"transaction_type": {"$regex": re.escape(term.replace(" ", "_")), "$options": "i"}})
+                or_clauses.append(
+                    {
+                        "transaction_type": {
+                            "$regex": re.escape(term.replace(" ", "_")),
+                            "$options": "i",
+                        }
+                    }
+                )
             elif "_" in term:
-                or_clauses.append({"transaction_type": {"$regex": re.escape(term.replace("_", " ")), "$options": "i"}})
+                or_clauses.append(
+                    {
+                        "transaction_type": {
+                            "$regex": re.escape(term.replace("_", " ")),
+                            "$options": "i",
+                        }
+                    }
+                )
 
             cleaned_num_str = re.sub(r"[^\d.]", "", term)
             if cleaned_num_str:

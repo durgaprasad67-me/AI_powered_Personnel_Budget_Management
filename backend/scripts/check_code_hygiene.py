@@ -20,7 +20,17 @@ def check_empty_python_files(backend_dir: Path) -> list[str]:
     repo_root = backend_dir.parent
     for p in repo_root.rglob("*.py"):
         parts = p.parts
-        if any(x in parts for x in [".venv", "venv", ".git", "__pycache__", ".pytest_cache", "node_modules"]):
+        if any(
+            x in parts
+            for x in [
+                ".venv",
+                "venv",
+                ".git",
+                "__pycache__",
+                ".pytest_cache",
+                "node_modules",
+            ]
+        ):
             continue
         if p.name == "__init__.py":
             continue

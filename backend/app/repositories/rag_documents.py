@@ -41,11 +41,19 @@ class RAGDocumentRepository:
             values["source"] = source
             values["original_filename"] = source
 
-        status = str(document.get("status") or document.get("vector_index_status") or "processing")
+        status = str(
+            document.get("status")
+            or document.get("vector_index_status")
+            or "processing"
+        )
         values["status"] = status
         values["vector_index_status"] = status
 
-        col_name = str(document.get("collection_name") or document.get("chroma_collection") or get_settings().chroma_collection_name)
+        col_name = str(
+            document.get("collection_name")
+            or document.get("chroma_collection")
+            or get_settings().chroma_collection_name
+        )
         values["collection_name"] = col_name
         values["chroma_collection"] = col_name
 
