@@ -77,12 +77,29 @@ body[data-page="Analytics"] {
   border-bottom: 1px solid #e2e8f0;
 }
 
-/* Perfect alignment across all cards */
-.grid > .card,
-.content > .card,
+/* =========================================
+   Margin Spacing for All Boxes & Sections
+========================================= */
+.content > section,
+.content > .grid {
+  margin-bottom: 28px;
+}
+
+.grid {
+  gap: 22px;
+}
+
+/* Margin space for all individual card boxes */
+.analytics-stat-card,
 .chart-card,
+.grid > .card,
+.content > .card {
+  margin: 4px 0 10px;
+}
+
 .explorer-card {
-  margin: 0 !important;
+  margin-top: 14px !important;
+  margin-bottom: 32px !important;
 }
 
 /* Height optimization for comparative bar charts */
