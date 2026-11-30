@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Anti-flash Client-Side Auth Guard -->
+  <style id="auth-guard-style">body { display: none !important; }</style>
+  <script>
+    (function() {
+      async function checkAuth() {
+        try {
+          const base = (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501") ? "http://127.0.0.1:8000" : "";
+          const res = await fetch(base + "/api/auth/me", { credentials: "include" });
+          if (res.status === 401) {
+            try {
+              sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
+            } catch (_) {}
+            const next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace(base + "/?next=" + next);
+            return;
+          }
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        } catch (_) {
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        }
+      }
+      window.addEventListener("pageshow", function(event) {
+        if (event.persisted) {
+          if (document.body) document.body.style.display = "none";
+          checkAuth();
+        }
+      });
+      checkAuth();
+    })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FinSight AI | Analytics</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="apple-touch-icon" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css?v=6">
+  <link rel="stylesheet" href="/static/css/analytics-page.css?v=6">
+</head>
+<body data-page="Analytics">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Analytics</strong></div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="notifyBtn" type="button" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notification-count" id="notificationCount" hidden>0</span>
+          </button>
+        <div class="profile-wrapper">
+          <button class="profile-btn" id="profileBtn" type="button" aria-label="User profile" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
+            <span class="avatar" data-user-initial>D</span>
+            <span data-user-name>Personal account</span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="profile-dropdown" id="profileDropdown" role="menu" aria-label="Account details" hidden>
+            <div class="profile-dropdown-header">
+              <span class="avatar profile-dropdown-avatar" data-user-initial>D</span>
+              <div class="profile-dropdown-title">
+                <div class="profile-dropdown-name" data-user-name>Personal account</div>
+                <div class="profile-dropdown-email" data-user-email>—</div>
+              </div>
+            </div>
+            <div class="profile-dropdown-body">
+              <div class="profile-section-heading">ACCOUNT</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Username</th>
+                    <td id="profileDetailUsername" data-user-name title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Email</th>
+                    <td id="profileDetailEmail" data-user-email title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Member since</th>
+                    <td id="profileDetailCreatedAt" title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Last login</th>
+                    <td id="profileDetailLastLogin" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="profile-section-heading">SESSION</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Expires in</th>
+                    <td id="profileDetailExpiresIn" class="profile-timer" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="profile-dropdown-footer">
+              <button type="button" class="profile-delete-btn" id="profileDeleteBtn" aria-label="Delete account">
+                <i data-lucide="trash-2"></i>
+                <span>Delete account</span>
+              </button>
+              <a href="/api/auth/logout" class="profile-logout-btn" id="profileLogoutBtn">
+                <i data-lucide="log-out"></i>
+                <span>Log out</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        </div>
+      </header>
+      <div class="content">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">Understand your patterns</div>
+            <h1>Analytics</h1>
+            <p class="subtitle">Complete dynamic breakdown of all cash inflows, cash outflows, categories, and transaction types.</p>
+          </div>
+          <div class="period-picker-wrap">
+            <button class="month-nav-btn" id="prevMonthBtn" type="button" aria-label="Previous Month">
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <div class="month-input-wrapper">
+              <i data-lucide="calendar" class="calendar-icon"></i>
+              <input class="period-btn month-picker-input" id="analyticsMonth" type="month">
+            </div>
+            <button class="month-nav-btn" id="nextMonthBtn" type="button" aria-label="Next Month">
+              <i data-lucide="chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards (Cash Inflow, Cash Outflow, Net Cash Flow, Balance, Investments, Loans) -->
+        <section class="grid grid-3" id="analyticsStats"></section>
+
+        <!-- Category Breakdowns: Outflow vs Inflow Categories -->
+        <section class="grid grid-2">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Cash Outflows by Category</h2>
+                <p class="card-subtitle">Spending across expenses, investments, loan repayments &amp; lent money</p>
+              </div>
+              <span class="pill-amount-badge outflow" id="outflowTotalBadge">₹0.00</span>
+            </div>
+            <div class="chart-container" id="outflowChartContainer">
+              <canvas id="outflowCategoryChart"></canvas>
+            </div>
+            <div class="category-breakdown-list" id="outflowCategoriesList"></div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Cash Inflows by Category</h2>
+                <p class="card-subtitle">Incoming money across income, returns, loans taken &amp; collected</p>
+              </div>
+              <span class="pill-amount-badge inflow" id="inflowTotalBadge">₹0.00</span>
+            </div>
+            <div class="chart-container" id="inflowChartContainer">
+              <canvas id="inflowCategoryChart"></canvas>
+            </div>
+            <div class="category-breakdown-list" id="inflowCategoriesList"></div>
+          </article>
+        </section>
+
+        <!-- Streams Comparison & All 8 Transaction Types Distribution -->
+        <section class="grid grid-2">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Cash Flow Stream Comparison</h2>
+                <p class="card-subtitle">Total Inflow vs Outflow vs Net Cash Flow</p>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="cashflowChart"></canvas>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>All 8 Transaction Types Distribution</h2>
+                <p class="card-subtitle">Activity volume across every transaction type</p>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="allTypesChart"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <!-- Dynamic Types & Categories Explorer Table -->
+        <section class="card explorer-card">
+          <div class="card-header explorer-header">
+            <div>
+              <h2>Dynamic Types &amp; Categories Explorer</h2>
+              <p class="card-subtitle">Detailed stream classification, count, amounts, and sub-categories</p>
+            </div>
+            <div class="filter-pills" id="typeFilters">
+              <button class="filter-pill active" data-filter="all">All Types (8)</button>
+              <button class="filter-pill" data-filter="inflow">Cash Inflows</button>
+              <button class="filter-pill" data-filter="outflow">Cash Outflows</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="analytics-table">
+              <thead>
+                <tr>
+                  <th>Stream</th>
+                  <th>Transaction Type</th>
+                  <th>Total Amount</th>
+                  <th>Count</th>
+                  <th>Share of Stream</th>
+                  <th>Categories Breakdown</th>
+                </tr>
+              </thead>
+              <tbody id="typeBreakdownTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/static/js/api.js?v=6"></script>
+  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/analytics-page.js?v=5"></script>
+</body>
+</html>

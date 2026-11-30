@@ -1,11 +1,303 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Transactions</title>
+  <!-- Anti-flash Client-Side Auth Guard -->
+  <style id="auth-guard-style">body { display: none !important; }</style>
+  <script>
+    (function() {
+      async function checkAuth() {
+        try {
+          const base = (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501") ? "http://127.0.0.1:8000" : "";
+          const res = await fetch(base + "/api/auth/me", { credentials: "include" });
+          if (res.status === 401) {
+            try {
+              sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
+            } catch (_) {}
+            const next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace(base + "/?next=" + next);
+            return;
+          }
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        } catch (_) {
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        }
+      }
+      window.addEventListener("pageshow", function(event) {
+        if (event.persisted) {
+          if (document.body) document.body.style.display = "none";
+          checkAuth();
+        }
+      });
+      checkAuth();
+    })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FinSight AI | Transactions</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="apple-touch-icon" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css?v=6">
+  <link rel="stylesheet" href="/static/css/transactions-page.css?v=5">
 </head>
-<body>
-    <h1>Transactions placeholder</h1>
+<body data-page="Transactions">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Transactions</strong></div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="notifyBtn" type="button" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notification-count" id="notificationCount" hidden>0</span>
+          </button>
+        <div class="profile-wrapper">
+          <button class="profile-btn" id="profileBtn" type="button" aria-label="User profile" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
+            <span class="avatar" data-user-initial>D</span>
+            <span data-user-name>Personal account</span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="profile-dropdown" id="profileDropdown" role="menu" aria-label="Account details" hidden>
+            <div class="profile-dropdown-header">
+              <span class="avatar profile-dropdown-avatar" data-user-initial>D</span>
+              <div class="profile-dropdown-title">
+                <div class="profile-dropdown-name" data-user-name>Personal account</div>
+                <div class="profile-dropdown-email" data-user-email>—</div>
+              </div>
+            </div>
+            <div class="profile-dropdown-body">
+              <div class="profile-section-heading">ACCOUNT</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Username</th>
+                    <td id="profileDetailUsername" data-user-name title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Email</th>
+                    <td id="profileDetailEmail" data-user-email title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Member since</th>
+                    <td id="profileDetailCreatedAt" title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Last login</th>
+                    <td id="profileDetailLastLogin" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="profile-section-heading">SESSION</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Expires in</th>
+                    <td id="profileDetailExpiresIn" class="profile-timer" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="profile-dropdown-footer">
+              <button type="button" class="profile-delete-btn" id="profileDeleteBtn" aria-label="Delete account">
+                <i data-lucide="trash-2"></i>
+                <span>Delete account</span>
+              </button>
+              <a href="/api/auth/logout" class="profile-logout-btn" id="profileLogoutBtn">
+                <i data-lucide="log-out"></i>
+                <span>Log out</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">Your money activity</div>
+            <h1>Transactions</h1>
+            <p class="subtitle">Manage your income and expenses.</p>
+          </div>
+          <button class="primary" id="addTransaction" type="button">+ Add transaction</button>
+        </div>
+
+        <section class="grid grid-4" id="transactionStats"></section>
+
+        <section class="card">
+          <div class="toolbar">
+            <input id="search" type="search" placeholder="Search transactions..." aria-label="Search transactions">
+            <select id="type" aria-label="Filter by transaction type">
+              <option value="">All types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+              <option value="investment">Investment</option>
+              <option value="investment_return">Investment return</option>
+              <option value="loan_taken">Loan taken</option>
+              <option value="loan_repaid">Loan repaid</option>
+              <option value="loan_given">Loan given</option>
+              <option value="loan_collected">Loan collected</option>
+            </select>
+            <select id="category" aria-label="Filter by category">
+              <option value="">All categories</option>
+            </select>
+            <div class="period-toggle" role="group" aria-label="Filter by period">
+              <button class="period-btn active" id="periodMonthly" type="button">Monthly</button>
+              <button class="period-btn" id="periodYearly" type="button">Yearly</button>
+            </div>
+            <input id="month" type="month" aria-label="Filter by month">
+            <input id="year" type="number" min="2000" max="2100" step="1" placeholder="YYYY" aria-label="Filter by year" style="display: none;">
+            <button class="secondary" id="clearFilters" type="button">Clear filters</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="transactionRows">
+                <tr><td class="loading" colspan="6">Loading transactions...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <span id="transactionCount">Showing 0 transactions</span>
+            <div>
+              <button class="secondary" id="previousPage" type="button">Previous</button>
+              <button class="secondary" id="nextPage" type="button">Next</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="transactionModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="transactionTitle">Add transaction</h2>
+        <button class="close" id="closeTransaction" type="button">×</button>
+      </div>
+      <form class="form-grid" id="transactionForm" novalidate>
+        <input type="hidden" id="transactionId">
+        <div class="field">
+          <label for="transactionDate">Date</label>
+          <input id="transactionDate" type="date">
+          <span class="field-error" id="transactionDateError"></span>
+        </div>
+        <div class="field">
+          <label for="transactionType">Type</label>
+          <select id="transactionType" required>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+            <option value="investment">Investment</option>
+            <option value="investment_return">Investment return</option>
+            <option value="loan_taken">Loan taken</option>
+            <option value="loan_repaid">Loan repaid</option>
+            <option value="loan_given">Loan given</option>
+            <option value="loan_collected">Loan collected</option>
+          </select>
+          <span class="field-error" id="transactionTypeError"></span>
+        </div>
+        <div class="field">
+          <label for="transactionAmount">Amount (₹)</label>
+          <input id="transactionAmount" type="number" min="0.01" step="0.01" required placeholder="0.00">
+          <span class="field-error" id="transactionAmountError"></span>
+        </div>
+        <div class="field">
+          <label for="transactionCategory">Category</label>
+          <select id="transactionCategory" required>
+            <option value="">Select category</option>
+            <option value="food">Food</option>
+            <option value="groceries">Groceries</option>
+            <option value="transport">Transport</option>
+            <option value="bills">Bills</option>
+            <option value="rent">Rent</option>
+            <option value="shopping">Shopping</option>
+            <option value="entertainment">Entertainment</option>
+            <option value="health">Health</option>
+            <option value="education">Education</option>
+            <option value="home">Home</option>
+            <option value="utilities">Utilities</option>
+            <option value="salary">Salary</option>
+            <option value="freelance">Freelance</option>
+            <option value="interest">Interest</option>
+            <option value="refund">Refund</option>
+            <option value="investment">Investment</option>
+            <option value="loan">Loan</option>
+            <option value="__custom__">Custom</option>
+          </select>
+          <input id="transactionOtherCategory" type="text" minlength="2" maxlength="30" placeholder="Enter custom category" hidden>
+          <span class="field-error" id="transactionCategoryError"></span>
+        </div>
+        <div class="field full">
+          <label for="transactionDescription">Description <span class="label-optional">(optional)</span></label>
+          <input id="transactionDescription" maxlength="200" placeholder="Optional notes (max 200 chars)">
+          <span class="field-error" id="transactionDescriptionError"></span>
+        </div>
+        <div class="field full">
+          <button class="primary" id="saveTransaction" type="submit">Save transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="modal confirm-modal" id="deleteTransactionModal" role="dialog" aria-modal="true" aria-labelledby="deleteTransactionTitle" aria-describedby="deleteTransactionMessage">
+    <div class="modal-card confirm-card">
+      <div class="confirm-icon" aria-hidden="true">!</div>
+      <h2 id="deleteTransactionTitle">Delete transaction?</h2>
+      <p id="deleteTransactionMessage">This transaction will be permanently deleted. Are you sure you want to continue?</p>
+      <div class="confirm-actions">
+        <button class="secondary" id="cancelDeleteTransaction" type="button">No, keep it</button>
+        <button class="danger confirm-delete" id="confirmDeleteTransaction" type="button">Yes, delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="top-popup" id="topPopup" role="alert" aria-live="assertive" hidden>
+    <div class="top-popup-content">
+      <div class="top-popup-icon" id="topPopupIcon">⚠️</div>
+      <div class="top-popup-body">
+        <div class="top-popup-title" id="topPopupTitle"></div>
+        <div class="top-popup-message" id="topPopupMessage"></div>
+        <div class="top-popup-meta" id="topPopupMeta" hidden></div>
+      </div>
+      <button class="top-popup-close" id="topPopupClose" type="button" aria-label="Dismiss message">×</button>
+    </div>
+    <div class="top-popup-progress"><div class="top-popup-progress-bar" id="topPopupProgressBar"></div></div>
+  </div>
+  <div class="notification-modal" id="notificationModal" role="dialog" aria-modal="true"
+    aria-labelledby="notificationTitle" hidden>
+    <div class="notification-card">
+      <div class="notification-head">
+        <div>
+          <div class="eyebrow">Budget alerts</div>
+          <h2 id="notificationTitle">Notifications</h2>
+        </div>
+        <div class="notification-actions">
+          <label class="select-all-notifications"><input id="selectAllNotifications" type="checkbox"> Select all</label>
+          <button class="secondary" id="deleteSelectedNotifications" type="button">Delete selected</button>
+          <button class="close" id="closeNotifications" type="button" aria-label="Close notifications">×</button>
+        </div>
+      </div>
+      <div class="notification-list" id="notificationList"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/static/js/api.js?v=6"></script>
+  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/transactions-page.js?v=5"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 # Environment secrets and local Python environments
+.env
 **/.env
 .venv/
 **/.venv/
@@ -8,3 +9,13 @@ __pycache__/
 **/__pycache__/
 *.py[cod]
 .pytest_cache/
+**/.pytest_cache/
+.ruff_cache/
+**/.ruff_cache/
+.import_linter_cache/
+**/.import_linter_cache/
+chroma_db/
+**/chroma_db/
+chroma_db_backup/
+**/chroma_db_backup/
+temp_file

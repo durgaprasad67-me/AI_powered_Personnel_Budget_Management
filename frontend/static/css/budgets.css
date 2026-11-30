@@ -1,0 +1,190 @@
+.budget-card { display: grid; gap: 14px; }
+.budget-card h2 { margin: 0; }
+.budget-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.budget-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.budget-card .budget-meta:first-of-type { gap: 12px; align-items: center; }
+.budget-card .budget-meta:first-of-type span { text-transform: capitalize; }
+
+.budget-card .progress {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.budget-card .progress span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  transition: width 0.35s ease;
+}
+
+.budget-card .progress span.warning {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.budget-card .progress span.danger,
+.budget-card .progress span.over-budget {
+  background: linear-gradient(90deg, #f43f5e, #fb7185);
+}
+
+.over-budget-text {
+  color: #e11d48 !important;
+  font-weight: 700;
+}
+
+.budget-warning-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(17, 28, 42, .58);
+  backdrop-filter: blur(4px);
+}
+
+.budget-warning-modal[hidden] { display: none; }
+
+.budget-warning-card {
+  width: min(460px, 100%);
+  padding: 30px;
+  border: 1px solid #fecdd3;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .22);
+  text-align: center;
+}
+
+.budget-warning-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #fff1f2;
+  color: #e11d48;
+  font: 800 24px Manrope, sans-serif;
+}
+
+.budget-warning-card h2 {
+  margin: 0;
+  color: #0f172a;
+}
+
+.budget-warning-card p {
+  margin: 12px 0 24px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Delete Budget Confirmation Modal */
+.confirm-modal {
+  z-index: 80;
+}
+
+.confirm-card {
+  width: min(460px, 100%);
+  padding: 30px;
+  text-align: center;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .22);
+}
+
+.confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #fff1f2;
+  color: #e11d48;
+  font: 800 24px Manrope, sans-serif;
+}
+
+.confirm-card h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+}
+
+.confirm-card p {
+  margin: 12px 0 16px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 13.5px;
+}
+
+.confirm-budget-details {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 16px 0 24px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.confirm-budget-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.confirm-budget-row span {
+  color: #64748b;
+}
+
+.confirm-budget-row strong {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.confirm-actions button {
+  min-width: 120px;
+}
+
+.confirm-actions .confirm-delete {
+  background: #e11d48;
+  color: #fff;
+}
+
+.confirm-actions .confirm-delete:hover {
+  background: #be123c;
+}
+
+@media (max-width: 600px) {
+  .budget-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .budget-actions button {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+  .budget-meta {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 440px) {
+  .confirm-actions {
+    flex-direction: column-reverse;
+  }
+  .confirm-actions button {
+    width: 100%;
+  }
+}

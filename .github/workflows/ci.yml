@@ -5,10 +5,30 @@ on:
 jobs:
   compile:
     runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: "ci_build_test_jwt_secret_with_more_than_32_characters_2026"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r backend/requirements.txt
+      - run: pip install -r backend/requirements-dev.txt
       - run: python -m compileall backend/app
+      - run: python -m pytest tests -v
+        working-directory: backend
+      - run: python -c "import app.main"
+        working-directory: backend
+      - name: Code Hygiene Check
+        run: python scripts/check_code_hygiene.py
+        working-directory: backend
+      - run: ruff check --select F,I,TID252 .
+        working-directory: backend
+      - run: ruff format --check .
+        working-directory: backend
+      - run: lint-imports
+        working-directory: backend
+      - run: "! grep -rnE '^(from|import) (google|pymongo|langchain)' app/api"
+        working-directory: backend
+      - run: "! grep -rn 'fastapi' app/services app/repositories app/domain"
+        working-directory: backend
+      - run: docker build -t finsight-backend backend
