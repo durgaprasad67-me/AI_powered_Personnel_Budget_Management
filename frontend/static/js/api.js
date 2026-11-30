@@ -307,14 +307,22 @@
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "deleteAccountModal";
-      modal.className = "modal delete-account-modal";
+      modal.className = "delete-account-modal";
       modal.setAttribute("role", "dialog");
       modal.setAttribute("aria-modal", "true");
       modal.setAttribute("aria-labelledby", "deleteAccountTitle");
       modal.setAttribute("aria-describedby", "deleteAccountMessage");
       modal.innerHTML = `
         <div class="delete-account-card">
-          <div class="delete-account-icon" aria-hidden="true">!</div>
+          <div class="delete-account-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path>
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </div>
           <h2 id="deleteAccountTitle">Delete account?</h2>
           <p id="deleteAccountMessage">
             This action is permanent and cannot be undone. All your personal data, transactions, budgets, and financial goals will be permanently deleted.
@@ -379,6 +387,7 @@
     }
 
     modal.removeAttribute("hidden");
+    modal.style.display = "flex";
     const cancelBtn = modal.querySelector("#cancelDeleteAccountBtn");
     if (cancelBtn) cancelBtn.focus();
   }
@@ -387,6 +396,7 @@
     const modal = document.getElementById("deleteAccountModal");
     if (modal) {
       modal.setAttribute("hidden", "");
+      modal.style.display = "none";
       const deleteBtn = document.getElementById("profileDeleteBtn") || document.getElementById("profileBtn");
       if (deleteBtn) deleteBtn.focus();
     }
