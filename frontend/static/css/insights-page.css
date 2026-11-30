@@ -21,7 +21,7 @@
   font-family: Manrope, sans-serif;
   font-size: 18px;
   font-weight: 800;
-  color: #1d2a3d;
+  color: #0f172a;
 }
 
 .insight-form-card form {
@@ -151,7 +151,7 @@
 }
 
 .result-card::-webkit-scrollbar-thumb:hover {
-  background: #9eafab;
+  background: #cbd5e1;
 }
 
 /* Result Typography & Structure */
@@ -161,7 +161,7 @@
   font-family: Manrope, sans-serif;
   font-size: 15px;
   font-weight: 800;
-  color: #1d2a3d;
+  color: #0f172a;
   line-height: 1.5;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
@@ -171,13 +171,13 @@
   margin: 16px 0;
   padding: 14px 16px;
   background: #f8fafc;
-  border: 1px solid #eef2f6;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
 }
 
 .result-section h3 {
   margin: 0 0 10px;
-  color: #3b7362;
+  color: #059669;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -311,6 +311,19 @@
   .insight-form-card,
   .result-card {
     height: auto;
-    max-height: 500px;
+    max-height: none;
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .form-actions .primary,
+  .form-actions .secondary {
+    width: 100%;
+    min-height: 44px;
   }
 }

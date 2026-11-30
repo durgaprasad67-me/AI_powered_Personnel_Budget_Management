@@ -12,83 +12,83 @@ const TYPE_CONFIG = {
   income: {
     label: "Income",
     stream: "inflow",
-    color: "#8fc8b5", // Sage green (Overview Total Income)
-    bg: "#eaf5f1",
+    color: "#10b981", // Bright Emerald Green
+    bg: "#ecfdf5",
     icon: "arrow-down-left",
     description: "Salary, wages, business revenue, freelance",
   },
   investment_return: {
     label: "Investment Return",
     stream: "inflow",
-    color: "#bfd6f2", // Soft pastel blue (Overview Brand & Balance)
-    bg: "#edf4fc",
+    color: "#2563eb", // Bright Electric Blue
+    bg: "#eff6ff",
     icon: "trending-up",
     description: "Dividends, capital gains, interest returns",
   },
   loan_taken: {
     label: "Loan Taken (Borrowed)",
     stream: "inflow",
-    color: "#b8a6f4", // Lavender (Overview Allocated/Loan)
-    bg: "#f3f0fd",
+    color: "#f59e0b", // Bright Warm Amber
+    bg: "#fffbeb",
     icon: "landmark",
     description: "Loans received from banks, lenders, or peers",
   },
   loan_collected: {
     label: "Loan Collected (Repaid to You)",
     stream: "inflow",
-    color: "#9eafab", // Muted Sage (Overview Sage)
-    bg: "#eef3f2",
+    color: "#4f46e5", // Bright Deep Indigo
+    bg: "#eef2ff",
     icon: "hand-coins",
     description: "Repayments received from money previously lent",
   },
   expense: {
     label: "Expense",
     stream: "outflow",
-    color: "#ffb5ae", // Soft Coral (Overview Total Expenses)
-    bg: "#fff0ee",
+    color: "#f43f5e", // Bright Rose / Coral
+    bg: "#fff1f2",
     icon: "arrow-up-right",
     description: "Living costs, bills, dining, leisure, groceries",
   },
   investment: {
     label: "Investment",
     stream: "outflow",
-    color: "#b8a6f4", // Lavender (Overview Investments)
-    bg: "#f3f0fd",
+    color: "#7c3aed", // Bright Royal Violet
+    bg: "#f5f3ff",
     icon: "piggy-bank",
     description: "SIPs, equity, mutual funds, gold, fixed deposits",
   },
   loan_repaid: {
     label: "Loan Repayment (EMI)",
     stream: "outflow",
-    color: "#f4d59c", // Warm Peach / Gold (Overview Loan & Goal)
-    bg: "#fdf8ee",
+    color: "#db2777", // Bright Hot Pink / Orchid
+    bg: "#fdf2f8",
     icon: "receipt",
     description: "EMIs, loan installments, debt settlements",
   },
   loan_given: {
     label: "Loan Given (Lent)",
     stream: "outflow",
-    color: "#e5b5d1", // Soft Orchid (Overview Doughnut 7th color)
-    bg: "#faf0f5",
+    color: "#0891b2", // Bright Cyan / Teal
+    bg: "#ecfeff",
     icon: "badge-percent",
     description: "Money lent to friends, relatives, or partners",
   },
 };
 
-// Exact Category Doughnut Palette from Overview Page (dashboard.js lines 440-447)
+// Exact Category Doughnut Palette from Overview Page
 const CATEGORY_PALETTE = [
-  "#8fc8b5", // sage green
-  "#ffb5ae", // soft coral
-  "#b8a6f4", // lavender
-  "#bfd6f2", // soft blue
-  "#f4d59c", // warm gold
-  "#9eafab", // muted sage
-  "#e5b5d1", // soft orchid
-  "#a3d6c5", // light sage
-  "#f7c5ba", // light coral
-  "#cbbeef", // light lavender
-  "#d2e4f7", // pale blue
-  "#fae3ba", // pale gold
+  "#10b981", // bright emerald green
+  "#f43f5e", // bright rose / coral
+  "#2563eb", // bright electric royal blue
+  "#7c3aed", // bright electric violet
+  "#f59e0b", // bright warm amber
+  "#06b6d4", // bright electric cyan
+  "#db2777", // bright hot pink
+  "#4f46e5", // bright deep indigo
+  "#84cc16", // bright lime
+  "#ea580c", // bright orange
+  "#0d9488", // bright teal
+  "#0284c7", // bright sky blue
 ];
 
 // Active Chart.js instances
@@ -181,7 +181,7 @@ function renderStats(data) {
       </div>
       <div class="stat-value">${FinSight.money(data.balance)}</div>
       <div class="stat-footer">
-        <span class="stat-badge-tag" style="background:#edf4fc;color:#4872a4;border:1px solid #d5e5f7;">Income vs Expense</span>
+        <span class="stat-badge-tag" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Income vs Expense</span>
         <span class="stat-subtext">Inc: ${FinSight.money(data.total_income)} | Exp: ${FinSight.money(data.total_expenses)}</span>
       </div>
     </article>
@@ -198,7 +198,7 @@ function renderStats(data) {
       </div>
       <div class="stat-value">${FinSight.money(data.investments?.net_invested || 0)}</div>
       <div class="stat-footer">
-        <span class="stat-badge-tag" style="background:#f3f0fd;color:#6b57b5;border:1px solid #ded7fa;">Net Invested</span>
+        <span class="stat-badge-tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;">Net Invested</span>
         <span class="stat-subtext">Put: ${FinSight.money(data.investments?.invested || 0)} | Got: ${FinSight.money(data.investments?.returned || 0)}</span>
       </div>
     </article>
@@ -215,7 +215,7 @@ function renderStats(data) {
       </div>
       <div class="stat-value">${FinSight.money((data.loans?.borrowed || 0) - (data.loans?.repaid || 0))}</div>
       <div class="stat-footer">
-        <span class="stat-badge-tag" style="background:#fdf8ee;color:#96702e;border:1px solid #f8e5c2;">Net Borrowing</span>
+        <span class="stat-badge-tag" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Net Borrowing</span>
         <span class="stat-subtext">Borrowed: ${FinSight.money(data.loans?.borrowed || 0)} | Repaid: ${FinSight.money(data.loans?.repaid || 0)}</span>
       </div>
     </article>
@@ -288,7 +288,7 @@ function renderCategorySection(canvasId, listId, badgeId, categoriesDict, totalA
           display: false,
         },
         tooltip: {
-          backgroundColor: "#111c2a",
+          backgroundColor: "#0f172a",
           padding: 12,
           cornerRadius: 10,
           titleFont: { family: "Manrope", size: 13, weight: "700" },
@@ -366,9 +366,9 @@ function renderCashflowComparison(data) {
           label: "Volume",
           data: [inflow, outflow, net],
           backgroundColor: [
-            "#8fc8b5", // Overview Income green
-            "#ffb5ae", // Overview Expense coral
-            net >= 0 ? "#8fc8b5" : "#ffb5ae",
+            "#10b981", // Bright Emerald Inflow
+            "#f43f5e", // Bright Rose Outflow
+            net >= 0 ? "#10b981" : "#f43f5e",
           ],
           borderRadius: 6,
           barPercentage: 0.55,
@@ -383,7 +383,7 @@ function renderCashflowComparison(data) {
           display: false,
         },
         tooltip: {
-          backgroundColor: "#111c2a",
+          backgroundColor: "#0f172a",
           padding: 12,
           cornerRadius: 10,
           titleFont: { family: "Manrope", size: 13, weight: "700" },
@@ -397,11 +397,11 @@ function renderCashflowComparison(data) {
         y: {
           beginAtZero: true,
           grid: {
-            color: "rgba(224, 231, 230, 0.7)",
+            color: "rgba(226, 232, 240, 0.8)",
           },
           ticks: {
             font: { family: "DM Sans", size: 11 },
-            color: "#7f8b96",
+            color: "#64748b",
             callback: (val) => FinSight.money(val),
           },
         },
@@ -411,7 +411,7 @@ function renderCashflowComparison(data) {
           },
           ticks: {
             font: { family: "Manrope", size: 12, weight: "700" },
-            color: "#17202d",
+            color: "#0f172a",
           },
         },
       },
@@ -461,7 +461,7 @@ function renderAllTypesChart(data) {
           display: false,
         },
         tooltip: {
-          backgroundColor: "#111c2a",
+          backgroundColor: "#0f172a",
           padding: 12,
           cornerRadius: 10,
           titleFont: { family: "Manrope", size: 13, weight: "700" },
@@ -475,11 +475,11 @@ function renderAllTypesChart(data) {
         x: {
           beginAtZero: true,
           grid: {
-            color: "rgba(224, 231, 230, 0.7)",
+            color: "rgba(226, 232, 240, 0.8)",
           },
           ticks: {
             font: { family: "DM Sans", size: 11 },
-            color: "#7f8b96",
+            color: "#64748b",
             callback: (val) => FinSight.money(val),
           },
         },
@@ -489,7 +489,7 @@ function renderAllTypesChart(data) {
           },
           ticks: {
             font: { family: "DM Sans", size: 11.5, weight: "600" },
-            color: "#17202d",
+            color: "#0f172a",
           },
         },
       },
@@ -554,8 +554,8 @@ function renderTypesTable(data, filter = "all") {
       const cfg = TYPE_CONFIG[item.type] || {
         label: item.type,
         stream: item.stream,
-        color: "#9eafab",
-        bg: "#f1f5f4",
+        color: "#64748b",
+        bg: "#f1f5f9",
         icon: "circle",
         description: "",
       };

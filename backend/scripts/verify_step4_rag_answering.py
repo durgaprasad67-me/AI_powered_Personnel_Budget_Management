@@ -17,12 +17,10 @@ For every test, the exact context sent to the LLM is inspected and recorded.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
-import os
 import sys
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 # Configure backend path
 backend_path = Path(__file__).resolve().parent.parent

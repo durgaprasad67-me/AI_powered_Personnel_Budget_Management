@@ -146,14 +146,14 @@ function renderGoals() {
     card.innerHTML = `
       <div class="goal-row">
         <h2>${escapeHTML(item.name)}</h2>
-        <span class="badge">${escapeHTML(item.status || "active")}</span>
+        <span class="badge ${item.status === 'completed' ? 'success' : 'info'}">${escapeHTML(item.status || "active")}</span>
       </div>
       <p class="subtitle">${escapeHTML(item.description || "Keep moving toward this goal.")}</p>
       <div class="goal-meta">
         <span>${FinSight.money(current)} saved</span>
         <strong>${FinSight.money(target)}</strong>
       </div>
-      <div class="progress"><span style="width:${percent}%"></span></div>
+      <div class="progress"><span class="${percent >= 100 ? 'completed' : ''}" style="width:${Math.min(100, percent)}%"></span></div>
       <div class="goal-meta">
         <span>${Math.round(percent)}% complete</span>
         <span>${escapeHTML(item.target_date || "No target date")}</span>

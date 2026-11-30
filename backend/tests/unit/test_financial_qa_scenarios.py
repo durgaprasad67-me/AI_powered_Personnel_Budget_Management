@@ -1,15 +1,11 @@
-import asyncio
 from datetime import date
 import pytest
 
 from app.core.user_context import DEFAULT_CURRENT_USER_ID
-from app.domain.dates import today_ist
-from app.schemas.insights import SpendingInsightRequest
 from app.services.analytics import AnalyticsService
-from app.services.financial_qa import FinancialQAEngine, classify_question_intent
-from app.services.insights import InsightService
+from app.services.financial_qa import FinancialQAEngine
 from app.services.transactions import TransactionService
-from tests.fakes import FakeAnalyticsRepository, FakeTransactionRepository
+from tests.fakes import FakeTransactionRepository
 
 
 def make_transaction(tx_id, tx_date, amount, category, tx_type, desc="", user_id=DEFAULT_CURRENT_USER_ID):

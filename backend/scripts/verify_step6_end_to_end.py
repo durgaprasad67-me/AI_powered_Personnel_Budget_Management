@@ -17,7 +17,6 @@ import io
 import json
 import logging
 from pathlib import Path
-import re
 import sys
 from unittest.mock import patch
 

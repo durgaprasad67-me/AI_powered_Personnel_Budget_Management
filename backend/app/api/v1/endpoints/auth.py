@@ -4,13 +4,20 @@ from typing import Any
 import uuid
 
 from fastapi import APIRouter, Depends, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pymongo.errors import DuplicateKeyError
 
 from app.api.deps import (
     get_current_user,
+    get_database,
     get_session_repository,
     get_user_repository,
+)
+from app.db.collections import (
+    BUDGETS,
+    FINANCIAL_GOALS,
+    IMPORTS,
+    TRANSACTIONS,
 )
 from app.core.config import get_settings
 from app.core.security import (
@@ -40,51 +47,79 @@ def _set_auth_cookies(
     access_token: str,
     refresh_token: str,
     csrf_token: str,
-    remember_me: bool,
+    remember_me: bool = False,
 ) -> None:
     settings = get_settings()
+    is_production = settings.environment.lower() in ("prod", "production")
+    secure = True if is_production else settings.cookie_secure
 
-    # Access Token (HttpOnly, SameSite=Lax, Path=/)
-    access_max_age = (settings.access_token_expire_minutes * 60) if remember_me else None
+    # Access Token (HttpOnly, SameSite=Lax, Secure only in production, Path=/, Max-Age equal to token expiry)
+    access_max_age = settings.access_token_expire_minutes * 60
     response.set_cookie(
         key="access_token",
         value=access_token,
         httponly=True,
         samesite="lax",
         path="/",
-        secure=settings.cookie_secure,
+        secure=secure,
         max_age=access_max_age,
     )
 
     # Refresh Token (HttpOnly, SameSite=Lax, Path=/api/auth)
-    refresh_max_age = (settings.remember_me_days * 86400) if remember_me else None
+    refresh_max_age = (settings.remember_me_days * 86400) if remember_me else (settings.refresh_token_expire_days * 86400)
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
         httponly=True,
         samesite="lax",
         path="/api/auth",
-        secure=settings.cookie_secure,
+        secure=secure,
         max_age=refresh_max_age,
     )
 
     # CSRF Token (Readable by JS, SameSite=Lax, Path=/)
-    csrf_max_age = (settings.remember_me_days * 86400) if remember_me else None
+    csrf_max_age = refresh_max_age
     response.set_cookie(
         key="csrf_token",
         value=csrf_token,
         httponly=False,
         samesite="lax",
         path="/",
-        secure=settings.cookie_secure,
+        secure=secure,
         max_age=csrf_max_age,
     )
 
 
-def _clear_auth_cookies(response: Response) -> None:
-    response.delete_cookie("access_token", path="/")
-    response.delete_cookie("refresh_token", path="/api/auth")
-    response.delete_cookie("csrf_token", path="/")
+def clear_auth_cookies(response: Response) -> None:
+    settings = get_settings()
+    is_production = settings.environment.lower() in ("prod", "production")
+    secure = True if is_production else settings.cookie_secure
+
+    response.delete_cookie(
+        "access_token",
+        path="/",
+        samesite="lax",
+        secure=secure,
+        httponly=True,
+    )
+    for p in ("/api/auth", "/api/v1/auth", "/"):
+        response.delete_cookie(
+            "refresh_token",
+            path=p,
+            samesite="lax",
+            secure=secure,
+            httponly=True,
+        )
+    response.delete_cookie(
+        "csrf_token",
+        path="/",
+        samesite="lax",
+        secure=secure,
+        httponly=False,
+    )
+
+
+_clear_auth_cookies = clear_auth_cookies
 
 
 # ==============================================================================
@@ -496,10 +531,11 @@ async def refresh_token_endpoint(
 # LOGOUT
 # ==============================================================================
 
-@router.post(
+@router.api_route(
     "/logout",
-    status_code=status.HTTP_200_OK,
-    summary="Sign out and revoke session",
+    methods=["GET", "POST"],
+    status_code=status.HTTP_303_SEE_OTHER,
+    summary="Sign out, revoke session, and redirect to Sign In",
 )
 async def logout(
     request: Request,
@@ -530,11 +566,12 @@ async def logout(
     if session_id:
         await session_repo.revoke_session(session_id)
 
-    response = JSONResponse(
-        status_code=status.HTTP_200_OK,
-        content={
-            "success": True,
-            "message": "Logged out successfully",
+    response = RedirectResponse(
+        url="/",
+        status_code=status.HTTP_303_SEE_OTHER,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
         },
     )
     _clear_auth_cookies(response)
@@ -549,16 +586,97 @@ async def logout(
     "/me",
     response_model=UserMeResponse,
     status_code=status.HTTP_200_OK,
-    summary="Get current user details (username and email only)",
+    summary="Get current user details, session timing, and activity counts",
 )
 async def get_me(
+    request: Request,
     current_user: dict[str, Any] = Depends(get_current_user),
+    database: Any = Depends(get_database),
 ):
+    user_id = str(current_user["id"])
+    settings = get_settings()
+
+    # Calculate seconds_remaining on the active session JWT
+    seconds_remaining: int | None = None
+    token = request.cookies.get("access_token") if hasattr(request, "cookies") else None
+    if not token and hasattr(request, "headers"):
+        auth_h = request.headers.get("authorization", "")
+        if auth_h.lower().startswith("bearer "):
+            token = auth_h[7:].strip()
+
+    if token:
+        try:
+            payload = verify_access_token(token)
+            exp = payload.get("exp")
+            if exp and isinstance(exp, (int, float)):
+                now_ts = datetime.now(timezone.utc).timestamp()
+                seconds_remaining = max(0, int(exp - now_ts))
+        except Exception:
+            pass
+
+    if seconds_remaining is None:
+        seconds_remaining = settings.access_token_expire_minutes * 60
+
+    # Activity counts strictly scoped to current user_id
+    tx_count = 0
+    budgets_count = 0
+    goals_count = 0
+    last_import_date: str | None = None
+
+    try:
+        tx_count = await database[TRANSACTIONS].count_documents({"user_id": user_id})
+    except Exception:
+        pass
+
+    try:
+        budgets_count = await database[BUDGETS].count_documents({"user_id": user_id})
+    except Exception:
+        pass
+
+    try:
+        goals_count = await database[FINANCIAL_GOALS].count_documents({"user_id": user_id})
+    except Exception:
+        pass
+
+    try:
+        last_import_doc = await database[IMPORTS].find_one(
+            {"user_id": user_id},
+            sort=[("created_at", -1)],
+        )
+        if last_import_doc and last_import_doc.get("created_at"):
+            raw_val = last_import_doc["created_at"]
+            if isinstance(raw_val, datetime):
+                if raw_val.tzinfo is None:
+                    raw_val = raw_val.replace(tzinfo=timezone.utc)
+                last_import_date = raw_val.isoformat()
+            else:
+                last_import_date = str(raw_val)
+    except Exception:
+        pass
+
+    def _format_dt(dt_val: Any) -> str | None:
+        if not dt_val:
+            return None
+        if isinstance(dt_val, datetime):
+            if dt_val.tzinfo is None:
+                dt_val = dt_val.replace(tzinfo=timezone.utc)
+            return dt_val.isoformat()
+        if isinstance(dt_val, str):
+            return dt_val
+        return str(dt_val)
+
     return {
         "success": True,
         "user": {
             "username": current_user["username"],
             "email": current_user["email"],
+            "created_at": _format_dt(current_user.get("created_at")),
+            "last_login_at": _format_dt(current_user.get("last_login_at")),
+            "seconds_remaining": seconds_remaining,
+            "transactions_count": tx_count,
+            "budgets_count": budgets_count,
+            "goals_count": goals_count,
+            "last_import": last_import_date,
         },
     }
 

@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+from pathlib import Path
+import re
 from typing import Any
 import urllib.parse
 
@@ -6,19 +8,78 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 
+from app.api.v1.endpoints.auth import clear_auth_cookies
 from app.core.config import get_settings
 from app.core.pages import PROTECTED_PAGES
 from app.core.security import generate_csrf_token, verify_access_token
 
 
-def sanitize_next_path(path: str) -> str:
-    """Ensure next path is strictly a key of PROTECTED_PAGES, otherwise /dashboard."""
-    if not path or not path.startswith("/") or path.startswith("//") or "\\" in path or ":" in path:
-        return "/dashboard"
-    clean = path.split("?")[0].rstrip("/") or "/"
-    if clean in PROTECTED_PAGES:
-        return path
-    return "/dashboard"
+ALLOWED_STATIC_EXTENSIONS = {
+    ".css",
+    ".js",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".svg",
+    ".ico",
+    ".webp",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".eot",
+    ".otf",
+}
+
+DATA_EXTENSIONS = {
+    ".csv",
+    ".tsv",
+    ".xlsx",
+    ".xls",
+    ".pdf",
+    ".parquet",
+    ".db",
+    ".sqlite",
+    ".txt",
+    ".zip",
+    ".tar",
+    ".gz",
+}
+
+
+def normalize_request_path(path: str) -> str:
+    """
+    Normalize path before auth and routing checks:
+    1. URL-decode recursively (prevents encoded traversal and bypasses)
+    2. Convert backslashes and collapse multiple consecutive slashes
+    3. Lowercase path
+    4. Strip trailing slashes (preserves root '/')
+    """
+    if not path:
+        return "/"
+    decoded = urllib.parse.unquote(path)
+    while "%" in decoded:
+        prev = decoded
+        decoded = urllib.parse.unquote(decoded)
+        if decoded == prev:
+            break
+    collapsed = re.sub(r"[/\\]+", "/", decoded)
+    lowered = collapsed.lower()
+    clean = lowered.rstrip("/")
+    return clean if clean else "/"
+
+
+def sanitize_next_path(path: str | None, default: str = "/dashboard") -> str:
+    """
+    Accept only relative paths that start with a single '/' (prevents open redirect).
+    Rejects protocol-relative ('//'), backslash ('\\'), schemes (':'), or empty values.
+    """
+    if not path or not isinstance(path, str):
+        return default
+    clean = path.strip()
+    if not clean.startswith("/") or clean.startswith("//") or "\\" in clean or ":" in clean:
+        return default
+    return clean
 
 
 PUBLIC_EXACT = {
@@ -30,6 +91,9 @@ PUBLIC_EXACT = {
     "/forgot-password",
     "/health",
     "/api/v1/health",
+    "/logout",
+    "/login.html",
+    "/register.html",
 }
 
 PUBLIC_AUTH_PREFIXES = (
@@ -38,22 +102,22 @@ PUBLIC_AUTH_PREFIXES = (
     "/api/auth/refresh",
     "/api/auth/reset-password",
     "/api/auth/forgot-password",
+    "/api/auth/logout",
     "/api/v1/auth/login",
     "/api/v1/auth/register",
     "/api/v1/auth/refresh",
     "/api/v1/auth/reset-password",
     "/api/v1/auth/forgot-password",
+    "/api/v1/auth/logout",
 )
 
 
 def is_path_allowlisted(path: str, environment: str) -> bool:
     """
-    Check if a path is in the strict public allowlist.
-    Exact match on public pages; never startswith('/') for public routes.
+    Check if a normalized path is in the strict public allowlist.
+    Exact match on public pages; assets strictly limited to CSS, JS, images, fonts.
     """
-    clean = path.rstrip("/")
-    if not clean:
-        clean = "/"
+    clean = normalize_request_path(path)
 
     # EXACT match for public page routes
     if clean in PUBLIC_EXACT:
@@ -64,14 +128,19 @@ def is_path_allowlisted(path: str, environment: str) -> bool:
         if clean == p or clean.startswith(p + "/"):
             return True
 
-    # Static assets: strictly css, js, images, fonts
-    if (
-        path.startswith("/static/")
-        or path.startswith("/css/")
-        or path.startswith("/js/")
-        or path.startswith("/assets/")
-    ):
-        return True
+    # Static assets: strictly CSS, JS, images, fonts from static mounts only
+    is_static_mount = (
+        clean.startswith("/static/")
+        or clean.startswith("/css/")
+        or clean.startswith("/js/")
+        or clean.startswith("/assets/")
+    )
+    if is_static_mount:
+        ext = Path(clean).suffix.lower()
+        if ext in ALLOWED_STATIC_EXTENSIONS:
+            return True
+        # HTML or data files in static mount are NEVER allowlisted
+        return False
 
     # Docs only if ENV=dev
     if environment.lower() == "dev":
@@ -180,13 +249,13 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "connect-src 'self';"
         )
 
-        # Cache-Control: no-store on protected pages and auth responses
+        # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses
         path = request.url.path
         is_auth_route = path.startswith("/api/auth") or path.startswith("/api/v1/auth")
         is_html_page = not path.startswith("/api/") and not (
             path.startswith("/static/") or path.startswith("/css/") or path.startswith("/js/") or path.startswith("/assets/")
         )
-        if is_auth_route or is_html_page or response.status_code in (302, 401):
+        if is_auth_route or is_html_page or response.status_code in (302, 303, 307, 308, 401):
             response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
             response.headers["Pragma"] = "no-cache"
 
@@ -202,33 +271,58 @@ class AuthMiddleware(BaseHTTPMiddleware):
         settings = get_settings()
         path = request.url.path
         method = request.method
+        norm_path = normalize_request_path(path)
+
+        request.scope["path"] = norm_path
+        request.scope["raw_path"] = norm_path.encode("latin-1")
 
         is_valid, user, err_code, err_msg = await get_session_and_user_from_request(request)
         if is_valid and user:
             request.state.user = user
 
-        clean_path = path.rstrip("/") or "/"
-        # 4. Logged-in users who open / or /signup or aliases are redirected to /dashboard
-        if is_valid and method == "GET" and clean_path in ("/", "/signup", "/login", "/signin", "/register"):
-            return RedirectResponse(url="/dashboard", status_code=302)
+        # 4. Logged-in users who open / or /signup or aliases are redirected to /dashboard (or sanitized next)
+        if is_valid and method == "GET" and norm_path in ("/", "/signup", "/login", "/signin", "/register", "/login.html", "/register.html"):
+            next_param = request.query_params.get("next")
+            dest = sanitize_next_path(next_param) if next_param else "/dashboard"
+            return RedirectResponse(url=dest, status_code=303)
 
         # 1. Check strict public allowlist
-        if is_path_allowlisted(path, settings.environment):
-            return await call_next(request)
+        if is_path_allowlisted(norm_path, settings.environment):
+            response = await call_next(request)
+            if not is_valid and (request.cookies.get("access_token") or request.cookies.get("refresh_token")):
+                clear_auth_cookies(response)
+            return response
 
         # Everything else requires a valid session
         if is_valid:
             return await call_next(request)
 
-        # 3. No valid session:
-        # Page routes in PROTECTED_PAGES get 302 to /?next=<path>
-        if clean_path in PROTECTED_PAGES:
-            target_path = sanitize_next_path(path + (f"?{request.url.query}" if request.url.query else ""))
-            quoted_target = urllib.parse.quote(target_path, safe="/?&=_-")
-            return RedirectResponse(url=f"/?next={quoted_target}", status_code=302)
+        # 3. No valid session (Unauthenticated):
+        ext = Path(norm_path).suffix.lower()
 
-        # API routes get 401 JSON
-        is_api = path.startswith("/api/")
+        # HTML file requests (direct or route): redirect 303 to Sign In and clear stale cookies
+        if norm_path in PROTECTED_PAGES or ext in (".html", ".htm") or norm_path.startswith("/html/") or norm_path.startswith("/frontend/"):
+            target_path = sanitize_next_path(norm_path + (f"?{request.url.query}" if request.url.query else ""))
+            quoted_target = urllib.parse.quote(target_path, safe="/?&=_-")
+            response = RedirectResponse(url=f"/?next={quoted_target}", status_code=303)
+            clear_auth_cookies(response)
+            return response
+
+        # Data files or data directory access: return 401 JSON
+        if ext in DATA_EXTENSIONS or norm_path.startswith("/data/"):
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "success": False,
+                    "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "Authentication required to access data files.",
+                    },
+                },
+            )
+
+        # API routes: return 401 JSON
+        is_api = norm_path.startswith("/api/")
         if is_api:
             return JSONResponse(
                 status_code=401,
@@ -241,8 +335,17 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 },
             )
 
-        # Any unauthenticated request not matching a protected page or API route (e.g. /frontend/html/dashboard.html)
-        return await call_next(request)
+        # Any other unauthenticated direct asset or unrecognized path: return 401 JSON
+        return JSONResponse(
+            status_code=401,
+            content={
+                "success": False,
+                "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Authentication required.",
+                },
+            },
+        )
 
 
 # ==============================================================================

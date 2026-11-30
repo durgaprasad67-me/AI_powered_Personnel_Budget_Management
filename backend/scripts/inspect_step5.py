@@ -1,5 +1,4 @@
 import asyncio
-import json
 from pathlib import Path
 import sys
 
@@ -11,7 +10,6 @@ from app.core.user_context import DEFAULT_CURRENT_USER_ID
 from app.db.client import get_database
 from app.db.collections import RAG_DOCUMENTS, TRANSACTIONS
 import chromadb
-from app.integrations.vector_store import _raw_collection
 
 async def inspect():
     settings = get_settings()

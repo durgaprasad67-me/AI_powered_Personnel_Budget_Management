@@ -1,7 +1,5 @@
 import asyncio
 import io
-import json
-from pathlib import Path
 import sys
 import httpx
 

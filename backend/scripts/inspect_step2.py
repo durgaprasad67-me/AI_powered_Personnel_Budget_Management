@@ -1,12 +1,10 @@
 import asyncio
 import chromadb
-from pathlib import Path
 import sys
 
 sys.path.insert(0, "backend")
 from app.core.config import get_settings
 from app.db.collections import RAG_DOCUMENTS
-from pymongo.asynchronous.mongo_client import AsyncMongoClient
 
 async def main():
     settings = get_settings()

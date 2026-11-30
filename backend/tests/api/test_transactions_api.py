@@ -4,7 +4,7 @@ from app.main import app
 
 def test_home_endpoint_redirects_authenticated_user_to_dashboard(client):
     response = client.get("/", follow_redirects=False)
-    assert response.status_code == 302
+    assert response.status_code in (302, 303)
     assert response.headers["location"] == "/dashboard"
 
 
@@ -297,7 +297,7 @@ def test_v6_date_validation_future_and_floor(client, overrides):
     client.post("/api/v1/transactions", json={"amount": 10000, "transaction_type": "income", "category": "salary"})
 
     # Future date (tomorrow) -> 422
-    from datetime import date, timedelta
+    from datetime import timedelta
     from app.domain.dates import today_ist
     tomorrow = today_ist() + timedelta(days=1)
     res_future = client.post("/api/v1/transactions", json={

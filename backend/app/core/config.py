@@ -63,6 +63,8 @@ class Settings(BaseSettings):
         default_factory=lambda: [
             "http://localhost:8000",
             "http://127.0.0.1:8000",
+            "http://127.0.0.1:5500",
+            "http://localhost:5500",
             "http://localhost:3000",
         ]
     )
@@ -76,13 +78,6 @@ class Settings(BaseSettings):
         ]
     )
 
-    # Dynamic Primary User Scoping (grants test dataset access dynamically without hardcoding)
-    primary_username: str = Field(default="yuva", alias="PRIMARY_USERNAME")
-    primary_user_email: str = Field(default="yuva@gmail.com", alias="PRIMARY_USER_EMAIL")
-    default_user_id: str = Field(default="6b058936543f2c2e39877c24", alias="DEFAULT_USER_ID")
-    default_username: str = Field(default="seed_user", alias="DEFAULT_USERNAME")
-    default_user_email: str = Field(default="seed_user@finsight.local", alias="DEFAULT_USER_EMAIL")
-
     @field_validator("jwt_secret")
     @classmethod
     def validate_jwt_secret(cls, value: str) -> str:
@@ -90,6 +85,19 @@ class Settings(BaseSettings):
         if not clean or len(clean) < 32:
             raise ValueError(
                 "JWT_SECRET is missing or under 32 characters. App refuses to start without a secure secret key of at least 32 characters."
+            )
+        placeholders = {
+            "change_this_to_a_secure_random_key_of_at_least_32_chars_in_production",
+            "your_secret_key_here_must_be_at_least_32_chars",
+            "secret_key_placeholder_must_be_changed",
+            "your-secret-key-here-must-be-at-least-32-chars",
+            "changeme",
+            "placeholder",
+        }
+        lower = clean.lower()
+        if clean in placeholders or any(p in lower for p in ("change_this", "changeme", "placeholder", "your_secret_key", "secret_key_placeholder")):
+            raise ValueError(
+                "JWT_SECRET is set to an insecure placeholder. App refuses to start."
             )
         return clean
 

@@ -10,13 +10,10 @@ from app.api.deps import (
     get_transaction_service,
     get_user_repository,
 )
-from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password, hash_refresh_token
 from app.core.user_context import (
     DEFAULT_CURRENT_USER_ID,
     build_user_scope_filter,
-    is_primary_identifier,
-    is_primary_user,
 )
 from app.main import app
 from app.services.budgets import BudgetService
@@ -32,7 +29,7 @@ from tests.fakes import (
 
 
 @pytest.fixture
-def primary_user_env():
+def isolation_env():
     user_repo = FakeUserRepository()
     session_repo = FakeSessionRepository()
     tx_repo = FakeTransactionRepository()
@@ -46,116 +43,66 @@ def primary_user_env():
     app.dependency_overrides[get_budget_service] = lambda: BudgetService(budget_repo)
     app.dependency_overrides[get_goal_service] = lambda: GoalService(goal_repo)
 
-    # 1. Seed initial data belonging to DEFAULT_CURRENT_USER_ID (and untagged)
-    asyncio.run(
-        tx_repo.create(
-            {
-                "amount": 5000.0,
-                "transaction_type": "income",
-                "category": "Salary",
-                "description": "Default User Salary",
-                "date": "2026-10-01",
-            },
-            user_id=DEFAULT_CURRENT_USER_ID,
-        )
-    )
-    asyncio.run(
-        tx_repo.create(
-            {
-                "amount": 150.0,
-                "transaction_type": "expense",
-                "category": "Food",
-                "description": "Default User Groceries",
-                "date": "2026-10-05",
-            },
-            user_id=DEFAULT_CURRENT_USER_ID,
-        )
-    )
-    asyncio.run(
-        budget_repo.create(
-            {
-                "name": "Default Monthly Food",
-                "amount": 600.0,
-                "category": "Food",
-                "transaction_type": "expense",
-                "start_date": "2026-10-01",
-            },
-            user_id=DEFAULT_CURRENT_USER_ID,
-        )
-    )
-    asyncio.run(
-        goal_repo.create(
-            {
-                "name": "Default Emergency Fund",
-                "target_amount": 10000.0,
-                "current_amount": 2500.0,
-                "target_date": "2027-12-31",
-                "description": "Default goal",
-            },
-            user_id=DEFAULT_CURRENT_USER_ID,
-        )
-    )
-
-    # 2. Register primary user 'yuva' (yuva@gmail.com)
-    user_yuva = asyncio.run(
+    # 1. Register User A
+    user_a = asyncio.run(
         user_repo.create(
             {
-                "username": "yuva",
-                "email": "yuva@gmail.com",
-                "password_hash": hash_password("Yuva#Secure123!"),
+                "username": "user_alpha",
+                "email": "alpha@example.com",
+                "password_hash": hash_password("Alpha#Secure123!"),
             }
         )
     )
-    sid_yuva = "session_yuva_test_1"
+    sid_a = "session_alpha_1"
     asyncio.run(
         session_repo.create_session(
-            user_id=user_yuva["id"],
-            session_id=sid_yuva,
-            refresh_token_hash=hash_refresh_token("rf_yuva"),
+            user_id=user_a["id"],
+            session_id=sid_a,
+            refresh_token_hash=hash_refresh_token("rf_alpha"),
             expires_at=datetime.now(timezone.utc) + timedelta(days=7),
             remember_me=True,
         )
     )
-    token_yuva = create_access_token(user_id=user_yuva["id"], session_id=sid_yuva)
+    token_a = create_access_token(user_id=user_a["id"], session_id=sid_a)
 
-    # 3. Register regular non-primary user 'charlie' (charlie@gmail.com)
-    user_charlie = asyncio.run(
+    # 2. Register User B
+    user_b = asyncio.run(
         user_repo.create(
             {
-                "username": "charlie",
-                "email": "charlie@gmail.com",
-                "password_hash": hash_password("Charlie#Pass123!"),
+                "username": "user_beta",
+                "email": "beta@example.com",
+                "password_hash": hash_password("Beta#Secure123!"),
             }
         )
     )
-    sid_charlie = "session_charlie_test_1"
+    sid_b = "session_beta_1"
     asyncio.run(
         session_repo.create_session(
-            user_id=user_charlie["id"],
-            session_id=sid_charlie,
-            refresh_token_hash=hash_refresh_token("rf_charlie"),
+            user_id=user_b["id"],
+            session_id=sid_b,
+            refresh_token_hash=hash_refresh_token("rf_beta"),
             expires_at=datetime.now(timezone.utc) + timedelta(days=7),
             remember_me=True,
         )
     )
-    token_charlie = create_access_token(user_id=user_charlie["id"], session_id=sid_charlie)
+    token_b = create_access_token(user_id=user_b["id"], session_id=sid_b)
 
     csrf_val = "csrf_token_test_123"
-    client_yuva = TestClient(app, base_url="http://localhost:8000")
-    client_yuva.cookies.set("access_token", token_yuva)
-    client_yuva.cookies.set("csrf_token", csrf_val)
-    client_yuva.headers["X-CSRF-Token"] = csrf_val
+    client_a = TestClient(app, base_url="http://localhost:8000")
+    client_a.cookies.set("access_token", token_a)
+    client_a.cookies.set("csrf_token", csrf_val)
+    client_a.headers["X-CSRF-Token"] = csrf_val
 
-    client_charlie = TestClient(app, base_url="http://localhost:8000")
-    client_charlie.cookies.set("access_token", token_charlie)
-    client_charlie.cookies.set("csrf_token", csrf_val)
-    client_charlie.headers["X-CSRF-Token"] = csrf_val
+    client_b = TestClient(app, base_url="http://localhost:8000")
+    client_b.cookies.set("access_token", token_b)
+    client_b.cookies.set("csrf_token", csrf_val)
+    client_b.headers["X-CSRF-Token"] = csrf_val
 
     yield {
-        "client_yuva": client_yuva,
-        "client_charlie": client_charlie,
-        "user_yuva": user_yuva,
-        "user_charlie": user_charlie,
+        "client_a": client_a,
+        "client_b": client_b,
+        "user_a": user_a,
+        "user_b": user_b,
         "tx_repo": tx_repo,
         "budget_repo": budget_repo,
         "goal_repo": goal_repo,
@@ -164,105 +111,100 @@ def primary_user_env():
     app.dependency_overrides.clear()
 
 
-# ==============================================================================
-# TESTS
-# ==============================================================================
+def test_strict_scope_filter():
+    """Verify that user filter never generates $or or legacy clauses."""
+    scope = build_user_scope_filter("user_123")
+    assert scope == {"user_id": "user_123"}
+    assert "$or" not in scope
 
-def test_dynamic_primary_user_checks():
-    settings = get_settings()
-    assert settings.primary_username == "yuva"
-    assert settings.primary_user_email == "yuva@gmail.com"
-
-    # User dict matching username or email
-    assert is_primary_user({"username": "yuva", "email": "other@example.com"}) is True
-    assert is_primary_user({"username": "YUVA", "email": "other@example.com"}) is True
-    assert is_primary_user({"username": "someone", "email": "yuva@gmail.com"}) is True
-    assert is_primary_user({"username": "someone", "email": "YUVA@GMAIL.COM"}) is True
-
-    # User dict with database flag
-    assert is_primary_user({"username": "admin", "email": "admin@custom.org", "is_primary": True}) is True
-    assert is_primary_user({"username": "tester", "email": "test@custom.org", "has_default_access": True}) is True
-
-    # Non-primary user
-    assert is_primary_user({"username": "charlie", "email": "charlie@gmail.com"}) is False
-
-    # Identifiers
-    assert is_primary_identifier("yuva") is True
-    assert is_primary_identifier("yuva@gmail.com") is True
-    assert is_primary_identifier("default_dashboard_user") is True
-    assert is_primary_identifier("charlie") is False
+    with pytest.raises(ValueError):
+        build_user_scope_filter("")
 
 
-def test_primary_user_accesses_default_dataset(primary_user_env):
-    client_yuva = primary_user_env["client_yuva"]
-    tx_repo = primary_user_env["tx_repo"]
-    budget_repo = primary_user_env["budget_repo"]
-    goal_repo = primary_user_env["goal_repo"]
+def test_user_data_isolation(isolation_env):
+    """User A data is strictly invisible and inaccessible to User B."""
+    client_a = isolation_env["client_a"]
+    client_b = isolation_env["client_b"]
 
-    # Yuva accesses transactions -> sees the default user's seeded transactions!
-    tx_resp = client_yuva.get("/api/v1/transactions")
-    assert tx_resp.status_code == 200
-    tx_data = tx_resp.json()
-    assert tx_data["total"] == 2
-    assert {item["description"] for item in tx_data["items"]} == {
-        "Default User Salary",
-        "Default User Groceries",
-    }
+    # User A creates income transaction first to establish positive cash balance
+    inc_res = client_a.post(
+        "/api/v1/transactions",
+        json={
+            "amount": 5000.0,
+            "transaction_type": "income",
+            "category": "Salary",
+            "description": "User A Salary",
+            "date": "2026-10-01",
+        },
+    )
+    assert inc_res.status_code == 201
 
-    # Yuva accesses budgets -> sees the default user's seeded budget!
-    b_resp = client_yuva.get("/api/v1/budgets")
-    assert b_resp.status_code == 200
-    b_data = b_resp.json()
-    assert b_data["total"] == 1
-    assert b_data["items"][0]["name"] == "Default Monthly Food"
+    # User A creates an expense transaction
+    tx_res = client_a.post(
+        "/api/v1/transactions",
+        json={
+            "amount": 500.0,
+            "transaction_type": "expense",
+            "category": "Food",
+            "description": "User A Groceries",
+            "date": "2026-10-10",
+        },
+    )
+    assert tx_res.status_code == 201
+    tx_a_id = tx_res.json()["id"]
 
-    # Yuva accesses goals -> sees the default user's seeded goal!
-    g_resp = client_yuva.get("/api/v1/financial-goals")
-    assert g_resp.status_code == 200
-    g_data = g_resp.json()
-    assert g_data["total"] == 1
-    assert g_data["items"][0]["name"] == "Default Emergency Fund"
+    # User A creates a budget
+    b_res = client_a.post(
+        "/api/v1/budgets",
+        json={
+            "name": "User A Budget",
+            "amount": 2000.0,
+            "category": "Food",
+            "transaction_type": "expense",
+            "start_date": "2026-10-01",
+        },
+    )
+    assert b_res.status_code == 201
 
-    # CRITICAL CONSTRAINT VERIFICATION:
-    # Ensure default user records in the repository were NOT changed or deleted
-    for doc in tx_repo.documents.values():
-        assert doc["user_id"] == DEFAULT_CURRENT_USER_ID
-    for doc in budget_repo.documents.values():
-        assert doc["user_id"] == DEFAULT_CURRENT_USER_ID
-    for doc in goal_repo.documents.values():
-        assert doc["user_id"] == DEFAULT_CURRENT_USER_ID
+    # User A creates a financial goal
+    g_res = client_a.post(
+        "/api/v1/financial-goals",
+        json={
+            "name": "User A Goal",
+            "target_amount": 10000.0,
+            "current_amount": 1000.0,
+            "target_date": "2027-12-31",
+            "description": "User A fund",
+        },
+    )
+    assert g_res.status_code == 201
 
+    # User A lists transactions, budgets, goals -> sees 2 transactions, 1 budget, 1 goal
+    assert client_a.get("/api/v1/transactions").json()["total"] == 2
+    assert client_a.get("/api/v1/budgets").json()["total"] == 1
+    assert client_a.get("/api/v1/financial-goals").json()["total"] == 1
 
-def test_regular_user_cannot_access_default_dataset(primary_user_env):
-    client_charlie = primary_user_env["client_charlie"]
+    # User B lists transactions, budgets, goals -> sees 0 (clean empty state)
+    assert client_b.get("/api/v1/transactions").json()["total"] == 0
+    assert client_b.get("/api/v1/budgets").json()["total"] == 0
+    assert client_b.get("/api/v1/financial-goals").json()["total"] == 0
 
-    # Charlie is a regular user -> sees 0 transactions
-    tx_resp = client_charlie.get("/api/v1/transactions")
-    assert tx_resp.status_code == 200
-    assert tx_resp.json()["total"] == 0
+    # User B attempts to GET User A's transaction ID -> 404 Not Found
+    get_resp = client_b.get(f"/api/v1/transactions/{tx_a_id}")
+    assert get_resp.status_code == 404
 
-    # Charlie sees 0 budgets
-    b_resp = client_charlie.get("/api/v1/budgets")
-    assert b_resp.status_code == 200
-    assert b_resp.json()["total"] == 0
+    # User B attempts to PATCH User A's transaction ID -> 404 Not Found
+    patch_resp = client_b.patch(
+        f"/api/v1/transactions/{tx_a_id}",
+        json={"amount": 999.0},
+    )
+    assert patch_resp.status_code == 404
 
-    # Charlie sees 0 goals
-    g_resp = client_charlie.get("/api/v1/financial-goals")
-    assert g_resp.status_code == 200
-    assert g_resp.json()["total"] == 0
+    # User B attempts to DELETE User A's transaction ID -> 404 Not Found
+    del_resp = client_b.delete(f"/api/v1/transactions/{tx_a_id}")
+    assert del_resp.status_code == 404
 
-
-def test_user_scope_filter_composite_matching():
-    # When user is DEFAULT_CURRENT_USER_ID or primary identifier, composite filter matches both
-    scope_default = build_user_scope_filter(DEFAULT_CURRENT_USER_ID)
-    assert "$or" in scope_default
-    assert {"user_id": DEFAULT_CURRENT_USER_ID} in scope_default["$or"]
-    assert {"user_id": {"$exists": False}} in scope_default["$or"]
-
-    scope_yuva = build_user_scope_filter("yuva")
-    assert "$or" in scope_yuva
-    assert {"user_id": DEFAULT_CURRENT_USER_ID} in scope_yuva["$or"]
-
-    # When user is non-primary
-    scope_charlie = build_user_scope_filter("charlie")
-    assert scope_charlie == {"user_id": "charlie"}
+    # User A can still retrieve the transaction intact
+    a_get_resp = client_a.get(f"/api/v1/transactions/{tx_a_id}")
+    assert a_get_resp.status_code == 200
+    assert a_get_resp.json()["amount"] == 500.0

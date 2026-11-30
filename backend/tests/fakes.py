@@ -196,11 +196,7 @@ class FakeTransactionRepository:
 
     @staticmethod
     def _belongs_to_user(document: dict[str, Any], user_id: str) -> bool:
-        from app.core.user_context import is_primary_identifier
-        actual = document.get("user_id")
-        if user_id == DEFAULT_CURRENT_USER_ID or is_primary_identifier(user_id):
-            return actual in (None, DEFAULT_CURRENT_USER_ID, user_id)
-        return actual == user_id
+        return document.get("user_id") == str(user_id).strip()
 
     @staticmethod
     def _matches(document: dict[str, Any], key: str, value: Any) -> bool:
@@ -256,11 +252,7 @@ class FakeBudgetRepository:
 
     @staticmethod
     def _belongs_to_user(document: dict[str, Any], user_id: str) -> bool:
-        from app.core.user_context import is_primary_identifier
-        actual = document.get("user_id")
-        if user_id == DEFAULT_CURRENT_USER_ID or is_primary_identifier(user_id):
-            return actual in (None, DEFAULT_CURRENT_USER_ID, user_id)
-        return actual == user_id
+        return document.get("user_id") == str(user_id).strip()
 
     async def get(
         self,
@@ -555,11 +547,7 @@ class FakeGoalRepository:
 
     @staticmethod
     def _belongs_to_user(document: dict[str, Any], user_id: str) -> bool:
-        from app.core.user_context import is_primary_identifier
-        actual = document.get("user_id")
-        if user_id == DEFAULT_CURRENT_USER_ID or is_primary_identifier(user_id):
-            return actual in (None, DEFAULT_CURRENT_USER_ID, user_id)
-        return actual == user_id
+        return document.get("user_id") == str(user_id).strip()
 
     async def get(
         self,
@@ -768,14 +756,8 @@ class FakeUserRepository:
         doc["username"] = username
         doc["username_lower"] = username_lower
         doc["email"] = email
-        from app.core.user_context import is_primary_user, register_primary_user_id
-        is_primary = is_primary_user(doc)
-        doc.setdefault("is_primary", is_primary)
-        doc.setdefault("has_default_access", is_primary)
         uid = str(ObjectId())
         doc["id"] = uid
-        if is_primary:
-            register_primary_user_id(uid)
         self.users[uid] = deepcopy(doc)
         return deepcopy(doc)
 

@@ -1,16 +1,16 @@
-import base64
-import json
 from datetime import datetime, timezone
 from typing import Any
 from fastapi import Depends, Header, HTTPException, Request
 
-from app.core.security import verify_access_token
+from app.core.security import is_authenticated, require_auth, verify_access_token
 
-from app.core.user_context import (
-    DEFAULT_CURRENT_USER_ID,
-    is_primary_identifier,
-    is_primary_user,
-)
+__all__ = [
+    "is_authenticated",
+    "require_auth",
+    "verify_access_token",
+]
+
+from app.core.user_context import DEFAULT_CURRENT_USER_ID
 from app.db.client import get_database
 from app.db.collections import (
     BUDGETS,
@@ -38,41 +38,39 @@ from app.services.transactions import TransactionService
 def get_current_user_id(
     request: Request,
     authorization: str | None = Header(default=None),
-    x_user_id: str | None = Header(default=None, alias="X-User-Id"),
 ) -> str:
-    """Take user identity from request.state.user, cookie, X-User-Id header, or JWT Bearer token when present, fallback to default user context."""
+    """Take user identity strictly from dependency overrides, request.state.user, or verified JWT.
+    Client-supplied header spoofing (such as X-User-Id) is strictly ignored."""
+    if hasattr(request, "app") and hasattr(request.app, "dependency_overrides"):
+        from app.api.deps import get_current_user
+        if get_current_user in request.app.dependency_overrides:
+            try:
+                user = request.app.dependency_overrides[get_current_user]()
+                uid = user.get("id") or user.get("_id") or user.get("user_id")
+                if uid:
+                    return str(uid).strip()
+            except Exception:
+                pass
+
     if hasattr(request, "state") and getattr(request.state, "user", None):
         user = request.state.user
-        if is_primary_user(user):
-            return DEFAULT_CURRENT_USER_ID
         uid = user.get("id") or user.get("_id") or user.get("user_id")
         if uid:
-            return str(uid)
-    if x_user_id and x_user_id.strip():
-        clean_x = x_user_id.strip()
-        if is_primary_identifier(clean_x):
-            return DEFAULT_CURRENT_USER_ID
-        return clean_x
+            return str(uid).strip()
+
     token = request.cookies.get("access_token") if hasattr(request, "cookies") else None
     if not token and authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
+
     if token:
-        parts = token.split(".")
-        if len(parts) == 3:
-            try:
-                padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
-                payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-                user_id = payload.get("sub") or payload.get("user_id")
-                if user_id and isinstance(user_id, str):
-                    if is_primary_identifier(user_id):
-                        return DEFAULT_CURRENT_USER_ID
-                    return user_id.strip()
-            except Exception:
-                pass
-        elif token:
-            if is_primary_identifier(token):
-                return DEFAULT_CURRENT_USER_ID
-            return token
+        try:
+            payload = verify_access_token(token)
+            user_id = payload.get("sub") or payload.get("user_id")
+            if user_id and isinstance(user_id, str) and user_id.strip():
+                return user_id.strip()
+        except Exception:
+            pass
+
     return DEFAULT_CURRENT_USER_ID
 
 

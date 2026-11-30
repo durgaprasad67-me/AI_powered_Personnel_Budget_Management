@@ -648,3 +648,44 @@ body:has(.auth-container) {
 .pwd-checklist li.valid svg {
   stroke: var(--success);
 }
+
+@media (max-width: 480px) {
+  .auth-card-column {
+    padding: 16px 12px;
+  }
+  .auth-card {
+    padding: 28px 18px;
+    border-radius: 20px;
+  }
+  .auth-brand {
+    margin-bottom: 16px;
+  }
+  .brand-badge {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    margin-bottom: 8px;
+  }
+  .brand-title {
+    font-size: 22px;
+  }
+  .auth-header h1 {
+    font-size: 20px;
+  }
+  .auth-header p {
+    font-size: 13px;
+  }
+  .auth-input-group input {
+    font-size: 16px; /* Prevents auto-zoom on iOS */
+    min-height: 46px;
+  }
+  .auth-submit-btn {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .auth-footer-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}

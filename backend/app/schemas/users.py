@@ -335,6 +335,13 @@ class LoginRequest(BaseModel):
 class UserMeInfo(BaseModel):
     username: str
     email: str
+    created_at: str | None = None
+    last_login_at: str | None = None
+    seconds_remaining: int | None = None
+    transactions_count: int = 0
+    budgets_count: int = 0
+    goals_count: int = 0
+    last_import: str | None = None
 
 
 class UserMeResponse(BaseModel):

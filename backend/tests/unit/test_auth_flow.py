@@ -191,12 +191,14 @@ def test_csrf_protection_blocks_mutating_requests_with_invalid_header(client, re
     assert res_mismatched.status_code == 403
     assert res_mismatched.json()["error"]["code"] == "CSRF_ERROR"
 
-    # Mutating request with valid matching X-CSRF-Token header -> 200
+    # Mutating request with valid matching X-CSRF-Token header -> 303 redirect to /
     res_allowed = client.post(
         "/api/auth/logout",
         headers={"X-CSRF-Token": csrf_tok},
+        follow_redirects=False,
     )
-    assert res_allowed.status_code == 200
+    assert res_allowed.status_code == 303
+    assert res_allowed.headers["location"] == "/"
 
 
 # ==============================================================================
@@ -257,9 +259,10 @@ def test_logout_revokes_session_and_clears_cookies(client, registered_user):
     logout_res = client.post(
         "/api/auth/logout",
         headers={"X-CSRF-Token": csrf_tok},
+        follow_redirects=False,
     )
-    assert logout_res.status_code == 200
-    assert logout_res.json()["success"] is True
+    assert logout_res.status_code == 303
+    assert logout_res.headers["location"] == "/"
 
     # Check cookies cleared
     set_cookies = " ".join(logout_res.headers.get_list("set-cookie"))
@@ -268,7 +271,7 @@ def test_logout_revokes_session_and_clears_cookies(client, registered_user):
     assert 'csrf_token=""' in set_cookies or "csrf_token=;" in set_cookies
 
 
-def test_get_me_returns_username_and_email_only(client, registered_user):
+def test_get_me_returns_user_details_and_no_sensitive_fields(client, registered_user):
     login_res = client.post(
         "/api/auth/login",
         json={"identifier": "charlie_test", "password": "Valid#Pass2026!"},
@@ -279,10 +282,24 @@ def test_get_me_returns_username_and_email_only(client, registered_user):
     assert me_res.status_code == 200
     data = me_res.json()
     assert data["success"] is True
-    # MUST return username and email only
-    assert set(data["user"].keys()) == {"username", "email"}
     assert data["user"]["username"] == "charlie_test"
     assert data["user"]["email"] == "charlie@example.com"
+    # Verify expected fields are present
+    expected_fields = {
+        "username",
+        "email",
+        "created_at",
+        "last_login_at",
+        "seconds_remaining",
+        "transactions_count",
+        "budgets_count",
+        "goals_count",
+        "last_import",
+    }
+    assert expected_fields.issubset(set(data["user"].keys()))
+    # NEVER return password hash, salt, token, or internal ids
+    forbidden = {"password_hash", "salt", "token", "id", "_id"}
+    assert forbidden.isdisjoint(set(data["user"].keys()))
 
 
 # ==============================================================================

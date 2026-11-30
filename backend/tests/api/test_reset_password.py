@@ -35,8 +35,8 @@ def registered_user(fake_user_repo):
     user = asyncio.run(
         fake_user_repo.create(
             {
-                "username": "yuva_test",
-                "email": "yuva_test@example.com",
+                "username": "reset_tester",
+                "email": "reset_tester@example.com",
                 "password_hash": hash_password("Valid#OldPass123!"),
             }
         )

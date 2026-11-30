@@ -2,6 +2,41 @@
 <html lang="en">
 
 <head>
+  <!-- Anti-flash Client-Side Auth Guard -->
+  <style id="auth-guard-style">body { display: none !important; }</style>
+  <script>
+    (function() {
+      async function checkAuth() {
+        try {
+          const base = (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501") ? "http://127.0.0.1:8000" : "";
+          const res = await fetch(base + "/api/auth/me", { credentials: "include" });
+          if (res.status === 401) {
+            try {
+              sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
+            } catch (_) {}
+            const next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace(base + "/?next=" + next);
+            return;
+          }
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        } catch (_) {
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        }
+      }
+      window.addEventListener("pageshow", function(event) {
+        if (event.persisted) {
+          if (document.body) document.body.style.display = "none";
+          checkAuth();
+        }
+      });
+      checkAuth();
+    })();
+  </script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111c2a">
@@ -31,23 +66,7 @@
   <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="/static/css/dashboard.css?v=2">
 
-  <!-- Client-Side Auth Guard -->
-  <script>
-    (async function() {
-      try {
-        const base = (window.location.protocol === "file:") ? "http://127.0.0.1:8000" : "";
-        const res = await fetch(base + "/api/auth/me", { credentials: "include" });
-        if (res.status === 401) {
-          const next = encodeURIComponent(window.location.pathname + window.location.search);
-          if (window.location.protocol === "file:") {
-            window.location.href = "/";
-          } else {
-            window.location.href = "/?next=" + next;
-          }
-        }
-      } catch (_) {}
-    })();
-  </script>
+
 </head>
 
 <body data-page="Overview">
@@ -157,11 +176,83 @@
           <span class="notification-count" id="notificationCount" hidden>0</span>
         </button>
 
-        <button class="profile-btn" id="profileBtn" type="button" aria-label="User profile">
-          <span class="avatar" data-user-initial>D</span>
-          <span data-user-name>Personal account</span>
-          <i data-lucide="chevron-down"></i>
-        </button>
+        <div class="profile-wrapper">
+          <button class="profile-btn" id="profileBtn" type="button" aria-label="User profile" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
+            <span class="avatar" data-user-initial>D</span>
+            <span data-user-name>Personal account</span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="profile-dropdown" id="profileDropdown" role="menu" aria-label="Account details" hidden>
+            <div class="profile-dropdown-header">
+              <span class="avatar profile-dropdown-avatar" data-user-initial>D</span>
+              <div class="profile-dropdown-title">
+                <div class="profile-dropdown-name" data-user-name>Personal account</div>
+                <div class="profile-dropdown-email" data-user-email>—</div>
+              </div>
+            </div>
+            <div class="profile-dropdown-body">
+              <div class="profile-section-heading">ACCOUNT</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Username</th>
+                    <td id="profileDetailUsername" data-user-name title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Email</th>
+                    <td id="profileDetailEmail" data-user-email title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Member since</th>
+                    <td id="profileDetailCreatedAt" title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Last login</th>
+                    <td id="profileDetailLastLogin" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="profile-section-heading">ACTIVITY</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Transactions</th>
+                    <td id="profileDetailTxCount" title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Budgets</th>
+                    <td id="profileDetailBudgetsCount" title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Financial goals</th>
+                    <td id="profileDetailGoalsCount" title="—">—</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Last import</th>
+                    <td id="profileDetailLastImport" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="profile-section-heading">SESSION</div>
+              <table class="profile-details-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Expires in</th>
+                    <td id="profileDetailExpiresIn" class="profile-timer" title="—">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="profile-dropdown-footer">
+              <a href="/api/auth/logout" class="profile-logout-btn" id="profileLogoutBtn">
+                <i data-lucide="log-out"></i>
+                <span>Log out</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -202,9 +293,9 @@
 
           <!-- Color Legend for Progress Bar -->
           <div class="hero-legend">
-            <span><i style="background:#ffb5ae"></i>Spent · <span id="spentPercent">0%</span></span>
-            <span><i style="background:#b8a6f4"></i>Invested · <span id="investedPercent">0%</span></span>
-            <span><i style="background:#8fc8b5"></i>Available · <span id="availablePercent">0%</span></span>
+            <span><i style="background:#f43f5e"></i>Spent · <span id="spentPercent">0%</span></span>
+            <span><i style="background:#8b5cf6"></i>Invested · <span id="investedPercent">0%</span></span>
+            <span><i style="background:#10b981"></i>Available · <span id="availablePercent">0%</span></span>
           </div>
         </div>
 

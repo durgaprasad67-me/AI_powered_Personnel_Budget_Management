@@ -1,5 +1,4 @@
 import asyncio
-import os
 import sys
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -14,13 +13,8 @@ from pymongo.errors import DuplicateKeyError
 from app.core.security import hash_password, hash_token, verify_password
 from app.db.client import close_database, get_database
 from app.db.collections import (
-    BUDGETS,
     FINANCIAL_GOALS,
-    IMPORTS,
-    IMPORT_STAGING,
-    RAG_DOCUMENTS,
     SESSIONS,
-    TRANSACTIONS,
     USERS,
 )
 from app.db.indexes import ensure_indexes

@@ -4,6 +4,25 @@
 .goal-meta { color: var(--muted); font-size: 12px; }
 .goal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
+.goal-card .progress {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.goal-card .progress span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  transition: width 0.35s ease;
+}
+
+.goal-card .progress span.completed {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
 /* Delete Financial Goal Confirmation Modal */
 .confirm-modal {
   z-index: 80;
@@ -24,14 +43,14 @@
   height: 48px;
   margin: 0 auto 16px;
   border-radius: 50%;
-  background: #fff0ef;
-  color: #b44b44;
+  background: #fff1f2;
+  color: #e11d48;
   font: 800 24px Manrope, sans-serif;
 }
 
 .confirm-card h2 {
   margin: 0;
-  color: #253247;
+  color: #0f172a;
   font-size: 20px;
 }
 
@@ -81,12 +100,27 @@
 }
 
 .confirm-actions .confirm-delete {
-  background: #c9574f;
+  background: #e11d48;
   color: #fff;
 }
 
 .confirm-actions .confirm-delete:hover {
-  background: #ad453e;
+  background: #be123c;
+}
+
+@media (max-width: 600px) {
+  .goal-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .goal-actions button {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+  .goal-row, .goal-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
 }
 
 @media (max-width: 440px) {

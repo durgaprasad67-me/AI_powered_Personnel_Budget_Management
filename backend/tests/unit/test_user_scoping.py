@@ -12,9 +12,6 @@ from app.api.deps import (
 )
 from app.core.security import create_access_token, hash_password, hash_refresh_token
 from app.main import app
-from app.schemas.budgets import BudgetCreate
-from app.schemas.goals import FinancialGoalCreate
-from app.schemas.transactions import TransactionCreate
 from tests.fakes import (
     FakeBudgetRepository,
     FakeGoalRepository,
@@ -264,9 +261,9 @@ def test_logout_revokes_session_and_clears_cookies(multi_user_setup):
     assert me_before.status_code == 200
 
     # User A logs out
-    logout_res = client_a.post("/api/auth/logout")
-    assert logout_res.status_code == 200
-    assert logout_res.json()["success"] is True
+    logout_res = client_a.post("/api/auth/logout", follow_redirects=False)
+    assert logout_res.status_code == 303
+    assert logout_res.headers["location"] == "/"
 
     # Calling /me now returns 401
     me_after = client_a.get("/api/auth/me")

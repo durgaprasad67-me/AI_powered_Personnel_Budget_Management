@@ -2,7 +2,6 @@
 """
 FinSight AI - User ID Scoping Migration Script (Backend scripts wrapper)
 """
-import sys
 from pathlib import Path
 
 # Run root migration script

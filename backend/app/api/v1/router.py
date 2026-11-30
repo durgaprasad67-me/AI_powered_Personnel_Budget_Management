@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_current_user
+from app.api.deps import require_auth
 from app.api.v1.endpoints import (
     auth,
     budgets,
@@ -21,7 +21,7 @@ api_router.include_router(health.router)
 api_router.include_router(auth.router, prefix="/auth")
 
 # Protected endpoints requiring authenticated user session
-auth_dep = [Depends(get_current_user)]
+auth_dep = [Depends(require_auth)]
 api_router.include_router(transactions.router, dependencies=auth_dep)
 api_router.include_router(dashboard.router, dependencies=auth_dep)
 api_router.include_router(budgets.router, dependencies=auth_dep)

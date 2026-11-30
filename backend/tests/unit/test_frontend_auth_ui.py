@@ -1,11 +1,10 @@
 from pathlib import Path
-import re
 import pytest
 from starlette.testclient import TestClient
 
 from app.main import app
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 
@@ -181,13 +180,15 @@ def test_static_assets_served_correctly(client):
     assert client.get("/static/images/auth-hero.png").status_code == 200
     assert client.get("/static/assets/icons/dashboard_icon.png").status_code == 200
 
-    # Direct HTML access is blocked
-    assert client.get("/frontend/html/dashboard.html").status_code == 404
+    # Direct HTML access is blocked (redirects 303 to Sign In)
+    res_html = client.get("/frontend/html/dashboard.html", follow_redirects=False)
+    assert res_html.status_code == 303
+    assert "/?next=" in res_html.headers.get("location", "")
 
 
 def test_all_workspace_pages_have_dynamic_user_name_attributes():
     from app.api.deps import get_current_user
-    app.dependency_overrides[get_current_user] = lambda: {"id": "123", "username": "Yuva", "email": "yuva@gmail.com"}
+    app.dependency_overrides[get_current_user] = lambda: {"id": "123", "username": "DemoUser", "email": "demouser@example.com"}
     test_client = TestClient(app, base_url="http://localhost:8000")
 
     pages = [
@@ -207,8 +208,8 @@ def test_all_workspace_pages_have_dynamic_user_name_attributes():
         assert me_res.status_code == 200
         me_data = me_res.json()
         assert me_data["success"] is True
-        assert me_data["user"]["username"] == "Yuva"
-        assert me_data["user"]["email"] == "yuva@gmail.com"
+        assert me_data["user"]["username"] == "DemoUser"
+        assert me_data["user"]["email"] == "demouser@example.com"
 
         # Check all protected pages have data-user-name and data-user-initial attributes
         for p in pages:
@@ -233,4 +234,50 @@ def test_all_workspace_pages_have_dynamic_user_name_attributes():
         assert "finsight_user_name" in dash_js
     finally:
         app.dependency_overrides.clear()
+
+
+def test_all_protected_pages_have_anti_flash_auth_guard():
+    protected_html_files = [
+        "dashboard.html",
+        "transactions.html",
+        "budgets.html",
+        "goals.html",
+        "insights.html",
+        "analytics.html",
+        "reports.html",
+        "imports.html",
+    ]
+    html_dir = FRONTEND_DIR / "html"
+    for filename in protected_html_files:
+        filepath = html_dir / filename
+        assert filepath.exists(), f"{filename} does not exist"
+        content = filepath.read_text(encoding="utf-8")
+        assert '<style id="auth-guard-style">body { display: none !important; }</style>' in content, f"{filename} missing auth-guard-style"
+        assert "/api/auth/me" in content, f"{filename} missing /api/auth/me check"
+        assert 'credentials: "include"' in content, f"{filename} missing credentials include"
+        assert "window.location.replace" in content, f"{filename} missing location.replace"
+        assert "auth_expired_banner" in content, f"{filename} missing auth_expired_banner"
+        assert "pageshow" in content, f"{filename} missing pageshow event handler"
+        assert "event.persisted" in content, f"{filename} missing event.persisted check"
+
+    # Also assert shared JS files handle pageshow with event.persisted
+    api_js = (FRONTEND_DIR / "static" / "js" / "api.js").read_text(encoding="utf-8")
+    assert "pageshow" in api_js
+    assert "event.persisted" in api_js
+
+    app_js = (FRONTEND_DIR / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    assert "pageshow" in app_js
+    assert "event.persisted" in app_js
+
+    public_html_files = [
+        "login.html",
+        "register.html",
+        "forgot-password.html",
+    ]
+    for filename in public_html_files:
+        filepath = html_dir / filename
+        assert filepath.exists(), f"{filename} does not exist"
+        content = filepath.read_text(encoding="utf-8")
+        assert "auth-guard-style" not in content, f"Public page {filename} must not have auth-guard-style"
+
 

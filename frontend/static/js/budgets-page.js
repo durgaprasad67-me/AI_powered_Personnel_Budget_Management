@@ -145,6 +145,8 @@ async function renderBudgets() {
       const percent = Math.max(0, Number(data.percentage_used || 0));
       const fill = progress.querySelector("span");
       fill.style.width = `${Math.min(100, percent)}%`;
+      fill.classList.toggle("danger", data.is_over_budget || percent >= 100);
+      fill.classList.toggle("warning", !data.is_over_budget && percent >= 80 && percent < 100);
       fill.classList.toggle("over-budget", data.is_over_budget);
       progress.setAttribute("aria-label", `${percent.toFixed(0)} percent of budget used`);
       copy.firstElementChild.textContent = `${FinSight.money(data.spent_amount)} spent · ${FinSight.money(data.remaining_amount)} remaining`;

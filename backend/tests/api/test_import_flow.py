@@ -22,8 +22,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-import pytest
-from app.api.deps import get_current_user_id, get_transaction_service
+from app.api.deps import get_transaction_service
 from app.main import app
 from app.services.transactions import TransactionService
 

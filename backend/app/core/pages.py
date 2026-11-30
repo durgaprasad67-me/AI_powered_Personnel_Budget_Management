@@ -50,7 +50,7 @@ def _make_alias_endpoint(target_path: str):
     async def alias_endpoint(request: Request):
         query = request.url.query
         target = f"{target_path}?{query}" if query else target_path
-        return RedirectResponse(url=target, status_code=302)
+        return RedirectResponse(url=target, status_code=303)
     return alias_endpoint
 
 
@@ -72,6 +72,8 @@ for route_path, page_file in PROTECTED_PAGES.items():
         name=f"page_{route_path.strip('/').replace('/', '_')}",
     )
 
+from app.api.v1.endpoints.auth import logout
+
 for alias_path, target_dest in ALIASES.items():
     pages_router.add_api_route(
         alias_path,
@@ -79,3 +81,10 @@ for alias_path, target_dest in ALIASES.items():
         methods=["GET"],
         name=f"alias_{alias_path.strip('/').replace('/', '_').replace('.', '_')}",
     )
+
+pages_router.add_api_route(
+    "/logout",
+    logout,
+    methods=["GET", "POST"],
+    name="logout_page",
+)

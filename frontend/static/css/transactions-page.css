@@ -23,27 +23,27 @@
 .field select:focus,
 .toolbar select:focus {
   outline: 0;
-  border-color: #55b69a;
-  box-shadow: 0 0 0 4px rgba(85, 182, 154, .16);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, .16);
 }
 .field select option,
-.toolbar select option { padding: 10px; color: #25364d; background: #fff; }
+.toolbar select option { padding: 10px; color: #0f172a; background: #fff; }
 .toolbar select { min-width: 160px; }
 .field select { width: 100%; }
 .field input[type="text"] {
   width: 100%;
   min-height: 44px;
   padding: 11px 14px;
-  border: 1px solid #d8e1eb;
+  border: 1.5px solid #cbd5e1;
   border-radius: 11px;
-  color: #25364d;
+  color: #0f172a;
   font-size: 13px;
-  box-shadow: 0 3px 10px rgba(25, 40, 70, .04);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
 }
 .field input[type="text"]:focus {
   outline: 0;
-  border-color: #55b69a;
-  box-shadow: 0 0 0 4px rgba(85, 182, 154, .16);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, .16);
 }
 .row-actions { display: flex; gap: 6px; white-space: nowrap; }
 .row-actions button { padding: 6px 9px; font-size: 11px; }
@@ -52,13 +52,13 @@
 .field [hidden] { display: none; }
 .confirm-modal { z-index: 50; }
 .confirm-card { width: min(420px, 100%); padding: 30px; text-align: center; }
-.confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; background: #fff0ef; color: #b44b44; font: 800 24px Manrope, sans-serif; }
-.confirm-card h2 { margin: 0; }
+.confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; background: #fff1f2; color: #e11d48; font: 800 24px Manrope, sans-serif; }
+.confirm-card h2 { margin: 0; color: #0f172a; }
 .confirm-card p { margin: 10px 0 24px; color: var(--muted); line-height: 1.6; }
 .confirm-actions { display: flex; justify-content: center; gap: 10px; }
 .confirm-actions button { min-width: 116px; }
-.confirm-actions .confirm-delete { background: #c9574f; color: #fff; }
-.confirm-actions .confirm-delete:hover { background: #ad453e; }
+.confirm-actions .confirm-delete { background: #e11d48; color: #fff; }
+.confirm-actions .confirm-delete:hover { background: #be123c; }
 @media (max-width: 420px) { .confirm-actions { flex-direction: column-reverse; } .confirm-actions button { width: 100%; } }
 
 .field-error {
@@ -145,6 +145,53 @@
 
 .toolbar input[type="number"]:focus {
   outline: 0;
-  border-color: #55b69a;
-  box-shadow: 0 0 0 4px rgba(85, 182, 154, .16);
+  border-color: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, .16);
+}
+
+.amount-inflow {
+  color: #059669;
+  font-weight: 700;
+}
+
+.amount-outflow {
+  color: #e11d48;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .toolbar > * {
+    flex: 1 1 auto;
+  }
+  .toolbar select {
+    min-width: 140px;
+    width: 100%;
+  }
+  .toolbar input[type="number"] {
+    max-width: none;
+    width: 100%;
+  }
+  .period-toggle {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .pagination {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .pagination div {
+    width: 100%;
+    justify-content: center;
+  }
+  .row-actions {
+    flex-wrap: wrap;
+  }
 }

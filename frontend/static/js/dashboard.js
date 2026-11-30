@@ -35,27 +35,29 @@ let selectedPieView = "all_types";
 let cashflowHistoryCache = [];
 
 const OVERVIEW_TRANSACTION_TYPES = [
-  { key: "income", label: "Income", color: "#8fc8b5" },
-  { key: "expense", label: "Expenses", color: "#ffb5ae" },
-  { key: "investment", label: "Investments", color: "#b8a6f4" },
-  { key: "investment_return", label: "Investment Returns", color: "#bfd6f2" },
-  { key: "loan_taken", label: "Loans Borrowed", color: "#f4d59c" },
-  { key: "loan_repaid", label: "Loans Repaid", color: "#e5b5d1" },
-  { key: "loan_given", label: "Loans Lent", color: "#fae2b8" },
-  { key: "loan_collected", label: "Loans Collected", color: "#9eafab" },
+  { key: "income", label: "Income", color: "#10b981" },
+  { key: "expense", label: "Expenses", color: "#f43f5e" },
+  { key: "investment", label: "Investments", color: "#8b5cf6" },
+  { key: "investment_return", label: "Investment Returns", color: "#3b82f6" },
+  { key: "loan_taken", label: "Loans Borrowed", color: "#f59e0b" },
+  { key: "loan_repaid", label: "Loans Repaid", color: "#ec4899" },
+  { key: "loan_given", label: "Loans Lent", color: "#06b6d4" },
+  { key: "loan_collected", label: "Loans Collected", color: "#6366f1" },
 ];
 
 const OVERVIEW_CHART_COLORS = [
-  "#8fc8b5",
-  "#ffb5ae",
-  "#b8a6f4",
-  "#bfd6f2",
-  "#f4d59c",
-  "#9eafab",
-  "#e5b5d1",
-  "#a3d6c5",
-  "#f7c5ba",
-  "#cbbeef",
+  "#10b981", // vibrant emerald green
+  "#f43f5e", // vibrant rose / coral
+  "#3b82f6", // vibrant electric blue
+  "#8b5cf6", // vibrant royal violet
+  "#f59e0b", // vibrant warm amber
+  "#06b6d4", // vibrant cyan / teal
+  "#ec4899", // vibrant hot pink
+  "#6366f1", // vibrant deep indigo
+  "#84cc16", // vibrant bright lime
+  "#f97316", // vibrant bright orange
+  "#14b8a6", // vibrant teal
+  "#0ea5e9", // vibrant sky blue
 ];
 
 /* =========================================
@@ -329,7 +331,7 @@ function renderCategoryLegend(entries, colors = []) {
     const value = document.createElement("b");
 
     item.className = "legend-row";
-    const color = colors[index % colors.length] || "#8fc8b5";
+    const color = colors[index % colors.length] || "#10b981";
     marker.style.backgroundColor = color;
     marker.style.boxShadow = `0 0 0 2px ${color}33`;
     label.textContent = category;
@@ -425,19 +427,19 @@ function renderCashflowChart(labels, historyData) {
       {
         label: "Cash Inflow",
         data: historyData.map((item) => Number(item?.total_cash_inflow ?? item?.total_income ?? 0)),
-        backgroundColor: "#8fc8b5",
+        backgroundColor: "#10b981",
         borderRadius: 4,
       },
       {
         label: "Cash Outflow",
         data: historyData.map((item) => Number(item?.total_cash_outflow ?? item?.total_expenses ?? 0)),
-        backgroundColor: "#ffb5ae",
+        backgroundColor: "#f43f5e",
         borderRadius: 4,
       },
       {
         label: "Net Cash Flow",
         data: historyData.map((item) => Number(item?.net_cash_flow ?? (Number(item?.total_income || 0) - Number(item?.total_expenses || 0)))),
-        backgroundColor: "#bfd6f2",
+        backgroundColor: "#3b82f6",
         borderRadius: 4,
       },
     ];
@@ -447,13 +449,13 @@ function renderCashflowChart(labels, historyData) {
       {
         label: "Income",
         data: historyData.map((item) => Number(item?.total_income ?? 0)),
-        backgroundColor: "#8fc8b5",
+        backgroundColor: "#10b981",
         borderRadius: 4,
       },
       {
         label: "Expenses",
         data: historyData.map((item) => Number(item?.total_expenses ?? 0)),
-        backgroundColor: "#ffb5ae",
+        backgroundColor: "#f43f5e",
         borderRadius: 4,
       },
     ];
@@ -559,14 +561,14 @@ function renderSpendingChart(summary = dashboardData) {
     centerLabelText = "All transaction types";
 
     const typeConfig = [
-      ["Income", Number(summary.type_breakdown?.income ?? summary.total_income ?? 0), "#8fc8b5"],
-      ["Expenses", Number(summary.type_breakdown?.expense ?? summary.total_expenses ?? 0), "#ffb5ae"],
-      ["Investments", Number(summary.type_breakdown?.investment ?? summary.investments?.invested ?? 0), "#b8a6f4"],
-      ["Investment Returns", Number(summary.type_breakdown?.investment_return ?? summary.investments?.returned ?? 0), "#bfd6f2"],
-      ["Loans Borrowed", Number(summary.type_breakdown?.loan_taken ?? summary.loans?.borrowed ?? 0), "#f4d59c"],
-      ["Loans Repaid", Number(summary.type_breakdown?.loan_repaid ?? summary.loans?.repaid ?? 0), "#e5b5d1"],
-      ["Loans Lent", Number(summary.type_breakdown?.loan_given ?? summary.loans?.lent ?? 0), "#fae2b8"],
-      ["Loans Collected", Number(summary.type_breakdown?.loan_collected ?? summary.loans?.collected ?? 0), "#9eafab"],
+      ["Income", Number(summary.type_breakdown?.income ?? summary.total_income ?? 0), "#10b981"],
+      ["Expenses", Number(summary.type_breakdown?.expense ?? summary.total_expenses ?? 0), "#f43f5e"],
+      ["Investments", Number(summary.type_breakdown?.investment ?? summary.investments?.invested ?? 0), "#8b5cf6"],
+      ["Investment Returns", Number(summary.type_breakdown?.investment_return ?? summary.investments?.returned ?? 0), "#3b82f6"],
+      ["Loans Borrowed", Number(summary.type_breakdown?.loan_taken ?? summary.loans?.borrowed ?? 0), "#f59e0b"],
+      ["Loans Repaid", Number(summary.type_breakdown?.loan_repaid ?? summary.loans?.repaid ?? 0), "#ec4899"],
+      ["Loans Lent", Number(summary.type_breakdown?.loan_given ?? summary.loans?.lent ?? 0), "#06b6d4"],
+      ["Loans Collected", Number(summary.type_breakdown?.loan_collected ?? summary.loans?.collected ?? 0), "#6366f1"],
     ];
 
     const activeTypes = typeConfig.filter(([, val]) => val > 0);
@@ -1094,13 +1096,47 @@ function initializeMobileMenu() {
 
   if (!menuButton || !sidebar) return;
 
-  menuButton.addEventListener("click", () => {
-    const isOpen = sidebar.classList.toggle("open");
+  let backdrop = document.getElementById("sidebarBackdrop");
+  if (!backdrop) {
+    backdrop = document.createElement("div");
+    backdrop.id = "sidebarBackdrop";
+    backdrop.className = "sidebar-backdrop";
+    document.body.appendChild(backdrop);
+  }
 
-    menuButton.setAttribute(
-      "aria-label",
-      isOpen ? "Close navigation" : "Open navigation",
-    );
+  const closeSidebar = () => {
+    sidebar.classList.remove("open");
+    backdrop.classList.remove("active");
+    document.body.classList.remove("sidebar-open");
+    menuButton.setAttribute("aria-label", "Open navigation");
+  };
+
+  if (!menuButton._hasSidebarListener) {
+    menuButton._hasSidebarListener = true;
+    menuButton.addEventListener("click", () => {
+      const isOpen = sidebar.classList.toggle("open");
+      backdrop.classList.toggle("active", isOpen);
+      document.body.classList.toggle("sidebar-open", isOpen);
+      menuButton.setAttribute(
+        "aria-label",
+        isOpen ? "Close navigation" : "Open navigation",
+      );
+    });
+  }
+
+  backdrop.addEventListener("click", closeSidebar);
+  sidebar.querySelectorAll(".nav a").forEach((link) => {
+    link.addEventListener("click", closeSidebar);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebar.classList.contains("open")) {
+      closeSidebar();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
+      closeSidebar();
+    }
   });
 }
 
@@ -1152,18 +1188,7 @@ function initializeNotifications() {
 ========================================= */
 
 function initializeProfileButton() {
-  const profileButton = getElement("profileBtn");
-
-  if (!profileButton) return;
-
-  profileButton.addEventListener("click", () => {
-    const nameElement = document.querySelector("[data-user-name]");
-
-    const userName =
-      nameElement?.textContent.trim() || "User";
-
-    showToast(`Signed in as ${userName}.`);
-  });
+  // Handled globally by FinSightApi.syncUserProfile()
 }
 
 /* =========================================

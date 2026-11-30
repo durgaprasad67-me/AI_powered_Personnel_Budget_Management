@@ -36,17 +36,9 @@ class UserRepository:
         doc["username_lower"] = username.lower()
         doc["email"] = doc["email"].strip().lower()
 
-        from app.core.user_context import is_primary_user, register_primary_user_id
-        is_primary = is_primary_user(doc)
-        doc.setdefault("is_primary", is_primary)
-        doc.setdefault("has_default_access", is_primary)
-
         result = await self.collection.insert_one(doc)
         saved = await self.collection.find_one({"_id": result.inserted_id})
-        user = serialize_user(saved)
-        if user.get("is_primary"):
-            register_primary_user_id(user["id"])
-        return user
+        return serialize_user(saved)
 
     async def get_by_id(self, user_id: str) -> dict[str, Any] | None:
         object_id = self.parse_id(user_id)
@@ -55,11 +47,7 @@ class UserRepository:
         doc = await self.collection.find_one({"_id": object_id})
         if not doc:
             return None
-        user = serialize_user(doc)
-        from app.core.user_context import is_primary_user, register_primary_user_id
-        if is_primary_user(user):
-            register_primary_user_id(user["id"])
-        return user
+        return serialize_user(doc)
 
     async def get_by_email(self, email: str) -> dict[str, Any] | None:
         norm_email = email.strip().lower()

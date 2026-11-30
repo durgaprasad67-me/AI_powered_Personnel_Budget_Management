@@ -40,7 +40,7 @@
 
     if (!isAuthPage) {
       const nextParam = encodeURIComponent(window.location.pathname + window.location.search);
-      window.location.href = `/?next=${nextParam}`;
+      window.location.replace(`/?next=${nextParam}`);
     }
   }
 
@@ -125,8 +125,237 @@
     return data;
   }
 
+  let _lastProfileFetchTime = 0;
+  let _sessionCountdownInterval = null;
+  let _remainingSeconds = 0;
+
+  function formatLocalDateTime(isoStr) {
+    if (!isoStr) return "—";
+    try {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return "—";
+      return new Intl.DateTimeFormat(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }).format(d);
+    } catch (_) {
+      return "—";
+    }
+  }
+
+  function formatCountdown(sec) {
+    if (sec <= 0) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function updateElementText(id, text) {
+    const el = document.getElementById(id);
+    if (el) {
+      const val = text != null && text !== "" ? String(text) : "—";
+      el.textContent = val;
+      el.setAttribute("title", val);
+    }
+  }
+
+  function renderUserProfileData(user) {
+    if (!user) return;
+    const username = user.username || user.email || "Personal account";
+    const email = user.email || "—";
+
+    try {
+      localStorage.setItem("finsight_user_name", username);
+      if (user.email) localStorage.setItem("finsight_user_email", user.email);
+    } catch (_) {}
+
+    document.querySelectorAll("[data-user-name]").forEach((el) => {
+      el.textContent = username;
+      el.setAttribute("title", username);
+    });
+
+    const initial = [...username][0]?.toUpperCase() || "D";
+    document.querySelectorAll("[data-user-initial]").forEach((el) => {
+      el.textContent = initial;
+    });
+
+    document.querySelectorAll("[data-user-email]").forEach((el) => {
+      el.textContent = email;
+      el.setAttribute("title", email);
+    });
+
+    document.querySelectorAll(".account-sub").forEach((el) => {
+      el.textContent = email;
+    });
+
+    const greetingEl = document.getElementById("greetingTitle");
+    if (greetingEl) {
+      const hour = new Date().getHours();
+      let greeting = "Good evening";
+      if (hour < 12) greeting = "Good morning";
+      else if (hour < 17) greeting = "Good afternoon";
+      greetingEl.textContent = `${greeting}, ${username}`;
+    }
+
+    // Detail table entries
+    updateElementText("profileDetailUsername", user.username || "—");
+    updateElementText("profileDetailEmail", user.email || "—");
+    updateElementText("profileDetailCreatedAt", formatLocalDateTime(user.created_at));
+    updateElementText("profileDetailLastLogin", formatLocalDateTime(user.last_login_at));
+
+    // Activity counts
+    updateElementText(
+      "profileDetailTxCount",
+      typeof user.transactions_count === "number" ? user.transactions_count.toLocaleString() : "0"
+    );
+    updateElementText(
+      "profileDetailBudgetsCount",
+      typeof user.budgets_count === "number" ? user.budgets_count.toLocaleString() : "0"
+    );
+    updateElementText(
+      "profileDetailGoalsCount",
+      typeof user.goals_count === "number" ? user.goals_count.toLocaleString() : "0"
+    );
+    updateElementText("profileDetailLastImport", formatLocalDateTime(user.last_import));
+
+    // Session countdown
+    if (typeof user.seconds_remaining === "number") {
+      startSessionCountdown(user.seconds_remaining);
+    }
+  }
+
+  function startSessionCountdown(totalSeconds) {
+    _remainingSeconds = Math.max(0, Math.floor(totalSeconds));
+    updateElementText("profileDetailExpiresIn", formatCountdown(_remainingSeconds));
+
+    if (_sessionCountdownInterval) {
+      clearInterval(_sessionCountdownInterval);
+    }
+
+    _sessionCountdownInterval = setInterval(() => {
+      _remainingSeconds--;
+      if (_remainingSeconds <= 0) {
+        clearInterval(_sessionCountdownInterval);
+        _sessionCountdownInterval = null;
+        updateElementText("profileDetailExpiresIn", "00:00");
+        try {
+          sessionStorage.setItem("auth_expired_banner", "Your session has expired. Please sign in again.");
+        } catch (_) {}
+        window.location.href = "/?expired=1";
+      } else {
+        updateElementText("profileDetailExpiresIn", formatCountdown(_remainingSeconds));
+      }
+    }, 1000);
+  }
+
+  async function fetchUserProfile(isUserAction = false) {
+    const now = Date.now();
+    if (!isUserAction && _lastProfileFetchTime > 0 && now - _lastProfileFetchTime < 60000) {
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const user = data?.user || (data?.success && data?.data) || data;
+      if (user) {
+        _lastProfileFetchTime = Date.now();
+        renderUserProfileData(user);
+      }
+    } catch (err) {
+      console.warn("Could not load user profile:", err);
+      updateElementText("profileDetailExpiresIn", "Unavailable");
+    }
+  }
+
+  function initializeProfileDropdown() {
+    const btn = document.getElementById("profileBtn");
+    const dropdown = document.getElementById("profileDropdown");
+    if (!btn || !dropdown) return;
+
+    if (btn._dropdownInitialized) return;
+    btn._dropdownInitialized = true;
+
+    function openDropdown() {
+      btn.setAttribute("aria-expanded", "true");
+      btn.classList.add("active");
+      dropdown.removeAttribute("hidden");
+      if (typeof lucide !== "undefined" && lucide.createIcons) {
+        try { lucide.createIcons(); } catch (_) {}
+      }
+      // Re-fetch if data is older than 60 seconds
+      if (Date.now() - _lastProfileFetchTime >= 60000) {
+        fetchUserProfile(true);
+      }
+    }
+
+    function closeDropdown(returnFocus = false) {
+      btn.setAttribute("aria-expanded", "false");
+      btn.classList.remove("active");
+      dropdown.setAttribute("hidden", "");
+      if (returnFocus) {
+        btn.focus();
+      }
+    }
+
+    function isDropdownOpen() {
+      return btn.getAttribute("aria-expanded") === "true";
+    }
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isDropdownOpen()) {
+        closeDropdown(false);
+      } else {
+        openDropdown();
+      }
+    });
+
+    dropdown.addEventListener("click", (e) => {
+      // Don't close when clicking inside dropdown unless clicking logout
+      const logoutLink = e.target.closest("#profileLogoutBtn");
+      if (logoutLink) {
+        return;
+      }
+      e.stopPropagation();
+    });
+
+    // Close on outside click
+    document.addEventListener("click", (e) => {
+      if (isDropdownOpen() && !dropdown.contains(e.target) && !btn.contains(e.target)) {
+        closeDropdown(false);
+      }
+    });
+
+    // Close on Escape key
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isDropdownOpen()) {
+        e.preventDefault();
+        closeDropdown(true);
+      }
+    });
+
+    // Close when focus moves outside panel
+    document.addEventListener("focusin", (e) => {
+      if (isDropdownOpen() && !dropdown.contains(e.target) && !btn.contains(e.target)) {
+        closeDropdown(false);
+      }
+    });
+  }
+
   /**
-   * Dynamically hydrate user profile from MongoDB (/api/auth/me) across all frontend pages
+   * Synchronize user name, email, and detailed dropdown data
    */
   function syncUserProfile() {
     if (typeof window === "undefined" || typeof document === "undefined") return;
@@ -150,8 +379,9 @@
         document.querySelectorAll("[data-user-name]").forEach((el) => {
           el.textContent = cachedName;
         });
+        const initial = [...cachedName][0]?.toUpperCase() || "D";
         document.querySelectorAll("[data-user-initial]").forEach((el) => {
-          el.textContent = cachedName.charAt(0).toUpperCase();
+          el.textContent = initial;
         });
       }
       if (cachedEmail) {
@@ -172,53 +402,11 @@
       }
     } catch (_) {}
 
-    // 2. Fetch latest user info from MongoDB via /api/auth/me
-    fetch("/api/auth/me", { credentials: "include" })
-      .then((res) => {
-        if (res.status === 401) {
-          handleUnauthorized();
-          return null;
-        }
-        return res.ok ? res.json() : null;
-      })
-      .then((data) => {
-        const user = data?.user || (data?.success && data?.data) || data;
-        if (user && (user.username || user.email)) {
-          const username = user.username || user.email;
-          const email = user.email || "";
+    // 2. Initialize interactive dropdown controller
+    initializeProfileDropdown();
 
-          try {
-            localStorage.setItem("finsight_user_name", username);
-            if (email) localStorage.setItem("finsight_user_email", email);
-            if (user.id || user._id) localStorage.setItem("finsight_user_id", String(user.id || user._id));
-          } catch (_) {}
-
-          document.querySelectorAll("[data-user-name]").forEach((el) => {
-            el.textContent = username;
-          });
-          document.querySelectorAll("[data-user-initial]").forEach((el) => {
-            el.textContent = username.charAt(0).toUpperCase();
-          });
-          if (email) {
-            document.querySelectorAll("[data-user-email]").forEach((el) => {
-              el.textContent = email;
-            });
-            document.querySelectorAll(".account-sub").forEach((el) => {
-              el.textContent = email;
-            });
-          }
-
-          const greetingEl = document.getElementById("greetingTitle");
-          if (greetingEl) {
-            const hour = new Date().getHours();
-            let greeting = "Good evening";
-            if (hour < 12) greeting = "Good morning";
-            else if (hour < 17) greeting = "Good afternoon";
-            greetingEl.textContent = `${greeting}, ${username}`;
-          }
-        }
-      })
-      .catch(() => {});
+    // 3. Fetch latest user info from MongoDB via /api/auth/me
+    fetchUserProfile(false);
   }
 
   const FinSightApi = {
@@ -240,6 +428,15 @@
     global.FinSightApi = FinSightApi;
     // Also attach to window.api for direct usage
     global.api = FinSightApi;
+  }
+
+  // Re-run auth check on back-forward cache restoration (pageshow)
+  if (typeof window !== "undefined") {
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) {
+        syncUserProfile();
+      }
+    });
   }
 
   // Automatically sync user profile on non-auth pages

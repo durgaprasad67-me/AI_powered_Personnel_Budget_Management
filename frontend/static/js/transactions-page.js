@@ -417,11 +417,24 @@ function renderTransactions() {
     categoryCell.appendChild(categoryBadge);
     const typeCell = document.createElement("td");
     const typeBadge = document.createElement("span");
-    typeBadge.className = "badge";
+    const typeKey = String(item.transaction_type || "").toLowerCase();
+    const typeBadgeClasses = {
+      income: "badge success",
+      expense: "badge danger",
+      investment: "badge purple",
+      investment_return: "badge info",
+      loan_taken: "badge warning",
+      loan_repaid: "badge pink",
+      loan_given: "badge cyan",
+      loan_collected: "badge indigo",
+    };
+    typeBadge.className = typeBadgeClasses[typeKey] || "badge";
     typeBadge.textContent = TRANSACTION_TYPE_LABELS[item.transaction_type]
       || String(item.transaction_type || "").replaceAll("_", " ");
     typeCell.appendChild(typeBadge);
     const amountCell = document.createElement("td");
+    const isInflow = CASH_INFLOW_TYPES.has(item.transaction_type);
+    amountCell.className = isInflow ? "amount-inflow" : "amount-outflow";
     amountCell.textContent = FinSight.money(item.amount);
     const actionsCell = document.createElement("td");
     const actions = document.createElement("div");

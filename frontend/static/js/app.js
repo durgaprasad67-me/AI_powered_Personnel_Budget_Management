@@ -59,7 +59,10 @@ window.FinSight = {
       if (window.FinSightApi && typeof window.FinSightApi.handleUnauthorized === "function") {
         window.FinSightApi.handleUnauthorized();
       } else {
-        window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        try {
+          sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
+        } catch (_) {}
+        window.location.replace(`/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       }
       return null;
     }
@@ -527,7 +530,42 @@ function renderShell() {
       </div>`;
 
     const menu = document.getElementById("menuBtn");
-    menu?.addEventListener("click", () => sidebar.classList.toggle("open"));
+    let backdrop = document.getElementById("sidebarBackdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "sidebarBackdrop";
+      backdrop.className = "sidebar-backdrop";
+      document.body.appendChild(backdrop);
+    }
+    const closeSidebar = () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("active");
+      document.body.classList.remove("sidebar-open");
+      menu?.setAttribute("aria-label", "Open navigation");
+    };
+    if (menu && !menu._hasSidebarListener) {
+      menu._hasSidebarListener = true;
+      menu.addEventListener("click", () => {
+        const isOpen = sidebar.classList.toggle("open");
+        backdrop.classList.toggle("active", isOpen);
+        document.body.classList.toggle("sidebar-open", isOpen);
+        menu.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+      });
+    }
+    backdrop.addEventListener("click", closeSidebar);
+    sidebar.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeSidebar);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && sidebar.classList.contains("open")) {
+        closeSidebar();
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
+        closeSidebar();
+      }
+    });
 
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn && !logoutBtn._hasLogoutListener) {
@@ -563,14 +601,7 @@ function renderShell() {
     }
   }
 
-  const profileBtn = document.getElementById("profileBtn");
-  if (profileBtn && !profileBtn._hasListener) {
-    profileBtn._hasListener = true;
-    profileBtn.addEventListener("click", () => {
-      const name = document.querySelector("[data-user-name]")?.textContent.trim() || "Personal account";
-      FinSight.toast(`Signed in as ${name}.`, "success");
-    });
-  }
+
 
   const storedUser = localStorage.getItem("finsight_user_name") || "Personal account";
   const storedEmail = localStorage.getItem("finsight_user_email") || "";
@@ -681,3 +712,30 @@ document.addEventListener("keydown", (event) => {
     }
   }
 });
+
+// Re-run auth check on back-forward cache restoration (pageshow)
+if (typeof window !== "undefined") {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      const path = window.location.pathname;
+      const isPublic = path === "/" || path.endsWith("/signup") || path.endsWith("/login") || path.endsWith("/signin") || path.endsWith("/register") || path.endsWith("/forgot-password");
+      if (!isPublic) {
+        fetch("/api/auth/me", { credentials: "include" })
+          .then((res) => {
+            if (res.status === 401) {
+              if (window.FinSightApi && typeof window.FinSightApi.handleUnauthorized === "function") {
+                window.FinSightApi.handleUnauthorized();
+              } else {
+                try {
+                  sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
+                } catch (_) {}
+                window.location.replace(`/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  });
+}
+
