@@ -8,6 +8,7 @@ refresh_token_endpoint  # unused function (backend\app\api\v1\endpoints\auth.py:
 logout  # unused function (backend\app\api\v1\endpoints\auth.py:499)
 get_me  # unused function (backend\app\api\v1\endpoints\auth.py:548)
 reset_password  # unused function (backend\app\api\v1\endpoints\auth.py:570)
+delete_account  # unused function (backend\app\api\v1\endpoints\auth.py)
 create_budget  # unused function (backend\app\api\v1\endpoints\budgets.py:17)
 list_budgets  # unused function (backend\app\api\v1\endpoints\budgets.py:26)
 get_budget  # unused function (backend\app\api\v1\endpoints\budgets.py:36)

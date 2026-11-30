@@ -152,3 +152,10 @@ class UserRepository:
             },
         )
         return res.modified_count > 0
+
+    async def delete(self, user_id: str) -> bool:
+        object_id = self.parse_id(user_id)
+        if not object_id:
+            return False
+        res = await self.collection.delete_one({"_id": object_id})
+        return res.deleted_count > 0

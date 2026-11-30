@@ -302,6 +302,96 @@
     }
   }
 
+  function showDeleteAccountConfirmation() {
+    let modal = document.getElementById("deleteAccountModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "deleteAccountModal";
+      modal.className = "modal delete-account-modal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-labelledby", "deleteAccountTitle");
+      modal.setAttribute("aria-describedby", "deleteAccountMessage");
+      modal.innerHTML = `
+        <div class="delete-account-card">
+          <div class="delete-account-icon" aria-hidden="true">!</div>
+          <h2 id="deleteAccountTitle">Delete account?</h2>
+          <p id="deleteAccountMessage">
+            This action is permanent and cannot be undone. All your personal data, transactions, budgets, and financial goals will be permanently deleted.
+          </p>
+          <div class="delete-account-actions">
+            <button class="delete-account-cancel" id="cancelDeleteAccountBtn" type="button">No, keep it</button>
+            <button class="delete-account-confirm" id="confirmDeleteAccountBtn" type="button">Yes, delete account</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal || e.target.closest("#cancelDeleteAccountBtn")) {
+          e.preventDefault();
+          hideDeleteAccountConfirmation();
+        }
+      });
+
+      const confirmBtn = modal.querySelector("#confirmDeleteAccountBtn");
+      if (confirmBtn) {
+        confirmBtn.addEventListener("click", async () => {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "Deleting account...";
+          try {
+            const base = (typeof window !== "undefined" && (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501")) ? "http://127.0.0.1:8000" : "";
+            const csrfToken = getCookie("csrf_token");
+            const res = await fetch(base + "/api/auth/me", {
+              method: "DELETE",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+                ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+              },
+            });
+
+            if (res.ok) {
+              try {
+                localStorage.removeItem("finsight_user_name");
+                localStorage.removeItem("finsight_user_email");
+                localStorage.removeItem("finsight_user_id");
+                localStorage.removeItem("finsight_token");
+                sessionStorage.clear();
+                sessionStorage.setItem("auth_success_banner", "Your account and all associated data have been permanently deleted.");
+              } catch (_) {}
+              window.location.href = "/?account_deleted=1";
+              return;
+            } else {
+              const errData = await res.json().catch(() => ({}));
+              alert(errData?.error?.message || errData?.detail || "Failed to delete account. Please try again.");
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = "Yes, delete account";
+            }
+          } catch (err) {
+            console.error("Account deletion failed:", err);
+            alert("Network error while trying to delete account. Please try again.");
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Yes, delete account";
+          }
+        });
+      }
+    }
+
+    modal.removeAttribute("hidden");
+    const cancelBtn = modal.querySelector("#cancelDeleteAccountBtn");
+    if (cancelBtn) cancelBtn.focus();
+  }
+
+  function hideDeleteAccountConfirmation() {
+    const modal = document.getElementById("deleteAccountModal");
+    if (modal) {
+      modal.setAttribute("hidden", "");
+      const deleteBtn = document.getElementById("profileDeleteBtn") || document.getElementById("profileBtn");
+      if (deleteBtn) deleteBtn.focus();
+    }
+  }
+
   function initializeProfileDropdown() {
     const btn = document.getElementById("profileBtn");
     const dropdown = document.getElementById("profileDropdown");
@@ -318,6 +408,14 @@
     if (dropdown && !dropdown._dropdownClickInitialized) {
       dropdown._dropdownClickInitialized = true;
       dropdown.addEventListener("click", (e) => {
+        const deleteBtn = e.target.closest("#profileDeleteBtn");
+        if (deleteBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeProfileDropdown(false);
+          showDeleteAccountConfirmation();
+          return;
+        }
         const logoutLink = e.target.closest("#profileLogoutBtn");
         if (logoutLink) return;
         e.stopPropagation();
@@ -329,6 +427,15 @@
       document._profileDelegationInitialized = true;
 
       document.addEventListener("click", (e) => {
+        const clickedDeleteBtn = e.target.closest("#profileDeleteBtn");
+        if (clickedDeleteBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeProfileDropdown(false);
+          showDeleteAccountConfirmation();
+          return;
+        }
+
         const clickedBtn = e.target.closest("#profileBtn");
         if (clickedBtn) {
           e.preventDefault();
@@ -348,6 +455,12 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const deleteModal = document.getElementById("deleteAccountModal");
+          if (deleteModal && !deleteModal.hasAttribute("hidden")) {
+            e.preventDefault();
+            hideDeleteAccountConfirmation();
+            return;
+          }
           const currentBtn = document.getElementById("profileBtn");
           if (currentBtn && currentBtn.getAttribute("aria-expanded") === "true") {
             e.preventDefault();
@@ -357,6 +470,10 @@
       });
 
       document.addEventListener("focusin", (e) => {
+        const deleteModal = document.getElementById("deleteAccountModal");
+        if (deleteModal && !deleteModal.hasAttribute("hidden")) {
+          return;
+        }
         const currentDropdown = document.getElementById("profileDropdown");
         const currentBtn = document.getElementById("profileBtn");
         if (currentDropdown && currentBtn && currentBtn.getAttribute("aria-expanded") === "true") {

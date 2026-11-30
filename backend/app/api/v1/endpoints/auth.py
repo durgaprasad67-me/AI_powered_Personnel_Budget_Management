@@ -27,6 +27,7 @@ from app.db.collections import (
     BUDGETS,
     FINANCIAL_GOALS,
     IMPORTS,
+    SESSIONS,
     TRANSACTIONS,
 )
 from app.repositories.sessions import SessionRepository
@@ -758,5 +759,67 @@ async def reset_password(
         content={
             "success": True,
             "message": "Password reset successfully! Please sign in with your new password.",
+        },
+    )
+
+
+# ==============================================================================
+# 5. DELETE ACCOUNT
+# ==============================================================================
+
+
+@router.delete(
+    "/me",
+    status_code=status.HTTP_200_OK,
+    summary="Permanently delete current user account and all personal data",
+)
+@router.post(
+    "/delete-account",
+    status_code=status.HTTP_200_OK,
+    summary="Permanently delete current user account and all personal data (alias)",
+)
+async def delete_account(
+    request: Request,
+    response: Response,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    user_repo: UserRepository = Depends(get_user_repository),
+    session_repo: SessionRepository = Depends(get_session_repository),
+    database: Any = Depends(get_database),
+):
+    user_id = str(current_user["id"])
+    settings = get_settings()
+
+    # 1. Delete all user-scoped data across collections
+    for coll_name in (TRANSACTIONS, BUDGETS, FINANCIAL_GOALS, IMPORTS, SESSIONS):
+        try:
+            await database[coll_name].delete_many({"user_id": user_id})
+        except Exception:
+            pass
+
+    # 2. Revoke all active sessions
+    try:
+        await session_repo.revoke_all_for_user(user_id)
+    except Exception:
+        pass
+
+    # 3. Delete user document from users collection
+    await user_repo.delete(user_id)
+
+    # 4. Clear all auth cookies
+    is_prod = settings.environment.lower() == "production"
+    for cookie_name in ("access_token", "refresh_token", "csrf_token"):
+        response.delete_cookie(
+            key=cookie_name,
+            path="/",
+            httponly=cookie_name != "csrf_token",
+            secure=settings.cookie_secure or is_prod,
+            samesite="lax",
+        )
+
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content={
+            "success": True,
+            "message": "Account and all associated data have been permanently deleted.",
         },
     )

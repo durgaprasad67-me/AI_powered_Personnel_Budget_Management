@@ -362,3 +362,36 @@ def test_access_token_fails_when_session_expired(
     me_res = client.get("/api/auth/me")
     assert me_res.status_code == 401
     assert me_res.json()["error"]["code"] == "SESSION_EXPIRED"
+
+
+def test_delete_account_unauthenticated_401(client):
+    res = client.delete("/api/auth/me")
+    assert res.status_code == 401
+
+
+def test_delete_account_success_deletes_user_and_revokes_session(
+    client, registered_user, fake_user_repo, fake_session_repo
+):
+    login_res = client.post(
+        "/api/auth/login",
+        json={"identifier": "charlie_test", "password": "Valid#Pass2026!"},
+    )
+    assert login_res.status_code == 200
+    user_id = registered_user["id"]
+    assert str(user_id) in fake_user_repo.users
+
+    csrf_tok = login_res.cookies.get("csrf_token")
+    headers = {"X-CSRF-Token": csrf_tok} if csrf_tok else {}
+
+    # Delete account
+    del_res = client.delete("/api/auth/me", headers=headers)
+    assert del_res.status_code == 200
+    del_data = del_res.json()
+    assert del_data["success"] is True
+
+    # User should be removed from repository
+    assert str(user_id) not in fake_user_repo.users
+
+    # Subsequent /me should return 401
+    me_res = client.get("/api/auth/me")
+    assert me_res.status_code == 401

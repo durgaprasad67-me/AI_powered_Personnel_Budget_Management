@@ -874,6 +874,13 @@ class FakeUserRepository:
         user["updated_at"] = datetime.now(timezone.utc)
         return True
 
+    async def delete(self, user_id: str) -> bool:
+        uid = str(user_id)
+        if uid in self.users:
+            del self.users[uid]
+            return True
+        return False
+
 
 class FakeSessionRepository:
     def __init__(self, sessions: list[dict[str, Any]] | None = None):
