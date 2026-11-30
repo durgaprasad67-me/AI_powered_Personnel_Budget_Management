@@ -1,11 +1,16 @@
+from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
 
+BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+REPO_ROOT = BACKEND_DIR.parent
+
 
 def test_requirements_file_has_pinned_dependencies():
-    with open("backend/requirements.txt", "r") as f:
+    req_path = BACKEND_DIR / "requirements.txt"
+    with open(req_path, "r", encoding="utf-8") as f:
         content = f.read()
 
     assert "argon2-cffi==" in content, "argon2-cffi is not pinned in requirements.txt"
@@ -49,7 +54,8 @@ def test_settings_loads_valid_auth_configuration():
 
 
 def test_env_example_and_gitignore():
-    with open("backend/.env.example", "r") as f:
+    env_example_path = BACKEND_DIR / ".env.example"
+    with open(env_example_path, "r", encoding="utf-8") as f:
         example_content = f.read()
     assert "JWT_SECRET=" in example_content
     assert "JWT_ALGORITHM=" in example_content
@@ -60,7 +66,8 @@ def test_env_example_and_gitignore():
     assert "ALLOWED_ORIGINS=" in example_content
 
     # Verify .env is in .gitignore
-    with open(".gitignore", "r") as f:
+    gitignore_path = (REPO_ROOT / ".gitignore") if (REPO_ROOT / ".gitignore").exists() else (BACKEND_DIR / ".gitignore")
+    with open(gitignore_path, "r", encoding="utf-8") as f:
         gitignore_content = f.read()
     assert ".env" in gitignore_content
 
