@@ -8,41 +8,15 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Any
 
 from app.core.config import get_settings
-from app.domain.normalization import clean_spaces, normalize_type
+from app.domain.normalization import (
+    clean_spaces,
+    compute_row_fingerprint,
+    compute_row_fingerprint_base,
+)
 from app.services.importing.import_messages import render_message
-
-
-def compute_row_fingerprint_base(
-    user_id: str,
-    date_str: str,
-    description: str,
-    amount: float | Decimal,
-    tx_type: str,
-) -> str:
-    """
-    Compute base identity key: user_id + date + normalized description + amount + type.
-    Category is intentionally excluded because users may recategorize existing transactions.
-    """
-    clean_desc = clean_spaces(description or "").strip().lower()
-    amt_val = float(amount or 0.0)
-    amt_str = f"{amt_val:.2f}"
-    clean_type = normalize_type(tx_type or "expense")
-    return (
-        f"{user_id.strip()}:{str(date_str).strip()}:{clean_desc}:{amt_str}:{clean_type}"
-    )
-
-
-def compute_row_fingerprint(base_key: str, occurrence: int = 1) -> str:
-    """
-    Compute the unique SHA-256 fingerprint for a transaction with its occurrence index.
-    Repeated identical rows in the same file get distinct fingerprints (key + '#' + n).
-    """
-    unique_key = f"{base_key}#{occurrence}"
-    return hashlib.sha256(unique_key.encode("utf-8")).hexdigest()
 
 
 def compute_file_hashes(

@@ -1,9 +1,13 @@
+import hashlib
 import math
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-from app.core.config import get_settings
 from app.domain.transaction_types import TYPE_ALIASES
+
+DEFAULT_CATEGORY_MIN_LENGTH = 2
+DEFAULT_CATEGORY_MAX_LENGTH = 30
+DEFAULT_DESCRIPTION_MAX_LENGTH = 200
 
 CURRENCY_JUNK = re.compile(
     r"₹|[$€£,]|\b(?:rs\.?|inr)(?=\s|\d|$)|\s+",
@@ -27,26 +31,25 @@ def clean_lower(value):
     return value
 
 
-def normalize_category(value) -> str:
+def normalize_category(
+    value,
+    min_length: int = DEFAULT_CATEGORY_MIN_LENGTH,
+    max_length: int = DEFAULT_CATEGORY_MAX_LENGTH,
+) -> str:
     """Normalize category: required, trimmed, collapsed spaces, lowercase, 2-30 chars."""
     if value is None or (isinstance(value, str) and not value.strip()):
         raise ValueError("Category is required.")
     if not isinstance(value, str):
         raise ValueError("Category must be text.")
     normalized = clean_lower(value)
-    settings = get_settings()
-    if (
-        len(normalized) < settings.category_min_length
-        or len(normalized) > settings.category_max_length
-    ):
+    if len(normalized) < min_length or len(normalized) > max_length:
         raise ValueError(
-            f"Category must be between {settings.category_min_length} and "
-            f"{settings.category_max_length} characters."
+            f"Category must be between {min_length} and {max_length} characters."
         )
     return normalized
 
 
-def clean_description(value) -> str:
+def clean_description(value, max_length: int = DEFAULT_DESCRIPTION_MAX_LENGTH) -> str:
     """Sanitize description: optional, max 200 chars, strip control characters & HTML."""
     if value is None:
         return ""
@@ -56,12 +59,38 @@ def clean_description(value) -> str:
     text = HTML_TAGS.sub("", value)
     text = CONTROL_CHARS.sub("", text)
     cleaned = clean_spaces(text)
-    settings = get_settings()
-    if len(cleaned) > settings.description_max_length:
-        raise ValueError(
-            f"Description must not exceed {settings.description_max_length} characters."
-        )
+    if len(cleaned) > max_length:
+        raise ValueError(f"Description must not exceed {max_length} characters.")
     return cleaned
+
+
+def compute_row_fingerprint_base(
+    user_id: str,
+    date_str: str,
+    description: str,
+    amount: float | Decimal,
+    tx_type: str,
+) -> str:
+    """
+    Compute base identity key: user_id + date + normalized description + amount + type.
+    Category is intentionally excluded because users may recategorize existing transactions.
+    """
+    clean_desc = clean_spaces(description or "").strip().lower()
+    amt_val = float(amount or 0.0)
+    amt_str = f"{amt_val:.2f}"
+    clean_type = normalize_type(tx_type or "expense")
+    return (
+        f"{user_id.strip()}:{str(date_str).strip()}:{clean_desc}:{amt_str}:{clean_type}"
+    )
+
+
+def compute_row_fingerprint(base_key: str, occurrence: int = 1) -> str:
+    """
+    Compute the unique SHA-256 fingerprint for a transaction with its occurrence index.
+    Repeated identical rows in the same file get distinct fingerprints (key + '#' + n).
+    """
+    unique_key = f"{base_key}#{occurrence}"
+    return hashlib.sha256(unique_key.encode("utf-8")).hexdigest()
 
 
 def normalize_type(value):

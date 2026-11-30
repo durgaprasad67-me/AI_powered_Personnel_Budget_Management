@@ -207,21 +207,6 @@
     updateElementText("profileDetailCreatedAt", formatLocalDateTime(user.created_at));
     updateElementText("profileDetailLastLogin", formatLocalDateTime(user.last_login_at));
 
-    // Activity counts
-    updateElementText(
-      "profileDetailTxCount",
-      typeof user.transactions_count === "number" ? user.transactions_count.toLocaleString() : "0"
-    );
-    updateElementText(
-      "profileDetailBudgetsCount",
-      typeof user.budgets_count === "number" ? user.budgets_count.toLocaleString() : "0"
-    );
-    updateElementText(
-      "profileDetailGoalsCount",
-      typeof user.goals_count === "number" ? user.goals_count.toLocaleString() : "0"
-    );
-    updateElementText("profileDetailLastImport", formatLocalDateTime(user.last_import));
-
     // Session countdown
     if (typeof user.seconds_remaining === "number") {
       startSessionCountdown(user.seconds_remaining);
@@ -259,7 +244,8 @@
     }
 
     try {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const base = (typeof window !== "undefined" && (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501")) ? "http://127.0.0.1:8000" : "";
+      const res = await fetch(base + "/api/auth/me", { credentials: "include" });
       if (res.status === 401) {
         handleUnauthorized();
         return;
@@ -279,79 +265,107 @@
     }
   }
 
-  function initializeProfileDropdown() {
+  function openProfileDropdown() {
     const btn = document.getElementById("profileBtn");
     const dropdown = document.getElementById("profileDropdown");
     if (!btn || !dropdown) return;
-
-    if (btn._dropdownInitialized) return;
-    btn._dropdownInitialized = true;
-
-    function openDropdown() {
-      btn.setAttribute("aria-expanded", "true");
-      btn.classList.add("active");
-      dropdown.removeAttribute("hidden");
-      if (typeof lucide !== "undefined" && lucide.createIcons) {
-        try { lucide.createIcons(); } catch (_) {}
-      }
-      // Re-fetch if data is older than 60 seconds
-      if (Date.now() - _lastProfileFetchTime >= 60000) {
-        fetchUserProfile(true);
-      }
+    btn.setAttribute("aria-expanded", "true");
+    btn.classList.add("active");
+    dropdown.removeAttribute("hidden");
+    if (typeof lucide !== "undefined" && lucide.createIcons) {
+      try { lucide.createIcons(); } catch (_) {}
     }
-
-    function closeDropdown(returnFocus = false) {
-      btn.setAttribute("aria-expanded", "false");
-      btn.classList.remove("active");
-      dropdown.setAttribute("hidden", "");
-      if (returnFocus) {
-        btn.focus();
-      }
+    if (Date.now() - _lastProfileFetchTime >= 60000) {
+      fetchUserProfile(true);
     }
+  }
 
-    function isDropdownOpen() {
-      return btn.getAttribute("aria-expanded") === "true";
+  function closeProfileDropdown(returnFocus = false) {
+    const btn = document.getElementById("profileBtn");
+    const dropdown = document.getElementById("profileDropdown");
+    if (!btn || !dropdown) return;
+    btn.setAttribute("aria-expanded", "false");
+    btn.classList.remove("active");
+    dropdown.setAttribute("hidden", "");
+    if (returnFocus) {
+      btn.focus();
     }
+  }
 
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (isDropdownOpen()) {
-        closeDropdown(false);
-      } else {
-        openDropdown();
-      }
-    });
+  function toggleProfileDropdown() {
+    const btn = document.getElementById("profileBtn");
+    if (!btn) return;
+    if (btn.getAttribute("aria-expanded") === "true") {
+      closeProfileDropdown(false);
+    } else {
+      openProfileDropdown();
+    }
+  }
 
-    dropdown.addEventListener("click", (e) => {
-      // Don't close when clicking inside dropdown unless clicking logout
-      const logoutLink = e.target.closest("#profileLogoutBtn");
-      if (logoutLink) {
-        return;
-      }
-      e.stopPropagation();
-    });
+  function initializeProfileDropdown() {
+    const btn = document.getElementById("profileBtn");
+    const dropdown = document.getElementById("profileDropdown");
 
-    // Close on outside click
-    document.addEventListener("click", (e) => {
-      if (isDropdownOpen() && !dropdown.contains(e.target) && !btn.contains(e.target)) {
-        closeDropdown(false);
-      }
-    });
-
-    // Close on Escape key
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && isDropdownOpen()) {
+    if (btn && !btn._dropdownInitialized) {
+      btn._dropdownInitialized = true;
+      btn.addEventListener("click", (e) => {
         e.preventDefault();
-        closeDropdown(true);
-      }
-    });
+        e.stopPropagation();
+        toggleProfileDropdown();
+      });
+    }
 
-    // Close when focus moves outside panel
-    document.addEventListener("focusin", (e) => {
-      if (isDropdownOpen() && !dropdown.contains(e.target) && !btn.contains(e.target)) {
-        closeDropdown(false);
-      }
-    });
+    if (dropdown && !dropdown._dropdownClickInitialized) {
+      dropdown._dropdownClickInitialized = true;
+      dropdown.addEventListener("click", (e) => {
+        const logoutLink = e.target.closest("#profileLogoutBtn");
+        if (logoutLink) return;
+        e.stopPropagation();
+      });
+    }
+
+    // Global document-level listeners to handle clicks across all pages reliably
+    if (typeof document !== "undefined" && !document._profileDelegationInitialized) {
+      document._profileDelegationInitialized = true;
+
+      document.addEventListener("click", (e) => {
+        const clickedBtn = e.target.closest("#profileBtn");
+        if (clickedBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleProfileDropdown();
+          return;
+        }
+
+        const currentDropdown = document.getElementById("profileDropdown");
+        const currentBtn = document.getElementById("profileBtn");
+        if (currentDropdown && currentBtn && currentBtn.getAttribute("aria-expanded") === "true") {
+          if (!currentDropdown.contains(e.target) && !currentBtn.contains(e.target)) {
+            closeProfileDropdown(false);
+          }
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const currentBtn = document.getElementById("profileBtn");
+          if (currentBtn && currentBtn.getAttribute("aria-expanded") === "true") {
+            e.preventDefault();
+            closeProfileDropdown(true);
+          }
+        }
+      });
+
+      document.addEventListener("focusin", (e) => {
+        const currentDropdown = document.getElementById("profileDropdown");
+        const currentBtn = document.getElementById("profileBtn");
+        if (currentDropdown && currentBtn && currentBtn.getAttribute("aria-expanded") === "true") {
+          if (!currentDropdown.contains(e.target) && !currentBtn.contains(e.target)) {
+            closeProfileDropdown(false);
+          }
+        }
+      });
+    }
   }
 
   /**

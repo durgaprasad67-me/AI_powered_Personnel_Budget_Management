@@ -65,7 +65,7 @@ class TransactionRepository:
 
         # Ensure fingerprint is computed and stored on every transaction (imports and Add Transaction)
         if "fingerprint" not in document:
-            from app.services.importing.deduplication import (
+            from app.domain.normalization import (
                 compute_row_fingerprint,
                 compute_row_fingerprint_base,
             )
