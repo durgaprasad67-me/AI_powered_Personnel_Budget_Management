@@ -162,6 +162,35 @@ const amount = (value) => currency.format(Number(value || 0));
    Toast Notifications
 ========================================= */
 
+function positionDashboardToastAvoidingFocus(toast) {
+  if (!toast) return;
+  toast.classList.remove("at-top");
+  toast.style.maxHeight = "";
+  const vv = window.visualViewport;
+  const vvTop = vv ? vv.offsetTop : 0;
+  const vvH = vv ? vv.height : window.innerHeight;
+  const pad = 12;
+  toast.style.maxHeight = `${Math.max(120, Math.floor(vvH - pad * 2))}px`;
+
+  const active = document.activeElement;
+  if (!active || (!["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && !active.isContentEditable)) {
+    return;
+  }
+  const activeRect = active.getBoundingClientRect();
+  if (activeRect.width === 0 && activeRect.height === 0) return;
+
+  const boxRect = toast.getBoundingClientRect();
+  const overlaps = !(boxRect.bottom + 8 <= activeRect.top || boxRect.top - 8 >= activeRect.bottom);
+  if (!overlaps) return;
+
+  const spaceAbove = Math.max(0, activeRect.top - vvTop - pad * 2);
+  const spaceBelow = Math.max(0, (vvTop + vvH) - activeRect.bottom - pad * 2);
+  if (spaceAbove > spaceBelow && spaceAbove >= 60) {
+    toast.classList.add("at-top");
+    toast.style.maxHeight = `${Math.floor(spaceAbove)}px`;
+  }
+}
+
 function showToast(message) {
   const toast = getElement("toast");
 
@@ -174,20 +203,27 @@ function showToast(message) {
     toast._hasDismissListener = true;
     toast.style.cursor = "pointer";
     toast.addEventListener("click", () => {
-      toast.classList.remove("show", "error");
+      toast.classList.remove("show", "error", "at-top");
       clearTimeout(toastTimeout);
     });
+    const syncToast = () => {
+      if (toast.classList.contains("show")) positionDashboardToastAvoidingFocus(toast);
+    };
+    document.addEventListener("focusin", syncToast);
+    window.addEventListener("resize", syncToast);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", syncToast);
   }
 
   toast.textContent = message;
   toast.classList.add("error");
   toast.setAttribute("role", "alert");
   toast.classList.add("show");
+  positionDashboardToastAvoidingFocus(toast);
 
   clearTimeout(toastTimeout);
 
   toastTimeout = setTimeout(() => {
-    toast.classList.remove("show", "error");
+    toast.classList.remove("show", "error", "at-top");
   }, 6500);
 }
 
@@ -461,6 +497,8 @@ function renderCashflowChart(labels, historyData) {
     ];
   }
 
+  const cfg = getDashboardChartResponsiveConfig();
+
   cashflowChartInstance = new Chart(canvas, {
     type: "bar",
 
@@ -482,10 +520,11 @@ function renderCashflowChart(labels, historyData) {
         legend: {
           position: "bottom",
           labels: {
-            font: { family: "DM Sans", size: 11 },
+            font: { family: "DM Sans", size: cfg.legendFontSize },
             color: "#56636d",
             usePointStyle: true,
-            boxWidth: 8,
+            boxWidth: cfg.legendBoxWidth,
+            padding: cfg.legendPadding,
           },
         },
 
@@ -510,7 +549,9 @@ function renderCashflowChart(labels, historyData) {
             color: "rgba(224, 231, 230, 0.7)",
           },
           ticks: {
-            font: { family: "DM Sans", size: 11 },
+            autoSkip: true,
+            maxTicksLimit: cfg.yMaxTicksLimit,
+            font: { family: "DM Sans", size: cfg.yTickFontSize },
             color: "#7f8b96",
             callback(value) {
               return currency.format(value);
@@ -522,13 +563,56 @@ function renderCashflowChart(labels, historyData) {
             display: false,
           },
           ticks: {
-            font: { family: "Manrope", size: 11, weight: "600" },
+            autoSkip: true,
+            maxTicksLimit: cfg.xMaxTicksLimit,
+            maxRotation: cfg.xMaxRotation,
+            font: { family: "Manrope", size: cfg.xTickFontSize, weight: "600" },
             color: "#17202d",
           },
         },
       },
     },
   });
+}
+
+function getDashboardChartResponsiveConfig() {
+  const compact = window.innerWidth <= 768;
+  const narrow = window.innerWidth <= 480;
+  return {
+    legendFontSize: compact ? 10 : 11,
+    legendBoxWidth: compact ? 7 : 8,
+    legendPadding: compact ? 10 : 12,
+    yTickFontSize: narrow ? 9.5 : compact ? 10 : 11,
+    yMaxTicksLimit: compact ? 5 : 8,
+    xTickFontSize: narrow ? 9.5 : compact ? 10 : 11,
+    xMaxTicksLimit: narrow ? 4 : compact ? 6 : undefined,
+    xMaxRotation: compact ? 30 : 0,
+  };
+}
+
+function syncDashboardChartsViewport() {
+  if (cashflowChartInstance) {
+    const cfg = getDashboardChartResponsiveConfig();
+    const { legend } = cashflowChartInstance.options.plugins;
+    const { x, y } = cashflowChartInstance.options.scales;
+    legend.position = "bottom";
+    legend.labels.font.size = cfg.legendFontSize;
+    legend.labels.boxWidth = cfg.legendBoxWidth;
+    legend.labels.padding = cfg.legendPadding;
+    y.ticks.autoSkip = true;
+    y.ticks.maxTicksLimit = cfg.yMaxTicksLimit;
+    y.ticks.font.size = cfg.yTickFontSize;
+    x.ticks.autoSkip = true;
+    x.ticks.maxTicksLimit = cfg.xMaxTicksLimit;
+    x.ticks.maxRotation = cfg.xMaxRotation;
+    x.ticks.font.size = cfg.xTickFontSize;
+    cashflowChartInstance.resize();
+    cashflowChartInstance.update("none");
+  }
+  if (spendingChartInstance) {
+    spendingChartInstance.resize();
+    spendingChartInstance.update("none");
+  }
 }
 
 /* =========================================
@@ -1104,19 +1188,26 @@ function initializeMobileMenu() {
     document.body.appendChild(backdrop);
   }
 
-  const closeSidebar = () => {
+  menuButton.setAttribute("aria-controls", "sidebar");
+  menuButton.setAttribute("aria-expanded", "false");
+
+  const closeSidebar = (returnFocus = false) => {
     sidebar.classList.remove("open");
     backdrop.classList.remove("active");
     document.body.classList.remove("sidebar-open");
+    menuButton.setAttribute("aria-expanded", "false");
     menuButton.setAttribute("aria-label", "Open navigation");
+    if (returnFocus) menuButton.focus();
   };
 
   if (!menuButton._hasSidebarListener) {
     menuButton._hasSidebarListener = true;
-    menuButton.addEventListener("click", () => {
+    menuButton.addEventListener("click", (e) => {
+      e.stopPropagation();
       const isOpen = sidebar.classList.toggle("open");
       backdrop.classList.toggle("active", isOpen);
       document.body.classList.toggle("sidebar-open", isOpen);
+      menuButton.setAttribute("aria-expanded", isOpen ? "true" : "false");
       menuButton.setAttribute(
         "aria-label",
         isOpen ? "Close navigation" : "Open navigation",
@@ -1124,20 +1215,28 @@ function initializeMobileMenu() {
     });
   }
 
-  backdrop.addEventListener("click", closeSidebar);
-  sidebar.querySelectorAll(".nav a").forEach((link) => {
-    link.addEventListener("click", closeSidebar);
+  backdrop.addEventListener("click", () => closeSidebar(false));
+  sidebar.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => closeSidebar(false));
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && sidebar.classList.contains("open")) {
-      closeSidebar();
-    }
-  });
-  window.addEventListener("resize", () => {
-    if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
-      closeSidebar();
-    }
-  });
+  if (!document._hasDashboardSidebarListener) {
+    document._hasDashboardSidebarListener = true;
+    document.addEventListener("click", (e) => {
+      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && !menuButton.contains(e.target)) {
+        closeSidebar(false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && sidebar.classList.contains("open")) {
+        closeSidebar(true);
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
+        closeSidebar(false);
+      }
+    });
+  }
 }
 
 /* =========================================
@@ -1442,6 +1541,13 @@ document.addEventListener("DOMContentLoaded", () => {
   initializeNotifications();
   initializeProfileButton();
   initializeChartControls();
+  let chartResizeTimer = null;
+  const onChartViewportChange = () => {
+    window.clearTimeout(chartResizeTimer);
+    chartResizeTimer = window.setTimeout(syncDashboardChartsViewport, 120);
+  };
+  window.addEventListener("resize", onChartViewportChange);
+  window.addEventListener("orientationchange", onChartViewportChange);
   initializeLogout();
   loadCurrentUserProfile();
 

@@ -9,8 +9,9 @@
 
 /* Form Card */
 .insight-form-card {
-  height: 540px;
-  max-height: 540px;
+  min-width: 0;
+  min-height: 540px;
+  height: auto;
   display: flex;
   flex-direction: column;
 }
@@ -100,10 +101,6 @@
   flex: 1 1 auto;
 }
 
-.form-actions .primary:hover {
-  background: var(--navy2);
-}
-
 .form-actions .secondary {
   background: #eaf0ee;
   color: #3b524c;
@@ -111,9 +108,20 @@
   padding: 11px 16px;
 }
 
-.form-actions .secondary:hover {
-  background: #dce7e4;
-  color: var(--navy);
+@media (hover: hover) {
+  .form-actions .primary:hover {
+    background: var(--navy2);
+  }
+  .form-actions .secondary:hover {
+    background: #dce7e4;
+    color: var(--navy);
+  }
+}
+
+.form-actions .primary:focus-visible,
+.form-actions .secondary:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .form-actions svg {
@@ -123,10 +131,12 @@
 
 /* Result Card - Fixed Bounded Height with Vertical Scrollbar */
 .result-card {
-  height: 540px;
+  min-width: 0;
+  min-height: 540px;
   max-height: 540px;
   overflow-y: auto;
   overflow-x: hidden;
+  overflow-wrap: anywhere;
   padding: 24px;
   scroll-behavior: smooth;
   border-radius: var(--radius);
@@ -314,6 +324,17 @@
     max-height: none;
     min-height: 360px;
   }
+  .check {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .check input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
 }
 
 @media (max-width: 600px) {
@@ -323,6 +344,19 @@
   }
   .form-actions .primary,
   .form-actions .secondary {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .insight-form-card textarea,
+  #question {
+    width: 100%;
+    min-height: 120px;
+    font-size: 16px;
+  }
+  .form-actions button {
     width: 100%;
     min-height: 44px;
   }

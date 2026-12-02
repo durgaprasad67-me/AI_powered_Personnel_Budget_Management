@@ -1,4 +1,4 @@
-.report-card { display: grid; gap: 12px; align-content: start; }
+.report-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .report-card h2, .report-card p { margin: 0; }
 .report-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #ecfdf5; color: #059669; font-size: 23px; }
 .report-period, .report-download { display: flex; align-items: center; gap: 8px; }
@@ -37,23 +37,54 @@
 .report-preview tbody:has(td.empty) tr { display: block; }
 .report-preview tbody:has(td.empty) td.empty { margin: 0; }
 .confirm-modal { z-index: 50; }
-.confirm-card { width: min(420px, 100%); padding: 30px; text-align: center; }
+.confirm-card { width: 100%; max-width: 420px; min-width: 0; padding: 30px; text-align: center; }
 .confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; background: #ecfdf5; color: #059669; font: 800 24px Manrope, sans-serif; }
 .confirm-card h2 { margin: 0; }
 .confirm-card p { margin: 10px 0 24px; color: var(--muted); line-height: 1.6; }
 .confirm-actions { display: flex; justify-content: center; gap: 10px; }
 .confirm-actions button { min-width: 116px; }
 .confirm-actions .primary { background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff; }
+@media (max-width: 640px) {
+  .report-preview table {
+    min-width: 0;
+  }
+  .report-preview .card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
 @media (max-width: 620px) {
   .report-period, .report-download {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     flex-wrap: wrap;
   }
   .report-period > *, .report-download > * {
     flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
   }
   .report-card button, .report-download button {
     min-height: 42px;
+  }
+}
+
+@media (max-width: 480px) {
+  .report-period,
+  .report-download {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .report-period > *,
+  .report-download > *,
+  .report-card button,
+  .report-download select,
+  .report-download button {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
   }
 }
 

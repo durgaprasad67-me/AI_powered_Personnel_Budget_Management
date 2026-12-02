@@ -48,8 +48,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="/static/css/app.css?v=6">
-  <link rel="stylesheet" href="/static/css/reports-page.css?v=5">
+  <link rel="stylesheet" href="/static/css/app.css?v=16">
+  <link rel="stylesheet" href="/static/css/reports-page.css?v=8">
 </head>
 <body data-page="Reports">
 
@@ -64,7 +64,7 @@
       <!-- Top Navigation -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
             <i data-lucide="menu"></i>
           </button>
           <div class="breadcrumb">
@@ -149,12 +149,21 @@
             <p class="subtitle">Download transaction data for any month or year.</p>
           </div>
           <div class="report-period">
-            <select class="period-btn" id="reportPeriod" aria-label="Report period">
-              <option value="month">Monthly</option>
-              <option value="year">Yearly</option>
-            </select>
-            <input class="period-btn" id="reportMonth" type="month" aria-label="Select report month">
-            <input class="period-btn" id="reportYear" type="number" min="2000" max="2100" step="1" aria-label="Select report year" hidden>
+            <label class="field-pair">
+              <span class="sr-only-desktop">Report period</span>
+              <select class="period-btn" id="reportPeriod" aria-label="Report period">
+                <option value="month">Monthly</option>
+                <option value="year">Yearly</option>
+              </select>
+            </label>
+            <label class="field-pair">
+              <span class="sr-only-desktop">Report month</span>
+              <input class="period-btn" id="reportMonth" type="month" aria-label="Select report month">
+            </label>
+            <label class="field-pair">
+              <span class="sr-only-desktop">Report year</span>
+              <input class="period-btn" id="reportYear" type="number" inputmode="numeric" min="2000" max="2100" step="1" aria-label="Select report year" hidden>
+            </label>
           </div>
         </div>
         
@@ -167,14 +176,17 @@
             <h2>Transaction report</h2>
             <p class="subtitle">Export all transactions for the selected period.</p>
             <div class="report-download">
-              <select id="reportFormat" aria-label="Download file format">
-                <option value="csv">CSV</option>
-                <option value="xlsx">Excel</option>
-                <option value="pdf">PDF</option>
-                <option value="docx">DOCX</option>
-                <option value="txt">TXT</option>
-              </select>
-              <button class="primary" id="downloadReport">Download</button>
+              <label class="field-pair">
+                <span class="sr-only-desktop">Export format</span>
+                <select id="reportFormat" aria-label="Download file format">
+                  <option value="csv">CSV</option>
+                  <option value="xlsx">Excel</option>
+                  <option value="pdf">PDF</option>
+                  <option value="docx">DOCX</option>
+                  <option value="txt">TXT</option>
+                </select>
+              </label>
+              <button class="primary" id="downloadReport" type="button">Download</button>
             </div>
           </article>
           
@@ -225,8 +237,8 @@
   <!-- Scripts -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="/static/js/api.js?v=6"></script>
-  <script src="/static/js/app.js?v=5"></script>
-  <script src="/static/js/reports-page.js?v=5"></script>
+  <script src="/static/js/app.js?v=7"></script>
+  <script src="/static/js/reports-page.js?v=6"></script>
   
 </body>
 </html>

@@ -61,6 +61,7 @@
 ========================================= */
 body[data-page="Analytics"] {
   min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at 85% -10%, rgba(59, 130, 246, 0.1), transparent 32rem),
               radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.07), transparent 28rem),
               #f8fafc !important;
@@ -75,6 +76,7 @@ body[data-page="Analytics"] {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid #e2e8f0;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* =========================================
@@ -94,10 +96,12 @@ body[data-page="Analytics"] {
 .chart-card,
 .grid > .card,
 .content > .card {
+  min-width: 0;
   margin: 4px 0 10px;
 }
 
 .explorer-card {
+  min-width: 0;
   margin-top: 14px !important;
   margin-bottom: 32px !important;
 }
@@ -110,7 +114,7 @@ body[data-page="Analytics"] {
 
 .chart-card:has(#cashflowChart) .chart-container,
 .chart-card:has(#allTypesChart) .chart-container {
-  height: 320px;
+  height: clamp(230px, 32vw, 320px);
 }
 
 /* =========================================
@@ -310,6 +314,12 @@ body[data-page="Analytics"] {
   color: var(--gold-text);
 }
 
+.stat-header > *,
+.stat-footer > *,
+.chart-card .card-header > * {
+  min-width: 0;
+}
+
 .stat-value {
   margin: 12px 0 6px;
   font-family: var(--font-heading);
@@ -319,6 +329,7 @@ body[data-page="Analytics"] {
   color: #0f172a;
   line-height: 1.15;
   font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
 }
 
 .stat-footer {
@@ -329,6 +340,7 @@ body[data-page="Analytics"] {
 }
 
 .stat-badge-tag {
+  flex-shrink: 0;
   font-size: 10.5px;
   font-weight: 700;
   padding: 2.5px 8.5px;
@@ -421,7 +433,7 @@ body[data-page="Analytics"] {
 
 .chart-container {
   position: relative;
-  height: 235px;
+  height: clamp(195px, 23vw, 235px);
   width: 100%;
   margin: 4px 0 16px;
 }
@@ -650,8 +662,15 @@ body[data-page="Analytics"] {
   transition: all 0.2s ease;
 }
 
-.filter-pill:hover {
-  color: #0f172a;
+@media (hover: hover) {
+  .filter-pill:hover {
+    color: #0f172a;
+  }
+}
+.filter-pill:focus-visible,
+.month-nav-btn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .filter-pill.active {
@@ -662,7 +681,10 @@ body[data-page="Analytics"] {
 
 /* Explorer Table Styling */
 .table-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--white);
@@ -841,6 +863,7 @@ body[data-page="Analytics"] {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  width: 100%;
   max-width: 500px;
 }
 
@@ -884,6 +907,12 @@ body[data-page="Analytics"] {
 
   .chart-card {
     min-height: auto;
+    min-width: 0;
+  }
+
+  .chart-card:has(#cashflowChart),
+  .chart-card:has(#allTypesChart) {
+    min-height: 0;
   }
 
   .page-heading {
@@ -895,5 +924,68 @@ body[data-page="Analytics"] {
   .period-picker-wrap {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .period-picker-wrap > label.sr-only-desktop {
+    flex: 1 0 100%;
+    padding-left: 6px;
+  }
+  .month-nav-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .filter-pills {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .analytics-table th,
+  .analytics-table td {
+    padding: 10px 10px;
+    font-size: 12px;
+  }
+  .type-icon-box {
+    width: 28px;
+    height: 28px;
+  }
+  .share-cell {
+    min-width: 90px;
+  }
+}
+
+@media (hover: none) {
+  .analytics-stat-card:hover,
+  .analytics-stat-card:hover .stat-icon-wrap,
+  .chart-card:hover,
+  .explorer-card:hover,
+  .category-row:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .period-picker-wrap {
+    gap: 6px;
+  }
+  .month-input-wrapper {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .month-picker-input {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+  .filter-pills {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+  }
+  .filter-pill {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
   }
 }

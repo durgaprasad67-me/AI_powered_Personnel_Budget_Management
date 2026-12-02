@@ -357,6 +357,8 @@ function renderCashflowComparison(data) {
   const outflow = Number(data.total_cash_outflow || 0);
   const net = Number(data.net_cash_flow || 0);
 
+  const cfg = getAnalyticsChartViewportConfig();
+
   cashflowChartInstance = new Chart(canvas, {
     type: "bar",
     data: {
@@ -381,6 +383,7 @@ function renderCashflowComparison(data) {
       plugins: {
         legend: {
           display: false,
+          position: "bottom",
         },
         tooltip: {
           backgroundColor: "#0f172a",
@@ -400,7 +403,9 @@ function renderCashflowComparison(data) {
             color: "rgba(226, 232, 240, 0.8)",
           },
           ticks: {
-            font: { family: "DM Sans", size: 11 },
+            autoSkip: true,
+            maxTicksLimit: cfg.cashflowYMaxTicks,
+            font: { family: "DM Sans", size: cfg.cashflowYFont },
             color: "#64748b",
             callback: (val) => FinSight.money(val),
           },
@@ -410,7 +415,10 @@ function renderCashflowComparison(data) {
             display: false,
           },
           ticks: {
-            font: { family: "Manrope", size: 12, weight: "700" },
+            autoSkip: true,
+            maxTicksLimit: cfg.cashflowXMaxTicks,
+            maxRotation: 0,
+            font: { family: "Manrope", size: cfg.cashflowXFont, weight: "700" },
             color: "#0f172a",
           },
         },
@@ -438,6 +446,8 @@ function renderAllTypesChart(data) {
   const values = types.map((type) => Number(typeBreakdown[type] || 0));
   const colors = types.map((type) => TYPE_CONFIG[type].color);
 
+  const cfg = getAnalyticsChartViewportConfig();
+
   allTypesChartInstance = new Chart(canvas, {
     type: "bar",
     data: {
@@ -459,6 +469,7 @@ function renderAllTypesChart(data) {
       plugins: {
         legend: {
           display: false,
+          position: "bottom",
         },
         tooltip: {
           backgroundColor: "#0f172a",
@@ -478,7 +489,10 @@ function renderAllTypesChart(data) {
             color: "rgba(226, 232, 240, 0.8)",
           },
           ticks: {
-            font: { family: "DM Sans", size: 11 },
+            autoSkip: true,
+            maxTicksLimit: cfg.allTypesXMaxTicks,
+            maxRotation: 0,
+            font: { family: "DM Sans", size: cfg.allTypesXFont },
             color: "#64748b",
             callback: (val) => FinSight.money(val),
           },
@@ -488,12 +502,55 @@ function renderAllTypesChart(data) {
             display: false,
           },
           ticks: {
-            font: { family: "DM Sans", size: 11.5, weight: "600" },
+            autoSkip: false,
+            font: { family: "DM Sans", size: cfg.allTypesYFont, weight: "600" },
             color: "#0f172a",
           },
         },
       },
     },
+  });
+}
+
+function getAnalyticsChartViewportConfig() {
+  const compact = window.innerWidth <= 768;
+  const narrow = window.innerWidth <= 480;
+  return {
+    cashflowXFont: narrow ? 10 : compact ? 11 : 12,
+    cashflowXMaxTicks: narrow ? 3 : undefined,
+    cashflowYFont: narrow ? 9.5 : compact ? 10 : 11,
+    cashflowYMaxTicks: compact ? 5 : 8,
+    allTypesXFont: narrow ? 9.5 : compact ? 10 : 11,
+    allTypesXMaxTicks: narrow ? 3 : compact ? 4 : 7,
+    allTypesYFont: narrow ? 10 : compact ? 10.5 : 11.5,
+  };
+}
+
+function syncAnalyticsChartsViewport() {
+  const cfg = getAnalyticsChartViewportConfig();
+  if (cashflowChartInstance) {
+    cashflowChartInstance.options.scales.y.ticks.autoSkip = true;
+    cashflowChartInstance.options.scales.y.ticks.maxTicksLimit = cfg.cashflowYMaxTicks;
+    cashflowChartInstance.options.scales.y.ticks.font.size = cfg.cashflowYFont;
+    cashflowChartInstance.options.scales.x.ticks.autoSkip = true;
+    cashflowChartInstance.options.scales.x.ticks.maxTicksLimit = cfg.cashflowXMaxTicks;
+    cashflowChartInstance.options.scales.x.ticks.font.size = cfg.cashflowXFont;
+    cashflowChartInstance.resize();
+    cashflowChartInstance.update("none");
+  }
+  if (allTypesChartInstance) {
+    allTypesChartInstance.options.scales.x.ticks.autoSkip = true;
+    allTypesChartInstance.options.scales.x.ticks.maxTicksLimit = cfg.allTypesXMaxTicks;
+    allTypesChartInstance.options.scales.x.ticks.font.size = cfg.allTypesXFont;
+    allTypesChartInstance.options.scales.y.ticks.font.size = cfg.allTypesYFont;
+    allTypesChartInstance.resize();
+    allTypesChartInstance.update("none");
+  }
+  [outflowChartInstance, inflowChartInstance].forEach((chart) => {
+    if (chart) {
+      chart.resize();
+      chart.update("none");
+    }
   });
 }
 
@@ -715,5 +772,13 @@ if (filterContainer) {
     }
   });
 }
+
+let analyticsChartResizeTimer = null;
+const onAnalyticsViewportChange = () => {
+  window.clearTimeout(analyticsChartResizeTimer);
+  analyticsChartResizeTimer = window.setTimeout(syncAnalyticsChartsViewport, 120);
+};
+window.addEventListener("resize", onAnalyticsViewportChange);
+window.addEventListener("orientationchange", onAnalyticsViewportChange);
 
 void loadAnalytics();

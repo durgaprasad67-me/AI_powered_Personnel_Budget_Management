@@ -407,15 +407,19 @@ function renderTransactions() {
   visible.forEach((item) => {
     const row = document.createElement("tr");
     const dateCell = document.createElement("td");
+    dateCell.setAttribute("data-label", "Date");
     dateCell.textContent = String(item.date || "");
     const descriptionCell = document.createElement("td");
+    descriptionCell.setAttribute("data-label", "Description");
     descriptionCell.textContent = String(item.description || "");
     const categoryCell = document.createElement("td");
+    categoryCell.setAttribute("data-label", "Category");
     const categoryBadge = document.createElement("span");
     categoryBadge.className = "badge";
     categoryBadge.textContent = String(item.category || "");
     categoryCell.appendChild(categoryBadge);
     const typeCell = document.createElement("td");
+    typeCell.setAttribute("data-label", "Type");
     const typeBadge = document.createElement("span");
     const typeKey = String(item.transaction_type || "").toLowerCase();
     const typeBadgeClasses = {
@@ -433,10 +437,12 @@ function renderTransactions() {
       || String(item.transaction_type || "").replaceAll("_", " ");
     typeCell.appendChild(typeBadge);
     const amountCell = document.createElement("td");
+    amountCell.setAttribute("data-label", "Amount");
     const isInflow = CASH_INFLOW_TYPES.has(item.transaction_type);
     amountCell.className = isInflow ? "amount-inflow" : "amount-outflow";
     amountCell.textContent = FinSight.money(item.amount);
     const actionsCell = document.createElement("td");
+    actionsCell.setAttribute("data-label", "Actions");
     const actions = document.createElement("div");
     actions.className = "row-actions";
     const editButton = document.createElement("button");

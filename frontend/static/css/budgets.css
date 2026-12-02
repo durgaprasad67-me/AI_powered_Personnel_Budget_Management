@@ -1,4 +1,4 @@
-.budget-card { display: grid; gap: 14px; }
+.budget-card { display: grid; gap: 14px; min-width: 0; }
 .budget-card h2 { margin: 0; }
 .budget-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 .budget-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -40,7 +40,7 @@
   z-index: 70;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   background: rgba(17, 28, 42, .58);
   backdrop-filter: blur(4px);
 }
@@ -48,7 +48,9 @@
 .budget-warning-modal[hidden] { display: none; }
 
 .budget-warning-card {
-  width: min(460px, 100%);
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
   padding: 30px;
   border: 1px solid #fecdd3;
   border-radius: 20px;
@@ -86,7 +88,9 @@
 }
 
 .confirm-card {
-  width: min(460px, 100%);
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
   padding: 30px;
   text-align: center;
   border-radius: 20px;
@@ -161,8 +165,15 @@
   color: #fff;
 }
 
-.confirm-actions .confirm-delete:hover {
-  background: #be123c;
+@media (hover: hover) {
+  .confirm-actions .confirm-delete:hover {
+    background: #be123c;
+  }
+}
+
+.confirm-actions button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 @media (max-width: 600px) {
@@ -177,6 +188,16 @@
   .budget-meta {
     flex-wrap: wrap;
     gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .budget-actions {
+    flex-direction: column;
+  }
+  .budget-actions button {
+    width: 100%;
+    min-height: 44px;
   }
 }
 
