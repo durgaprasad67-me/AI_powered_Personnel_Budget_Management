@@ -395,3 +395,30 @@ def test_delete_account_success_deletes_user_and_revokes_session(
     # Subsequent /me should return 401
     me_res = client.get("/api/auth/me")
     assert me_res.status_code == 401
+
+
+def test_register_check_availability_pre_submit(client, registered_user):
+    # Taken username and email (case-insensitive)
+    taken = client.get(
+        "/api/auth/register/check-availability",
+        params={"username": "CHARLIE_TEST", "email": "CHARLIE@example.com"},
+    )
+    assert taken.status_code == 200
+    data = taken.json()
+    assert data["success"] is True
+    assert data["username_available"] is False
+    assert "already taken" in data["username_message"]
+    assert data["email_available"] is False
+    assert "already exists" in data["email_message"]
+
+    # Available username and email
+    free = client.get(
+        "/api/auth/register/check-availability",
+        params={"username": "brand_new_user", "email": "brand_new@example.com"},
+    )
+    assert free.status_code == 200
+    free_data = free.json()
+    assert free_data["username_available"] is True
+    assert free_data["username_message"] is None
+    assert free_data["email_available"] is True
+    assert free_data["email_message"] is None

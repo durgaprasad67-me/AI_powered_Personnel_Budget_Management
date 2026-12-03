@@ -27,10 +27,11 @@ async def create_budget(
 async def list_budgets(
     limit: int = Query(default=50, ge=1, le=100),
     skip: int = Query(default=0, ge=0),
+    month: str | None = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
     user_id: str = Depends(get_current_user_id),
     service: BudgetService = Depends(get_budget_service),
 ):
-    return await service.list(limit=limit, skip=skip, user_id=user_id)
+    return await service.list(limit=limit, skip=skip, month=month, user_id=user_id)
 
 
 @router.get("/{budget_id}", response_model=BudgetResponse)

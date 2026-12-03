@@ -53,10 +53,11 @@ class BudgetService:
         *,
         limit: int,
         skip: int,
+        month: str | None = None,
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any]:
         items, total = await self.repository.list(
-            limit=limit, skip=skip, user_id=user_id
+            limit=limit, skip=skip, month=month, user_id=user_id
         )
         return {"items": items, "total": total, "limit": limit, "skip": skip}
 

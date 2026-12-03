@@ -667,7 +667,7 @@ function renderSpendingChart(summary = dashboardData) {
 
     const rawCats = summary.inflow_categories || (summary.total_income ? { Income: summary.total_income } : {});
     entries = Object.entries(rawCats).filter(([, val]) => Number(val) > 0);
-    totalAmount = Number(summary.total_cash_inflow || summary.total_income || 0);
+    totalAmount = Number(summary.total_cash_inflow ?? summary.total_income ?? 0);
     colors = entries.map((_, i) => OVERVIEW_CHART_COLORS[i % OVERVIEW_CHART_COLORS.length]);
 
   } else {
@@ -678,7 +678,7 @@ function renderSpendingChart(summary = dashboardData) {
 
     const rawCats = summary.outflow_categories || summary.category_breakdown || {};
     entries = Object.entries(rawCats).filter(([, val]) => Number(val) > 0);
-    totalAmount = Number(summary.total_cash_outflow || summary.total_expenses || 0);
+    totalAmount = Number(summary.total_cash_outflow ?? summary.total_expenses ?? 0);
     colors = entries.map((_, i) => OVERVIEW_CHART_COLORS[i % OVERVIEW_CHART_COLORS.length]);
   }
 
@@ -756,6 +756,29 @@ function renderDashboardLists(data) {
   }
 }
 
+const DASHBOARD_CASH_INFLOW_TYPES = new Set(["income", "investment_return", "loan_taken", "loan_collected"]);
+const DASHBOARD_CASH_OUTFLOW_TYPES = new Set(["expense", "investment", "loan_repaid", "loan_given"]);
+const DASHBOARD_TYPE_LABELS = {
+  income: "Income",
+  expense: "Expense",
+  investment: "Investment",
+  investment_return: "Investment return",
+  loan_taken: "Loan taken",
+  loan_repaid: "Loan repaid",
+  loan_given: "Loan given",
+  loan_collected: "Loan collected",
+};
+const DASHBOARD_TYPE_BADGE_CLASSES = {
+  income: "badge success",
+  expense: "badge danger",
+  investment: "badge purple",
+  investment_return: "badge info",
+  loan_taken: "badge warning",
+  loan_repaid: "badge pink",
+  loan_given: "badge cyan",
+  loan_collected: "badge indigo",
+};
+
 function renderTransactions(transactions) {
   const list = getElement("transactionList");
 
@@ -773,37 +796,43 @@ function renderTransactions(transactions) {
     const icon = document.createElement("div");
     const iconElement = document.createElement("i");
     const details = document.createElement("div");
+    const nameRow = document.createElement("div");
     const name = document.createElement("div");
+    const typeBadge = document.createElement("span");
     const meta = document.createElement("div");
     const transactionAmount = document.createElement("div");
-    const isIncome = transaction.transaction_type === "income";
+    const typeKey = String(transaction.transaction_type || "").toLowerCase();
+    const isInflow = DASHBOARD_CASH_INFLOW_TYPES.has(typeKey)
+      || (!DASHBOARD_CASH_OUTFLOW_TYPES.has(typeKey) && typeKey === "income");
 
     item.className = "transaction";
-    icon.className = `tx-icon ${isIncome ? "blue" : "coral"}`;
+    icon.className = `tx-icon ${isInflow ? "green" : "coral"}`;
     iconElement.setAttribute(
       "data-lucide",
-      isIncome ? "arrow-down-left" : "arrow-up-right",
+      isInflow ? "arrow-down-left" : "arrow-up-right",
     );
+    nameRow.className = "tx-name-row";
     name.className = "tx-name";
     name.textContent = transaction.category || "Uncategorized";
+    typeBadge.className = `tx-type-badge ${DASHBOARD_TYPE_BADGE_CLASSES[typeKey] || "badge"}`;
+    typeBadge.textContent = DASHBOARD_TYPE_LABELS[typeKey] || typeKey.replaceAll("_", " ") || "Transaction";
+    nameRow.append(name, typeBadge);
     meta.className = "tx-meta";
     meta.textContent = `${transaction.description || "Transaction"} · ${
       transaction.date || ""
     }`;
     transactionAmount.className =
-      `tx-amount ${isIncome ? "income" : "expense"}`;
+      `tx-amount ${isInflow ? "amount-inflow income" : "amount-outflow expense"}`;
     transactionAmount.textContent =
-      `${isIncome ? "+" : "-"}${amount(transaction.amount)}`;
+      `${isInflow ? "+" : "-"}${amount(transaction.amount)}`;
 
     icon.appendChild(iconElement);
-    details.append(name, meta);
+    details.append(nameRow, meta);
     item.append(icon, details, transactionAmount);
 
     list.appendChild(item);
   });
 }
-
-const DASHBOARD_CASH_OUTFLOW_TYPES = new Set(["expense", "investment", "loan_repaid", "loan_given"]);
 
 function renderBudgets(budgets, categoryBreakdown, transactions = []) {
   const list = getElement("budgetList");

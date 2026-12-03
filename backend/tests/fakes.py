@@ -278,12 +278,16 @@ class FakeBudgetRepository:
         *,
         limit: int,
         skip: int,
+        month: str | None = None,
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> tuple[list[dict[str, Any]], int]:
+        from app.repositories.budgets import budget_overlaps_month
+
         items = [
             item
             for item in self.documents.values()
             if self._belongs_to_user(item, user_id)
+            and (not month or budget_overlaps_month(item, month))
         ]
         return deepcopy(items[skip : skip + limit]), len(items)
 
@@ -579,6 +583,7 @@ class FakeGoalRepository:
         filters: dict[str, Any],
         user_id: str = DEFAULT_CURRENT_USER_ID,
         *,
+        min_date: str | None = None,
         limit: int,
         skip: int,
     ) -> tuple[list[dict[str, Any]], int]:
@@ -587,6 +592,11 @@ class FakeGoalRepository:
             for document in self.documents.values()
             if self._belongs_to_user(document, user_id)
             and all(document.get(key) == value for key, value in filters.items())
+            and (
+                not min_date
+                or not document.get("target_date")
+                or str(document["target_date"])[:10] >= min_date
+            )
         ]
         return deepcopy(items[skip : skip + limit]), len(items)
 

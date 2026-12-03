@@ -125,9 +125,26 @@
     return data;
   }
 
+  const IDLE_WAIT_MS = 3 * 60 * 1000;
+  const SESSION_COUNTDOWN_SECONDS = 15 * 60;
+  const ACTIVE_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
+  const IDLE_REFRESH_COOLDOWN_MS = 15 * 1000;
+  const LAST_ACTIVITY_KEY = "finsight_last_activity_at";
+  const LAST_REFRESH_KEY = "finsight_last_token_refresh_at";
+
   let _lastProfileFetchTime = 0;
-  let _sessionCountdownInterval = null;
-  let _remainingSeconds = 0;
+  let _sessionMonitorInterval = null;
+  let _idleMonitorInitialized = false;
+  let _lastActivityAt = Date.now();
+  let _lastStorageWriteAt = 0;
+  let _lastPointerX = null;
+  let _lastPointerY = null;
+  let _countdownActive = false;
+  let _countdownStartedAt = 0;
+  let _remainingSeconds = SESSION_COUNTDOWN_SECONDS;
+  let _idleRefreshTriggered = false;
+  let _isExpiringSession = false;
+  let _refreshInFlight = null;
 
   function formatLocalDateTime(isoStr) {
     if (!isoStr) return "—";
@@ -207,34 +224,246 @@
     updateElementText("profileDetailCreatedAt", formatLocalDateTime(user.created_at));
     updateElementText("profileDetailLastLogin", formatLocalDateTime(user.last_login_at));
 
-    // Session countdown
+    // Sync idle countdown display (waits 3 min after cursor stops moving, always resets to 15:00)
     if (typeof user.seconds_remaining === "number") {
-      startSessionCountdown(user.seconds_remaining);
+      if (user.seconds_remaining >= SESSION_COUNTDOWN_SECONDS - 15) {
+        setStoredTimestamp(LAST_REFRESH_KEY, Date.now());
+      }
+      syncIdleCountdownDisplay();
     }
   }
 
-  function startSessionCountdown(totalSeconds) {
-    _remainingSeconds = Math.max(0, Math.floor(totalSeconds));
-    updateElementText("profileDetailExpiresIn", formatCountdown(_remainingSeconds));
+  function getApiBase() {
+    if (
+      typeof window !== "undefined" &&
+      (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501")
+    ) {
+      return "http://127.0.0.1:8000";
+    }
+    return "";
+  }
 
-    if (_sessionCountdownInterval) {
-      clearInterval(_sessionCountdownInterval);
+  function getStoredTimestamp(key) {
+    try {
+      const raw = parseInt(localStorage.getItem(key) || "0", 10);
+      if (Number.isFinite(raw) && raw > 0) return raw;
+    } catch (_) {}
+    return 0;
+  }
+
+  function setStoredTimestamp(key, value) {
+    try {
+      localStorage.setItem(key, String(value));
+    } catch (_) {}
+  }
+
+  function getLatestActivityAt() {
+    const now = Date.now();
+    const stored = getStoredTimestamp(LAST_ACTIVITY_KEY);
+    if (stored > _lastActivityAt && stored <= now + 1000) {
+      _lastActivityAt = stored;
+    }
+    return _lastActivityAt;
+  }
+
+  async function refreshSessionQuietly(minCooldownMs = IDLE_REFRESH_COOLDOWN_MS) {
+    if (_refreshInFlight) return _refreshInFlight;
+
+    const now = Date.now();
+    const lastRefresh = getStoredTimestamp(LAST_REFRESH_KEY);
+    if (lastRefresh > 0 && now - lastRefresh < minCooldownMs) {
+      return false;
     }
 
-    _sessionCountdownInterval = setInterval(() => {
-      _remainingSeconds--;
-      if (_remainingSeconds <= 0) {
-        clearInterval(_sessionCountdownInterval);
-        _sessionCountdownInterval = null;
-        updateElementText("profileDetailExpiresIn", "00:00");
-        try {
-          sessionStorage.setItem("auth_expired_banner", "Your session has expired. Please sign in again.");
-        } catch (_) {}
-        window.location.href = "/?expired=1";
-      } else {
-        updateElementText("profileDetailExpiresIn", formatCountdown(_remainingSeconds));
+    _refreshInFlight = (async () => {
+      try {
+        setStoredTimestamp(LAST_REFRESH_KEY, Date.now());
+        const csrfToken = getCookie("csrf_token");
+        const res = await fetch(getApiBase() + "/api/auth/refresh", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          },
+        });
+        if (res.status === 401) {
+          handleUnauthorized();
+          return false;
+        }
+        return res.ok;
+      } catch (err) {
+        console.warn("Background session refresh failed:", err);
+        return false;
+      } finally {
+        _refreshInFlight = null;
       }
-    }, 1000);
+    })();
+
+    return _refreshInFlight;
+  }
+
+  function expireIdleSession() {
+    if (_isExpiringSession) return;
+    _isExpiringSession = true;
+
+    if (_sessionMonitorInterval) {
+      clearInterval(_sessionMonitorInterval);
+      _sessionMonitorInterval = null;
+    }
+
+    updateElementText("profileDetailExpiresIn", "00:00");
+    try {
+      sessionStorage.setItem(
+        "auth_expired_banner",
+        "Your session expired after inactivity. Please sign in again."
+      );
+    } catch (_) {}
+
+    const csrfToken = getCookie("csrf_token");
+    fetch(getApiBase() + "/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+      },
+      redirect: "manual",
+    })
+      .catch(() => {})
+      .finally(() => {
+        window.location.href = "/?expired=1";
+      });
+  }
+
+  function syncIdleCountdownDisplay() {
+    const now = Date.now();
+    const latestActivity = getLatestActivityAt();
+    const idleMs = Math.max(0, now - latestActivity);
+
+    if (idleMs < IDLE_WAIT_MS) {
+      _countdownActive = false;
+      _countdownStartedAt = 0;
+      _idleRefreshTriggered = false;
+      _remainingSeconds = SESSION_COUNTDOWN_SECONDS;
+
+      const el = document.getElementById("profileDetailExpiresIn");
+      const standingLabel = formatCountdown(SESSION_COUNTDOWN_SECONDS);
+      if (el) {
+        el.textContent = standingLabel;
+        el.setAttribute(
+          "title",
+          "Paused while active — starts 15:00 countdown after 3 minutes with no cursor movement"
+        );
+      }
+
+      const lastRefresh = getStoredTimestamp(LAST_REFRESH_KEY);
+      if (lastRefresh > 0 && now - lastRefresh >= ACTIVE_REFRESH_INTERVAL_MS) {
+        refreshSessionQuietly(ACTIVE_REFRESH_INTERVAL_MS);
+      }
+      return;
+    }
+
+    if (!_countdownActive) {
+      _countdownActive = true;
+      _countdownStartedAt = latestActivity + IDLE_WAIT_MS;
+      if (!_idleRefreshTriggered) {
+        _idleRefreshTriggered = true;
+        refreshSessionQuietly(IDLE_REFRESH_COOLDOWN_MS);
+      }
+    }
+
+    const elapsedSinceIdleStartSec = Math.max(
+      0,
+      Math.floor((now - _countdownStartedAt) / 1000)
+    );
+    _remainingSeconds = Math.max(0, SESSION_COUNTDOWN_SECONDS - elapsedSinceIdleStartSec);
+
+    if (_remainingSeconds <= 0) {
+      expireIdleSession();
+      return;
+    }
+
+    const formatted = formatCountdown(_remainingSeconds);
+    const el = document.getElementById("profileDetailExpiresIn");
+    if (el) {
+      el.textContent = formatted;
+      el.setAttribute("title", `Idle session expires in ${formatted}`);
+    }
+  }
+
+  function recordUserActivity(forceStorage = false) {
+    const now = Date.now();
+    const wasCountdownActive = _countdownActive;
+    _lastActivityAt = now;
+
+    if (wasCountdownActive) {
+      _countdownActive = false;
+      _countdownStartedAt = 0;
+      _idleRefreshTriggered = false;
+      _remainingSeconds = SESSION_COUNTDOWN_SECONDS;
+    }
+
+    if (forceStorage || wasCountdownActive || now - _lastStorageWriteAt >= 1000) {
+      _lastStorageWriteAt = now;
+      setStoredTimestamp(LAST_ACTIVITY_KEY, now);
+    }
+
+    if (wasCountdownActive) {
+      syncIdleCountdownDisplay();
+    }
+  }
+
+  function initializeIdleSessionMonitor() {
+    if (_idleMonitorInitialized) {
+      syncIdleCountdownDisplay();
+      return;
+    }
+    _idleMonitorInitialized = true;
+
+    const now = Date.now();
+    _lastActivityAt = now;
+    _lastStorageWriteAt = now;
+    setStoredTimestamp(LAST_ACTIVITY_KEY, now);
+    if (!getStoredTimestamp(LAST_REFRESH_KEY)) {
+      setStoredTimestamp(LAST_REFRESH_KEY, now);
+    }
+
+    const onPointerMove = (e) => {
+      if (typeof e.clientX === "number" && typeof e.clientY === "number") {
+        if (_lastPointerX === null || _lastPointerY === null) {
+          _lastPointerX = e.clientX;
+          _lastPointerY = e.clientY;
+          return;
+        }
+        if (e.clientX === _lastPointerX && e.clientY === _lastPointerY) {
+          return;
+        }
+        _lastPointerX = e.clientX;
+        _lastPointerY = e.clientY;
+      }
+      recordUserActivity(false);
+    };
+
+    const onActiveInteraction = () => recordUserActivity(true);
+
+    window.addEventListener("mousemove", onPointerMove, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("mousedown", onActiveInteraction, { passive: true });
+    window.addEventListener("keydown", onActiveInteraction, { passive: true });
+    window.addEventListener("touchstart", onActiveInteraction, { passive: true });
+    window.addEventListener("wheel", onActiveInteraction, { passive: true });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === LAST_ACTIVITY_KEY) {
+        syncIdleCountdownDisplay();
+      }
+    });
+
+    if (_sessionMonitorInterval) {
+      clearInterval(_sessionMonitorInterval);
+    }
+    _sessionMonitorInterval = setInterval(syncIdleCountdownDisplay, 500);
+    syncIdleCountdownDisplay();
   }
 
   async function fetchUserProfile(isUserAction = false) {
@@ -543,8 +772,9 @@
       }
     } catch (_) {}
 
-    // 2. Initialize interactive dropdown controller
+    // 2. Initialize interactive dropdown controller & cursor-idle session monitor
     initializeProfileDropdown();
+    initializeIdleSessionMonitor();
 
     // 3. Fetch latest user info from MongoDB via /api/auth/me
     fetchUserProfile(false);

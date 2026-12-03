@@ -1,3 +1,5 @@
+from datetime import date as Date
+
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import get_current_user_id, get_goal_service
@@ -35,6 +37,7 @@ async def list_financial_goals(
         alias="status",
         pattern="^(active|completed|paused|cancelled)$",
     ),
+    min_date: Date | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=100),
     skip: int = Query(default=0, ge=0),
     service: GoalService = Depends(get_goal_service),
@@ -42,6 +45,7 @@ async def list_financial_goals(
 ):
     return await service.list(
         status_filter=status_filter,
+        min_date=min_date,
         limit=limit,
         skip=skip,
         user_id=current_user_id,

@@ -469,10 +469,11 @@ FinSight.notifications = {
   },
   checkBudgetAlerts: async () => {
     try {
-      const res = await FinSight.api("/budgets?limit=100");
+      const nowDate = new Date();
+      const month = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}`;
+      const res = await FinSight.api(`/budgets?limit=100&month=${encodeURIComponent(month)}`);
       const budgets = res?.items || [];
       if (!budgets.length) return;
-      const month = new Date().toISOString().slice(0, 7);
       const thresholds = [50, 75, 100];
       const notifications = FinSight.notifications.read();
       const existing = new Set(notifications.map((item) => item.id));

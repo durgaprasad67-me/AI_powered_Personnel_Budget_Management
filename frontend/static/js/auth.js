@@ -426,29 +426,169 @@ function initRegisterForm(form) {
     emailInput.value = emailParam;
   }
 
-  // Live Username Validation
-  usernameInput.addEventListener("input", () => {
-    clearFieldError("username");
-    const u = usernameInput.value;
-    if (u) {
-      const res = window.FinSightValidators.validateUsername(u);
-      if (!res.valid) {
-        setFieldError("username", res.error);
+  let usernameDebounceTimer = null;
+  let emailDebounceTimer = null;
+  let usernameReqSeq = 0;
+  let emailReqSeq = 0;
+  const takenState = {
+    usernameValue: null,
+    usernameMessage: "",
+    emailValue: null,
+    emailMessage: "",
+  };
+
+  async function checkUsernameAvailability() {
+    const trimmed = (usernameInput.value || "").trim();
+    const norm = trimmed.toLowerCase();
+    const syntax = window.FinSightValidators.validateUsername(trimmed);
+    if (!trimmed || !syntax.valid) {
+      return;
+    }
+    const reqId = ++usernameReqSeq;
+    try {
+      const res = await window.FinSightApi.get(
+        `/api/auth/register/check-availability?username=${encodeURIComponent(trimmed)}`
+      );
+      if (reqId !== usernameReqSeq) return;
+      if ((usernameInput.value || "").trim().toLowerCase() !== norm) return;
+
+      if (res && res.username_available === false) {
+        const msg = res.username_message || "This username is already taken.";
+        takenState.usernameValue = norm;
+        takenState.usernameMessage = msg;
+        setFieldError("username", msg);
+      } else {
+        if (takenState.usernameValue === norm) {
+          takenState.usernameValue = null;
+          takenState.usernameMessage = "";
+        }
+        clearFieldError("username");
       }
+    } catch (_) {
+      // Network hiccup during typing leaves server-side submit check as fallback
+    }
+  }
+
+  async function checkEmailAvailability() {
+    const trimmed = (emailInput.value || "").trim().toLowerCase();
+    const syntax = window.FinSightValidators.validateEmail(trimmed);
+    if (!trimmed || !syntax.valid) {
+      return;
+    }
+    const reqId = ++emailReqSeq;
+    try {
+      const res = await window.FinSightApi.get(
+        `/api/auth/register/check-availability?email=${encodeURIComponent(trimmed)}`
+      );
+      if (reqId !== emailReqSeq) return;
+      if ((emailInput.value || "").trim().toLowerCase() !== trimmed) return;
+
+      if (res && res.email_available === false) {
+        const msg = res.email_message || "An account with this email already exists.";
+        takenState.emailValue = trimmed;
+        takenState.emailMessage = msg;
+        setFieldError("email", msg);
+      } else {
+        if (takenState.emailValue === trimmed) {
+          takenState.emailValue = null;
+          takenState.emailMessage = "";
+        }
+        clearFieldError("email");
+      }
+    } catch (_) {
+      // Network hiccup during typing leaves server-side submit check as fallback
+    }
+  }
+
+  // Live Username Validation (syntax + debounced duplicate check)
+  usernameInput.addEventListener("input", () => {
+    clearTimeout(usernameDebounceTimer);
+    usernameReqSeq++;
+    const u = usernameInput.value;
+    const norm = (u || "").trim().toLowerCase();
+    if (!u) {
+      takenState.usernameValue = null;
+      takenState.usernameMessage = "";
+      clearFieldError("username");
+      return;
+    }
+    const res = window.FinSightValidators.validateUsername(u);
+    if (!res.valid) {
+      takenState.usernameValue = null;
+      takenState.usernameMessage = "";
+      setFieldError("username", res.error);
+      return;
+    }
+    if (takenState.usernameValue === norm) {
+      setFieldError("username", takenState.usernameMessage);
+      return;
+    }
+    clearFieldError("username");
+    usernameDebounceTimer = setTimeout(() => {
+      void checkUsernameAvailability();
+    }, 280);
+  });
+
+  usernameInput.addEventListener("blur", () => {
+    clearTimeout(usernameDebounceTimer);
+    const u = (usernameInput.value || "").trim();
+    if (!u) return;
+    const res = window.FinSightValidators.validateUsername(u);
+    if (!res.valid) {
+      setFieldError("username", res.error);
+      return;
+    }
+    void checkUsernameAvailability();
+  });
+
+  // Live Email Validation (syntax + debounced duplicate check)
+  emailInput.addEventListener("input", () => {
+    clearTimeout(emailDebounceTimer);
+    emailReqSeq++;
+    const e = emailInput.value;
+    const norm = (e || "").trim().toLowerCase();
+    if (!e) {
+      takenState.emailValue = null;
+      takenState.emailMessage = "";
+      clearFieldError("email");
+      return;
+    }
+    if (e.includes("@")) {
+      const res = window.FinSightValidators.validateEmail(e);
+      if (!res.valid) {
+        takenState.emailValue = null;
+        takenState.emailMessage = "";
+        setFieldError("email", res.error);
+        return;
+      }
+      if (takenState.emailValue === norm) {
+        setFieldError("email", takenState.emailMessage);
+        return;
+      }
+      clearFieldError("email");
+      emailDebounceTimer = setTimeout(() => {
+        void checkEmailAvailability();
+      }, 280);
+    } else {
+      clearFieldError("email");
     }
   });
 
-  // Live Email Validation
-  emailInput.addEventListener("input", () => {
-    clearFieldError("email");
-    const e = emailInput.value;
-    if (e && e.includes("@")) {
-      const res = window.FinSightValidators.validateEmail(e);
-      if (!res.valid) {
-        setFieldError("email", res.error);
-      }
+  emailInput.addEventListener("blur", () => {
+    clearTimeout(emailDebounceTimer);
+    const e = (emailInput.value || "").trim().toLowerCase();
+    if (!e) return;
+    const res = window.FinSightValidators.validateEmail(e);
+    if (!res.valid) {
+      setFieldError("email", res.error);
+      return;
     }
+    void checkEmailAvailability();
   });
+
+  if (emailParam && window.FinSightValidators.validateEmail(emailParam).valid) {
+    void checkEmailAvailability();
+  }
 
   // Live Password Validation & Strength Meter
   const updatePasswordMetrics = () => {
@@ -529,9 +669,15 @@ function initRegisterForm(form) {
     if (!uRes.valid) {
       setFieldError("username", uRes.error);
       firstInvalid = firstInvalid || usernameInput;
+    } else if (takenState.usernameValue === username.toLowerCase()) {
+      setFieldError("username", takenState.usernameMessage || "This username is already taken.");
+      firstInvalid = firstInvalid || usernameInput;
     }
     if (!eRes.valid) {
       setFieldError("email", eRes.error);
+      firstInvalid = firstInvalid || emailInput;
+    } else if (takenState.emailValue === email) {
+      setFieldError("email", takenState.emailMessage || "An account with this email already exists.");
       firstInvalid = firstInvalid || emailInput;
     }
     if (!pRes.valid) {

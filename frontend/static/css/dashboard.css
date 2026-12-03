@@ -1555,11 +1555,45 @@ body.sidebar-open .sidebar-backdrop {
   color: #059669;
 }
 
+.tx-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
 .tx-name {
   font-size: 11px;
   font-weight: 700;
   margin-bottom: 4px;
 }
+
+.tx-name-row .tx-name {
+  margin-bottom: 0;
+}
+
+.tx-type-badge.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tx-type-badge.badge.success { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+.tx-type-badge.badge.danger { background: #fff1f2; color: #e11d48; border-color: #fecdd3; }
+.tx-type-badge.badge.warning { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+.tx-type-badge.badge.info { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+.tx-type-badge.badge.purple { background: #f5f3ff; color: #7c3aed; border-color: #ddd6fe; }
+.tx-type-badge.badge.pink { background: #fdf2f8; color: #db2777; border-color: #fbcfe8; }
+.tx-type-badge.badge.cyan { background: #ecfeff; color: #0891b2; border-color: #a5f3fc; }
+.tx-type-badge.badge.indigo { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
 
 .tx-meta {
   font-size: 9px;
@@ -1572,12 +1606,14 @@ body.sidebar-open .sidebar-backdrop {
   white-space: nowrap;
 }
 
-.tx-amount.income {
-  color: #668e81;
+.tx-amount.income,
+.tx-amount.amount-inflow {
+  color: #059669;
 }
 
-.tx-amount.expense {
-  color: #d58b84;
+.tx-amount.expense,
+.tx-amount.amount-outflow {
+  color: #e11d48;
 }
 
 /* Utility for card header buttons */

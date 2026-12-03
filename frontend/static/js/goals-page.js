@@ -6,6 +6,16 @@ let deleteGoalPreviousFocus = null;
 
 const goal$ = (id) => document.getElementById(id);
 
+function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function isGoalPresentOrFuture(item, refDate = localToday()) {
+  if (!item || !item.target_date) return true;
+  return String(item.target_date).slice(0, 10) >= refDate;
+}
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",
@@ -131,12 +141,13 @@ function renderGoals() {
   const root = goal$("goalCards");
   root.replaceChildren();
 
-  if (!goals.length) {
-    root.innerHTML = '<div class="card empty">No financial goals yet. Add a goal to start tracking progress.</div>';
+  const visibleGoals = goals.filter((item) => isGoalPresentOrFuture(item));
+  if (!visibleGoals.length) {
+    root.innerHTML = '<div class="card empty">No present or upcoming financial goals yet. Add a goal to start tracking progress.</div>';
     return;
   }
 
-  goals.forEach((item) => {
+  visibleGoals.forEach((item) => {
     const target = Number(item.target_amount || 0);
     const current = Number(item.current_amount || 0);
     const percent = target ? Math.min(100, (current / target) * 100) : 0;
@@ -173,8 +184,9 @@ function renderGoals() {
 async function loadGoals() {
   goal$("goalCards").innerHTML = '<div class="loading">Loading goals…</div>';
   try {
-    const data = await FinSight.api("/financial-goals?limit=100");
-    goals = data.items || [];
+    const todayDate = localToday();
+    const data = await FinSight.api(`/financial-goals?limit=100&min_date=${encodeURIComponent(todayDate)}`);
+    goals = (data.items || []).filter((item) => isGoalPresentOrFuture(item, todayDate));
     renderGoals();
   } catch (error) {
     goal$("goalCards").innerHTML = `<div class="card empty">${escapeHTML(error.message)}</div>`;
@@ -234,7 +246,11 @@ goal$("goalForm").addEventListener("submit", async (event) => {
     });
     closeGoal();
     await loadGoals();
-    FinSight.toast("Goal saved.", "success");
+    if (isGoalPresentOrFuture(payload)) {
+      FinSight.toast("Goal saved.", "success");
+    } else {
+      FinSight.toast("Goal saved. Past-date goals are hidden on this page.", "success");
+    }
   } catch (error) {
     FinSight.toast(error.message);
   }
