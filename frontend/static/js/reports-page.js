@@ -42,6 +42,10 @@ async function loadReportPreview() {
     }
     items.forEach((item) => {
       const row = document.createElement("tr");
+<<<<<<< HEAD
+      [item.date, item.description, item.category, item.transaction_type, FinSight.money(item.amount)]
+        .forEach((value) => { const cell = document.createElement("td"); cell.textContent = value || ""; row.appendChild(cell); });
+=======
       const columns = [
         ["Date", item.date],
         ["Description", item.description],
@@ -55,6 +59,7 @@ async function loadReportPreview() {
         cell.textContent = value || "";
         row.appendChild(cell);
       });
+>>>>>>> dev
       rows.appendChild(row);
     });
   } catch (error) {

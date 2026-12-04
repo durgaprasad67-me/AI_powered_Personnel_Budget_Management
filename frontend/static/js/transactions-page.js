@@ -277,7 +277,11 @@ function selectedTransactions() {
   });
 }
 
+<<<<<<< HEAD
+function setPeriodMode(mode) {
+=======
 function setPeriodMode(mode, { preserveEmpty = false } = {}) {
+>>>>>>> dev
   activePeriodMode = mode;
   const currentToday = today();
   const curMonth = currentToday.slice(0, 7);
@@ -288,7 +292,11 @@ function setPeriodMode(mode, { preserveEmpty = false } = {}) {
     tx$("periodYearly")?.classList.remove("active");
     if (tx$("month")) {
       tx$("month").style.display = "";
+<<<<<<< HEAD
+      if (!tx$("month").value) tx$("month").value = curMonth;
+=======
       if (!preserveEmpty && !tx$("month").value) tx$("month").value = curMonth;
+>>>>>>> dev
     }
     if (tx$("year")) {
       tx$("year").style.display = "none";
@@ -298,7 +306,11 @@ function setPeriodMode(mode, { preserveEmpty = false } = {}) {
     tx$("periodMonthly")?.classList.remove("active");
     if (tx$("year")) {
       tx$("year").style.display = "";
+<<<<<<< HEAD
+      if (!tx$("year").value) tx$("year").value = curYear;
+=======
       if (!preserveEmpty && !tx$("year").value) tx$("year").value = curYear;
+>>>>>>> dev
     }
     if (tx$("month")) {
       tx$("month").style.display = "none";
@@ -332,9 +344,15 @@ function renderTransactionStats(items) {
     .join("");
 }
 
+<<<<<<< HEAD
+function renderCategoryOptions(type = "") {
+  const category = tx$("category");
+  const selected = category.value;
+=======
 function renderCategoryOptions(type = "", { reset = false } = {}) {
   const category = tx$("category");
   const selected = reset ? "" : category.value;
+>>>>>>> dev
   const allowedCategories = type
     ? (CATEGORIES_BY_TYPE[type] || [])
     : CATEGORY_OPTIONS;
@@ -407,6 +425,12 @@ function renderTransactions() {
   visible.forEach((item) => {
     const row = document.createElement("tr");
     const dateCell = document.createElement("td");
+<<<<<<< HEAD
+    dateCell.textContent = String(item.date || "");
+    const descriptionCell = document.createElement("td");
+    descriptionCell.textContent = String(item.description || "");
+    const categoryCell = document.createElement("td");
+=======
     dateCell.setAttribute("data-label", "Date");
     dateCell.textContent = String(item.date || "");
     const descriptionCell = document.createElement("td");
@@ -414,12 +438,16 @@ function renderTransactions() {
     descriptionCell.textContent = String(item.description || "");
     const categoryCell = document.createElement("td");
     categoryCell.setAttribute("data-label", "Category");
+>>>>>>> dev
     const categoryBadge = document.createElement("span");
     categoryBadge.className = "badge";
     categoryBadge.textContent = String(item.category || "");
     categoryCell.appendChild(categoryBadge);
     const typeCell = document.createElement("td");
+<<<<<<< HEAD
+=======
     typeCell.setAttribute("data-label", "Type");
+>>>>>>> dev
     const typeBadge = document.createElement("span");
     const typeKey = String(item.transaction_type || "").toLowerCase();
     const typeBadgeClasses = {
@@ -437,12 +465,18 @@ function renderTransactions() {
       || String(item.transaction_type || "").replaceAll("_", " ");
     typeCell.appendChild(typeBadge);
     const amountCell = document.createElement("td");
+<<<<<<< HEAD
+=======
     amountCell.setAttribute("data-label", "Amount");
+>>>>>>> dev
     const isInflow = CASH_INFLOW_TYPES.has(item.transaction_type);
     amountCell.className = isInflow ? "amount-inflow" : "amount-outflow";
     amountCell.textContent = FinSight.money(item.amount);
     const actionsCell = document.createElement("td");
+<<<<<<< HEAD
+=======
     actionsCell.setAttribute("data-label", "Actions");
+>>>>>>> dev
     const actions = document.createElement("div");
     actions.className = "row-actions";
     const editButton = document.createElement("button");
@@ -702,12 +736,21 @@ tx$("year")?.addEventListener("input", () => { currentPage = 1; renderTransactio
 tx$("year")?.addEventListener("change", () => { currentPage = 1; renderTransactions(); });
 tx$("clearFilters").addEventListener("click", () => {
   exactAmountOnly = false;
+<<<<<<< HEAD
+  tx$("search").value = "";
+  tx$("type").value = "";
+  renderCategoryOptions();
+  setPeriodMode("month");
+  if (tx$("month")) tx$("month").value = today().slice(0, 7);
+  if (tx$("year")) tx$("year").value = today().slice(0, 4);
+=======
   if (tx$("search")) tx$("search").value = "";
   if (tx$("type")) tx$("type").value = "";
   renderCategoryOptions("", { reset: true });
   if (tx$("month")) tx$("month").value = "";
   if (tx$("year")) tx$("year").value = "";
   setPeriodMode("month", { preserveEmpty: true });
+>>>>>>> dev
   currentPage = 1;
   renderTransactions();
 });

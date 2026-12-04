@@ -252,6 +252,19 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+<<<<<<< HEAD
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: https://cdn.jsdelivr.net; "
+            "connect-src 'self';"
+        )
+
+        # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses
+        path = request.url.path
+=======
 
         path = request.url.path
         norm_path = normalize_request_path(path)
@@ -278,6 +291,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
 
         # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses
+>>>>>>> dev
         is_auth_route = path.startswith("/api/auth") or path.startswith("/api/v1/auth")
         is_html_page = not path.startswith("/api/") and not (
             path.startswith("/static/")

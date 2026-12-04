@@ -1,5 +1,8 @@
 from datetime import date
 
+<<<<<<< HEAD
+from app.api.v1.endpoints.dashboard import _active_budget_roots
+=======
 from app.api.deps import get_budget_service, get_current_user
 from app.api.v1.endpoints.dashboard import _active_budget_roots
 from app.main import app
@@ -7,6 +10,7 @@ from app.repositories.budgets import budget_overlaps_month, month_overlap_query
 from app.services.budgets import BudgetService
 from fastapi.testclient import TestClient
 from tests.fakes import FakeBudgetRepository
+>>>>>>> dev
 
 
 def test_dashboard_counts_active_parent_allocation_once():
@@ -39,6 +43,8 @@ def test_dashboard_counts_active_parent_allocation_once():
     )
 
     assert roots == [global_budget]
+<<<<<<< HEAD
+=======
 
 
 def test_budget_month_overlap_helpers_and_query_shape():
@@ -125,3 +131,4 @@ def test_list_budgets_month_filter_returns_only_matching_month():
         assert bad.status_code == 422
     finally:
         app.dependency_overrides.clear()
+>>>>>>> dev

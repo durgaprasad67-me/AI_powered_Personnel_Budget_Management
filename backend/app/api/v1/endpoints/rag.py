@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+<<<<<<< HEAD
+import logging
+=======
 import asyncio
 import hashlib
 import logging
 from contextlib import asynccontextmanager
+>>>>>>> dev
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -17,12 +21,15 @@ from app.api.deps import (
     get_rag_document_repository,
 )
 from app.core.config import get_settings
+<<<<<<< HEAD
+=======
 from app.core.rag_cache import (
     get_cached_answer,
     invalidate_user_cache,
     normalize_question,
     set_cached_answer,
 )
+>>>>>>> dev
 from app.integrations.gemini_key_pool import AllKeysExhausted
 from app.integrations.llm import LLMNotConfiguredError
 from app.integrations.vector_store import (
@@ -113,7 +120,10 @@ async def delete_rag_document(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="RAG document not found.",
             )
+<<<<<<< HEAD
+=======
         await invalidate_user_cache(user_id)
+>>>>>>> dev
     except HTTPException:
         raise
     except AllKeysExhausted:
@@ -254,7 +264,10 @@ async def index_knowledge_document(
                 chunks_created=chunks_created,
                 collection_name=collection_name,
             )
+<<<<<<< HEAD
+=======
             await invalidate_user_cache(user_id)
+>>>>>>> dev
             return DocumentIndexResponse(
                 doc_id=doc_id,
                 filename=filename,
@@ -304,6 +317,8 @@ async def index_knowledge_document(
         await file.close()
 
 
+<<<<<<< HEAD
+=======
 _NON_CACHEABLE_ANSWER_PREFIXES = (
     "i don't know",
     "i couldn't find information",
@@ -386,6 +401,7 @@ def _build_cached_response(
     )
 
 
+>>>>>>> dev
 @router.post(
     "/ask",
     response_model=RAGAnswerResponse,
@@ -402,6 +418,9 @@ async def ask_knowledge_base(
             detail="Question cannot be empty.",
         )
 
+<<<<<<< HEAD
+    try:
+=======
     cacheable_scope = len(request.history) == 0
     cache_k = None if request.k == 6 else request.k
     user_ref = _user_log_ref(user_id)
@@ -433,6 +452,7 @@ async def ask_knowledge_base(
 
             logger.info('{"event":"rag_cache_miss","user_ref":"%s"}', user_ref)
 
+>>>>>>> dev
         result = await answer_with_rag(
             question=question,
             k=request.k,
@@ -443,6 +463,9 @@ async def ask_knowledge_base(
             start_date=request.start_date,
             end_date=request.end_date,
         )
+<<<<<<< HEAD
+        return RAGAnswerResponse.model_validate(result)
+=======
         if cacheable_scope and _is_cacheable_rag_result(result):
             await set_cached_answer(
                 user_id,
@@ -472,6 +495,7 @@ async def ask_knowledge_base(
             async with _singleflight_lock(sf_key):
                 return await _compute_and_store()
         return await _compute_and_store()
+>>>>>>> dev
     except AllKeysExhausted:
         raise
     except LLMNotConfiguredError as exc:

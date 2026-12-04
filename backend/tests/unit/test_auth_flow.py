@@ -395,6 +395,8 @@ def test_delete_account_success_deletes_user_and_revokes_session(
     # Subsequent /me should return 401
     me_res = client.get("/api/auth/me")
     assert me_res.status_code == 401
+<<<<<<< HEAD
+=======
 
 
 def test_register_check_availability_pre_submit(client, registered_user):
@@ -422,3 +424,4 @@ def test_register_check_availability_pre_submit(client, registered_user):
     assert free_data["username_message"] is None
     assert free_data["email_available"] is True
     assert free_data["email_message"] is None
+>>>>>>> dev
