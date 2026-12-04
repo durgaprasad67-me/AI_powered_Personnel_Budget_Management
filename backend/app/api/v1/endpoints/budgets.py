@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import get_budget_service, get_current_user_id
+from app.core.rag_cache import invalidate_user_cache
 from app.schemas.budgets import (
     BudgetCreate,
     BudgetListResponse,
@@ -20,7 +21,9 @@ async def create_budget(
     user_id: str = Depends(get_current_user_id),
     service: BudgetService = Depends(get_budget_service),
 ):
-    return await service.create(budget, user_id=user_id)
+    created = await service.create(budget, user_id=user_id)
+    await invalidate_user_cache(user_id)
+    return created
 
 
 @router.get("", response_model=BudgetListResponse)
@@ -50,7 +53,9 @@ async def update_budget(
     user_id: str = Depends(get_current_user_id),
     service: BudgetService = Depends(get_budget_service),
 ):
-    return await service.update(budget_id, updates, user_id=user_id)
+    updated = await service.update(budget_id, updates, user_id=user_id)
+    await invalidate_user_cache(user_id)
+    return updated
 
 
 @router.delete("/{budget_id}", response_model=MessageResponse)
@@ -60,6 +65,7 @@ async def delete_budget(
     service: BudgetService = Depends(get_budget_service),
 ):
     await service.delete(budget_id, user_id=user_id)
+    await invalidate_user_cache(user_id)
     return {"message": "Budget deleted successfully."}
 
 

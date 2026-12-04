@@ -35,6 +35,7 @@ from app.core.middleware import (
     CSRFMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.core.rag_cache import close_redis, init_redis
 from app.db.client import close_database, get_database
 from app.db.indexes import ensure_indexes
 from app.integrations.gemini_key_pool import AllKeysExhausted
@@ -47,8 +48,12 @@ async def lifespan(app: FastAPI):
     database = get_database()
     await database.command("ping")
     await ensure_indexes(database)
-    yield
-    await close_database()
+    await init_redis()
+    try:
+        yield
+    finally:
+        await close_redis()
+        await close_database()
 
 
 # Docs only accessible if ENV=dev

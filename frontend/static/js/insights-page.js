@@ -18,7 +18,12 @@ function renderInsight(result) {
   // Omit recommendations for access denied warnings or when empty
   const activeRecs = isWarning ? [] : (result.recommendations || []);
 
+  const instantBadge = result && result.cached === true
+    ? `<div class="instant-answer-badge" title="Served from cache"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Instant answer</div>`
+    : "";
+
   root.innerHTML = `
+    ${instantBadge}
     ${isWarning ? `
       <div class="insight-warning-box">
         <div class="warning-badge"><i data-lucide="shield-alert"></i> Privacy Protection</div>

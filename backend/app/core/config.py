@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     rag_context_max_chars: int = Field(default=12000, ge=1000, le=100000)
     rag_debug_context: bool = False
 
+    # Optional Redis Cache for RAG
+    redis_enabled: bool = False
+    redis_url: SecretStr | None = Field(default=None, repr=False)
+    cache_ttl_seconds: int = Field(default=3600, ge=1)
+
     # Transaction validation limits & thresholds (authoritative central config)
     max_inflow_amount: float = Field(default=100_000_000.0, gt=0)
     max_outflow_amount_without_budget: float = Field(default=100_000_000.0, gt=0)

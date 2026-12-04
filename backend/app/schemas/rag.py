@@ -52,6 +52,7 @@ class RAGAnswerResponse(BaseModel):
     answer: str
     sources: list[str] = Field(default_factory=list)
     source_chunks: list[RAGSourceChunk] = Field(default_factory=list)
+    cached: bool = False
 
 
 class DocumentIndexResponse(BaseModel):

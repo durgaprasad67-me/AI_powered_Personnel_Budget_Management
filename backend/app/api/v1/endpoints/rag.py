@@ -14,6 +14,11 @@ from app.api.deps import (
     get_rag_document_repository,
 )
 from app.core.config import get_settings
+from app.core.rag_cache import (
+    get_cached_answer,
+    invalidate_user_cache,
+    set_cached_answer,
+)
 from app.integrations.gemini_key_pool import AllKeysExhausted
 from app.integrations.llm import LLMNotConfiguredError
 from app.integrations.vector_store import (
@@ -104,6 +109,7 @@ async def delete_rag_document(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="RAG document not found.",
             )
+        await invalidate_user_cache(user_id)
     except HTTPException:
         raise
     except AllKeysExhausted:
@@ -244,6 +250,7 @@ async def index_knowledge_document(
                 chunks_created=chunks_created,
                 collection_name=collection_name,
             )
+            await invalidate_user_cache(user_id)
             return DocumentIndexResponse(
                 doc_id=doc_id,
                 filename=filename,
@@ -293,6 +300,27 @@ async def index_knowledge_document(
         await file.close()
 
 
+_NON_CACHEABLE_ANSWER_PREFIXES = (
+    "i don't know",
+    "i couldn't find information",
+    "unable to retrieve information",
+    "please provide a question",
+    "please include a month or year",
+    "⚠️ warning: access denied",
+    "access denied",
+)
+
+
+def _is_cacheable_rag_result(result: dict) -> bool:
+    answer = str(result.get("answer") or "").strip()
+    if not answer:
+        return False
+    lowered = answer.casefold()
+    return not any(
+        lowered.startswith(prefix) for prefix in _NON_CACHEABLE_ANSWER_PREFIXES
+    )
+
+
 @router.post(
     "/ask",
     response_model=RAGAnswerResponse,
@@ -309,6 +337,28 @@ async def ask_knowledge_base(
             detail="Question cannot be empty.",
         )
 
+    cacheable_scope = len(request.history) == 0
+    cache_k = None if request.k == 6 else request.k
+    if cacheable_scope:
+        cached_payload = await get_cached_answer(
+            user_id,
+            question,
+            k=cache_k,
+            source_type=request.source_type,
+            start_date=request.start_date,
+            end_date=request.end_date,
+        )
+        if cached_payload is not None:
+            return RAGAnswerResponse.model_validate(
+                {
+                    "question": question,
+                    "answer": cached_payload["answer"],
+                    "sources": cached_payload.get("sources", []),
+                    "source_chunks": cached_payload.get("source_chunks", []),
+                    "cached": True,
+                }
+            )
+
     try:
         result = await answer_with_rag(
             question=question,
@@ -320,7 +370,19 @@ async def ask_knowledge_base(
             start_date=request.start_date,
             end_date=request.end_date,
         )
-        return RAGAnswerResponse.model_validate(result)
+        if cacheable_scope and _is_cacheable_rag_result(result):
+            await set_cached_answer(
+                user_id,
+                question,
+                answer=str(result["answer"]),
+                sources=list(result.get("sources") or []),
+                source_chunks=list(result.get("source_chunks") or []),
+                k=cache_k,
+                source_type=request.source_type,
+                start_date=request.start_date,
+                end_date=request.end_date,
+            )
+        return RAGAnswerResponse.model_validate({**result, "cached": False})
     except AllKeysExhausted:
         raise
     except LLMNotConfiguredError as exc:

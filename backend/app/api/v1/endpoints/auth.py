@@ -13,6 +13,7 @@ from app.api.deps import (
     get_user_repository,
 )
 from app.core.config import get_settings
+from app.core.rag_cache import delete_user_cache
 from app.core.security import (
     create_access_token,
     dummy_verify_password,
@@ -844,6 +845,7 @@ async def delete_account(
 
     # 3. Delete user document from users collection
     await user_repo.delete(user_id)
+    await delete_user_cache(user_id)
 
     # 4. Clear all auth cookies
     is_prod = settings.environment.lower() == "production"

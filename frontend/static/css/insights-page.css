@@ -317,6 +317,27 @@
   line-height: 1.5;
 }
 
+.instant-answer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  font-family: Manrope, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.instant-answer-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
 @media (max-width: 768px) {
   .insight-form-card,
   .result-card {
