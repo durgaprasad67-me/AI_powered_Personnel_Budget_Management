@@ -371,3 +371,22 @@ def test_trusted_host_blocks_untrusted_host():
     res = client.get("/health")
     assert res.status_code == 400
     assert "invalid host" in res.text.lower()
+<<<<<<< HEAD
+=======
+
+
+def test_dev_docs_csp_allows_swagger_stylesheet(fresh_client):
+    client, _, _ = fresh_client
+    docs_res = client.get("/docs")
+    assert docs_res.status_code == 200
+    docs_csp = docs_res.headers.get("content-security-policy", "")
+    assert (
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net"
+        in docs_csp
+    )
+
+    login_res = client.get("/login")
+    login_csp = login_res.headers.get("content-security-policy", "")
+    assert "https://cdn.jsdelivr.net" in login_csp
+    assert "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;" in login_csp
+>>>>>>> dev

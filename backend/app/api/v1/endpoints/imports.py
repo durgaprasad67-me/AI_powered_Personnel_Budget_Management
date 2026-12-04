@@ -22,6 +22,10 @@ from app.api.deps import (
     get_transaction_repository,
     get_transaction_service,
 )
+<<<<<<< HEAD
+=======
+from app.core.rag_cache import invalidate_user_cache
+>>>>>>> dev
 from app.db.collections import IMPORT_STAGING, IMPORTS, TRANSACTIONS
 from app.repositories.transactions import TransactionRepository
 from app.schemas.imports import (
@@ -508,6 +512,10 @@ async def commit_import(
     content["total_records"] = summary.total_rows
     content["transactions"] = inserted_ids
 
+<<<<<<< HEAD
+=======
+    await invalidate_user_cache(user_id)
+>>>>>>> dev
     return JSONResponse(status_code=success_status_code, content=content)
 
 

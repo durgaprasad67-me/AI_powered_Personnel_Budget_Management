@@ -9,8 +9,14 @@
 
 /* Form Card */
 .insight-form-card {
+<<<<<<< HEAD
   height: 540px;
   max-height: 540px;
+=======
+  min-width: 0;
+  min-height: 540px;
+  height: auto;
+>>>>>>> dev
   display: flex;
   flex-direction: column;
 }
@@ -100,10 +106,13 @@
   flex: 1 1 auto;
 }
 
+<<<<<<< HEAD
 .form-actions .primary:hover {
   background: var(--navy2);
 }
 
+=======
+>>>>>>> dev
 .form-actions .secondary {
   background: #eaf0ee;
   color: #3b524c;
@@ -111,9 +120,26 @@
   padding: 11px 16px;
 }
 
+<<<<<<< HEAD
 .form-actions .secondary:hover {
   background: #dce7e4;
   color: var(--navy);
+=======
+@media (hover: hover) {
+  .form-actions .primary:hover {
+    background: var(--navy2);
+  }
+  .form-actions .secondary:hover {
+    background: #dce7e4;
+    color: var(--navy);
+  }
+}
+
+.form-actions .primary:focus-visible,
+.form-actions .secondary:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+>>>>>>> dev
 }
 
 .form-actions svg {
@@ -123,10 +149,19 @@
 
 /* Result Card - Fixed Bounded Height with Vertical Scrollbar */
 .result-card {
+<<<<<<< HEAD
   height: 540px;
   max-height: 540px;
   overflow-y: auto;
   overflow-x: hidden;
+=======
+  min-width: 0;
+  min-height: 540px;
+  max-height: 540px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+>>>>>>> dev
   padding: 24px;
   scroll-behavior: smooth;
   border-radius: var(--radius);
@@ -307,6 +342,30 @@
   line-height: 1.5;
 }
 
+<<<<<<< HEAD
+=======
+.instant-answer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  font-family: Manrope, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.instant-answer-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+>>>>>>> dev
 @media (max-width: 768px) {
   .insight-form-card,
   .result-card {
@@ -314,6 +373,20 @@
     max-height: none;
     min-height: 360px;
   }
+<<<<<<< HEAD
+=======
+  .check {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .check input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+>>>>>>> dev
 }
 
 @media (max-width: 600px) {
@@ -327,3 +400,19 @@
     min-height: 44px;
   }
 }
+<<<<<<< HEAD
+=======
+
+@media (max-width: 480px) {
+  .insight-form-card textarea,
+  #question {
+    width: 100%;
+    min-height: 120px;
+    font-size: 16px;
+  }
+  .form-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+>>>>>>> dev

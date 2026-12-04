@@ -590,8 +590,16 @@ def test_named_person_detection_possessive_and_preposition():
     assert detect_named_person_query("Did Bob spend money?") == (True, "Bob")
 
 
+<<<<<<< HEAD
 def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_months():
     """Verify that an inquiry about previous month does not fetch transactions from current month."""
+=======
+def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_months(
+    monkeypatch,
+):
+    """Verify that an inquiry about previous month does not fetch transactions from current month."""
+    monkeypatch.setattr("app.services.insights.today_ist", lambda: date(2026, 11, 30))
+>>>>>>> dev
     repo = FakeTransactionRepository(
         [
             {

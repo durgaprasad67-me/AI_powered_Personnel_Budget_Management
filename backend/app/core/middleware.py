@@ -252,6 +252,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+<<<<<<< HEAD
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
@@ -263,6 +264,34 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses
         path = request.url.path
+=======
+
+        path = request.url.path
+        norm_path = normalize_request_path(path)
+        is_dev_docs = get_settings().environment.lower() == "dev" and norm_path in (
+            "/docs",
+            "/docs/oauth2-redirect",
+            "/redoc",
+        )
+        style_src = "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"
+        img_src = "img-src 'self' data: https://cdn.jsdelivr.net"
+        worker_directive = ""
+        if is_dev_docs:
+            style_src += " https://cdn.jsdelivr.net"
+            img_src += " https://fastapi.tiangolo.com"
+            worker_directive = " worker-src 'self' blob:;"
+
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+            f"{style_src}; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            f"{img_src}; "
+            f"connect-src 'self';{worker_directive}"
+        )
+
+        # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses
+>>>>>>> dev
         is_auth_route = path.startswith("/api/auth") or path.startswith("/api/v1/auth")
         is_html_page = not path.startswith("/api/") and not (
             path.startswith("/static/")

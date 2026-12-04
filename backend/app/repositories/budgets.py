@@ -37,6 +37,35 @@ def budget_category_values(category: str | None) -> list[str] | None:
     return [val]
 
 
+<<<<<<< HEAD
+=======
+def budget_overlaps_month(budget: dict[str, Any], month: str) -> bool:
+    year, mon = map(int, month.split("-", 1))
+    month_start = Date(year, mon, 1).isoformat()
+    month_end = default_budget_end_date(Date(year, mon, 1)).isoformat()
+    b_start = str(budget["start_date"])[:10]
+    b_end = (
+        str(budget["end_date"])[:10]
+        if budget.get("end_date")
+        else default_budget_end_date(Date.fromisoformat(b_start)).isoformat()
+    )
+    return b_start <= month_end and b_end >= month_start
+
+
+def month_overlap_query(month: str) -> dict[str, Any]:
+    year, mon = map(int, month.split("-", 1))
+    month_start = Date(year, mon, 1).isoformat()
+    month_end = default_budget_end_date(Date(year, mon, 1)).isoformat()
+    return {
+        "start_date": {"$lte": month_end},
+        "$or": [
+            {"end_date": {"$gte": month_start}},
+            {"end_date": None, "start_date": {"$gte": month_start}},
+        ],
+    }
+
+
+>>>>>>> dev
 _category_values = budget_category_values
 
 
@@ -85,9 +114,17 @@ class BudgetRepository:
         *,
         limit: int,
         skip: int,
+<<<<<<< HEAD
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> tuple[list[dict[str, Any]], int]:
         query = _scoped_filter({}, user_id)
+=======
+        month: str | None = None,
+        user_id: str = DEFAULT_CURRENT_USER_ID,
+    ) -> tuple[list[dict[str, Any]], int]:
+        filters = month_overlap_query(month) if month else {}
+        query = _scoped_filter(filters, user_id)
+>>>>>>> dev
         total = await self.budgets.count_documents(query)
         cursor = self.budgets.find(query).sort("_id", -1).skip(skip).limit(limit)
         items = [serialize_budget(document) async for document in cursor]

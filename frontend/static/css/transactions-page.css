@@ -18,8 +18,15 @@
   box-shadow: 0 3px 10px rgba(25, 40, 70, .04);
   transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
 }
+<<<<<<< HEAD
 .field select:hover,
 .toolbar select:hover { border-color: #a9bfd5; background-color: #fbfdff; }
+=======
+@media (hover: hover) {
+  .field select:hover,
+  .toolbar select:hover { border-color: #a9bfd5; background-color: #fbfdff; }
+}
+>>>>>>> dev
 .field select:focus,
 .toolbar select:focus {
   outline: 0;
@@ -51,7 +58,11 @@
 .pagination div { display: flex; gap: 8px; }
 .field [hidden] { display: none; }
 .confirm-modal { z-index: 50; }
+<<<<<<< HEAD
 .confirm-card { width: min(420px, 100%); padding: 30px; text-align: center; }
+=======
+.confirm-card { width: 100%; max-width: 420px; min-width: 0; padding: 30px; text-align: center; }
+>>>>>>> dev
 .confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; background: #fff1f2; color: #e11d48; font: 800 24px Manrope, sans-serif; }
 .confirm-card h2 { margin: 0; color: #0f172a; }
 .confirm-card p { margin: 10px 0 24px; color: var(--muted); line-height: 1.6; }
@@ -120,9 +131,21 @@
   line-height: 1.2;
 }
 
+<<<<<<< HEAD
 .period-btn:hover {
   color: #25364d;
   background: rgba(255, 255, 255, 0.6);
+=======
+@media (hover: hover) {
+  .period-btn:hover {
+    color: #25364d;
+    background: rgba(255, 255, 255, 0.6);
+  }
+}
+.period-btn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+>>>>>>> dev
 }
 
 .period-btn.active {
@@ -195,3 +218,38 @@
     flex-wrap: wrap;
   }
 }
+<<<<<<< HEAD
+=======
+
+@media (max-width: 480px) {
+  .field input,
+  .field select,
+  .field textarea,
+  .toolbar input,
+  .toolbar select,
+  .toolbar input[type="number"] {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .period-toggle {
+    flex-direction: column;
+    width: 100%;
+    gap: 4px;
+  }
+  .period-btn,
+  .row-actions button,
+  .pagination button,
+  #clearFilters {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .row-actions,
+  .pagination div {
+    flex-direction: column;
+    width: 100%;
+  }
+}
+>>>>>>> dev

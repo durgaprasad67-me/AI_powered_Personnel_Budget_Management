@@ -3,7 +3,11 @@ from datetime import datetime, timedelta, timezone
 from math import ceil
 from typing import Any
 
+<<<<<<< HEAD
 from fastapi import APIRouter, Depends, Request, Response, status
+=======
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+>>>>>>> dev
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.api.deps import (
@@ -13,6 +17,10 @@ from app.api.deps import (
     get_user_repository,
 )
 from app.core.config import get_settings
+<<<<<<< HEAD
+=======
+from app.core.rag_cache import delete_user_cache
+>>>>>>> dev
 from app.core.security import (
     create_access_token,
     dummy_verify_password,
@@ -131,6 +139,49 @@ _clear_auth_cookies = clear_auth_cookies
 # ==============================================================================
 
 
+<<<<<<< HEAD
+=======
+@router.get(
+    "/register/check-availability",
+    status_code=status.HTTP_200_OK,
+    summary="Check whether username or email is already registered",
+)
+async def check_registration_availability(
+    username: str | None = Query(default=None, max_length=50),
+    email: str | None = Query(default=None, max_length=254),
+    user_repo: UserRepository = Depends(get_user_repository),
+):
+    username_available: bool | None = None
+    username_message: str | None = None
+    email_available: bool | None = None
+    email_message: str | None = None
+
+    if username is not None:
+        clean_username = username.strip()
+        if clean_username:
+            existing_user = await user_repo.get_by_username(clean_username)
+            username_available = existing_user is None
+            if not username_available:
+                username_message = "This username is already taken."
+
+    if email is not None:
+        clean_email = email.strip().lower()
+        if clean_email:
+            existing_email = await user_repo.get_by_email(clean_email)
+            email_available = existing_email is None
+            if not email_available:
+                email_message = "An account with this email already exists."
+
+    return {
+        "success": True,
+        "username_available": username_available,
+        "username_message": username_message,
+        "email_available": email_available,
+        "email_message": email_message,
+    }
+
+
+>>>>>>> dev
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
@@ -804,6 +855,10 @@ async def delete_account(
 
     # 3. Delete user document from users collection
     await user_repo.delete(user_id)
+<<<<<<< HEAD
+=======
+    await delete_user_cache(user_id)
+>>>>>>> dev
 
     # 4. Clear all auth cookies
     is_prod = settings.environment.lower() == "production"

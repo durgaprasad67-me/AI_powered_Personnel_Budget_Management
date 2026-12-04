@@ -1,6 +1,13 @@
 from __future__ import annotations
 
+<<<<<<< HEAD
 import logging
+=======
+import asyncio
+import hashlib
+import logging
+from contextlib import asynccontextmanager
+>>>>>>> dev
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -14,6 +21,15 @@ from app.api.deps import (
     get_rag_document_repository,
 )
 from app.core.config import get_settings
+<<<<<<< HEAD
+=======
+from app.core.rag_cache import (
+    get_cached_answer,
+    invalidate_user_cache,
+    normalize_question,
+    set_cached_answer,
+)
+>>>>>>> dev
 from app.integrations.gemini_key_pool import AllKeysExhausted
 from app.integrations.llm import LLMNotConfiguredError
 from app.integrations.vector_store import (
@@ -104,6 +120,10 @@ async def delete_rag_document(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="RAG document not found.",
             )
+<<<<<<< HEAD
+=======
+        await invalidate_user_cache(user_id)
+>>>>>>> dev
     except HTTPException:
         raise
     except AllKeysExhausted:
@@ -244,6 +264,10 @@ async def index_knowledge_document(
                 chunks_created=chunks_created,
                 collection_name=collection_name,
             )
+<<<<<<< HEAD
+=======
+            await invalidate_user_cache(user_id)
+>>>>>>> dev
             return DocumentIndexResponse(
                 doc_id=doc_id,
                 filename=filename,
@@ -293,6 +317,91 @@ async def index_knowledge_document(
         await file.close()
 
 
+<<<<<<< HEAD
+=======
+_NON_CACHEABLE_ANSWER_PREFIXES = (
+    "i don't know",
+    "i couldn't find information",
+    "unable to retrieve information",
+    "please provide a question",
+    "please include a month or year",
+    "⚠️ warning: access denied",
+    "access denied",
+)
+
+_NON_CACHEABLE_ANSWER_SUBSTRINGS = (
+    "i don't know",
+    "i do not know",
+    "couldn't find",
+    "could not find",
+    "don't have enough information",
+    "do not have enough information",
+    "no matching",
+    "no data available",
+    "unable to find",
+    "not enough information",
+    "cannot answer",
+    "can't answer",
+)
+
+_inflight_locks: dict[tuple[int, str], tuple[asyncio.Lock, int]] = {}
+
+
+def _user_log_ref(user_id: str) -> str:
+    return hashlib.sha256(user_id.encode("utf-8")).hexdigest()[:16]
+
+
+@asynccontextmanager
+async def _singleflight_lock(lock_key: str):
+    loop_key = (id(asyncio.get_running_loop()), lock_key)
+    entry = _inflight_locks.get(loop_key)
+    if entry is None:
+        lock = asyncio.Lock()
+        _inflight_locks[loop_key] = (lock, 1)
+    else:
+        lock, ref_count = entry
+        _inflight_locks[loop_key] = (lock, ref_count + 1)
+    try:
+        async with lock:
+            yield
+    finally:
+        current = _inflight_locks.get(loop_key)
+        if current is not None:
+            cur_lock, cur_count = current
+            if cur_count <= 1:
+                _inflight_locks.pop(loop_key, None)
+            else:
+                _inflight_locks[loop_key] = (cur_lock, cur_count - 1)
+
+
+def _is_cacheable_rag_result(result: dict) -> bool:
+    answer = str(result.get("answer") or "").strip()
+    if not answer:
+        return False
+    lowered = answer.casefold()
+    if any(lowered.startswith(prefix) for prefix in _NON_CACHEABLE_ANSWER_PREFIXES):
+        return False
+    if any(phrase in lowered for phrase in _NON_CACHEABLE_ANSWER_SUBSTRINGS):
+        return False
+    return True
+
+
+def _build_cached_response(
+    question: str, cached_payload: dict, user_ref: str
+) -> RAGAnswerResponse:
+    logger.info('{"event":"rag_cache_hit","user_ref":"%s"}', user_ref)
+    return RAGAnswerResponse.model_validate(
+        {
+            "question": question,
+            "answer": cached_payload["answer"],
+            "sources": cached_payload.get("sources", []),
+            "source_chunks": cached_payload.get("source_chunks", []),
+            "cached": True,
+        }
+    )
+
+
+>>>>>>> dev
 @router.post(
     "/ask",
     response_model=RAGAnswerResponse,
@@ -309,7 +418,41 @@ async def ask_knowledge_base(
             detail="Question cannot be empty.",
         )
 
+<<<<<<< HEAD
     try:
+=======
+    cacheable_scope = len(request.history) == 0
+    cache_k = None if request.k == 6 else request.k
+    user_ref = _user_log_ref(user_id)
+
+    if cacheable_scope:
+        cached_payload = await get_cached_answer(
+            user_id,
+            question,
+            k=cache_k,
+            source_type=request.source_type,
+            start_date=request.start_date,
+            end_date=request.end_date,
+        )
+        if cached_payload is not None:
+            return _build_cached_response(question, cached_payload, user_ref)
+
+    async def _compute_and_store() -> RAGAnswerResponse:
+        if cacheable_scope:
+            rechecked = await get_cached_answer(
+                user_id,
+                question,
+                k=cache_k,
+                source_type=request.source_type,
+                start_date=request.start_date,
+                end_date=request.end_date,
+            )
+            if rechecked is not None:
+                return _build_cached_response(question, rechecked, user_ref)
+
+            logger.info('{"event":"rag_cache_miss","user_ref":"%s"}', user_ref)
+
+>>>>>>> dev
         result = await answer_with_rag(
             question=question,
             k=request.k,
@@ -320,7 +463,39 @@ async def ask_knowledge_base(
             start_date=request.start_date,
             end_date=request.end_date,
         )
+<<<<<<< HEAD
         return RAGAnswerResponse.model_validate(result)
+=======
+        if cacheable_scope and _is_cacheable_rag_result(result):
+            await set_cached_answer(
+                user_id,
+                question,
+                answer=str(result["answer"]),
+                sources=list(result.get("sources") or []),
+                source_chunks=list(result.get("source_chunks") or []),
+                k=cache_k,
+                source_type=request.source_type,
+                start_date=request.start_date,
+                end_date=request.end_date,
+            )
+        return RAGAnswerResponse.model_validate({**result, "cached": False})
+
+    try:
+        if cacheable_scope:
+            sf_key = "|".join(
+                [
+                    user_id,
+                    normalize_question(question),
+                    str(cache_k),
+                    str(request.source_type),
+                    str(request.start_date),
+                    str(request.end_date),
+                ]
+            )
+            async with _singleflight_lock(sf_key):
+                return await _compute_and_store()
+        return await _compute_and_store()
+>>>>>>> dev
     except AllKeysExhausted:
         raise
     except LLMNotConfiguredError as exc:

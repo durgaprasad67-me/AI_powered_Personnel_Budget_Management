@@ -13,6 +13,62 @@ const pageLinks = [
   ["Import data", "/imports", "upload"],
 ];
 
+<<<<<<< HEAD
+=======
+function positionFloatingNoticeAvoidingFocus(el, preferredEdge = "bottom") {
+  if (!el) return;
+  el.classList.remove("at-top", "at-bottom");
+  el.style.maxHeight = "";
+
+  const vv = window.visualViewport;
+  const vvTop = vv ? vv.offsetTop : 0;
+  const vvH = vv ? vv.height : window.innerHeight;
+  const pad = 12;
+  el.style.maxHeight = `${Math.max(120, Math.floor(vvH - pad * 2))}px`;
+
+  const active = document.activeElement;
+  if (!active || (!["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && !active.isContentEditable)) {
+    return;
+  }
+  const activeRect = active.getBoundingClientRect();
+  if (activeRect.width === 0 && activeRect.height === 0) return;
+
+  const boxRect = el.getBoundingClientRect();
+  const overlapsActive = !(boxRect.bottom + 8 <= activeRect.top || boxRect.top - 8 >= activeRect.bottom);
+  if (!overlapsActive) return;
+
+  const spaceAbove = Math.max(0, activeRect.top - vvTop - pad * 2);
+  const spaceBelow = Math.max(0, (vvTop + vvH) - activeRect.bottom - pad * 2);
+
+  if (preferredEdge === "bottom") {
+    if (spaceAbove > spaceBelow && spaceAbove >= 60) {
+      el.classList.add("at-top");
+      el.style.maxHeight = `${Math.floor(spaceAbove)}px`;
+    }
+  } else if (spaceBelow >= spaceAbove && spaceBelow >= 72) {
+    el.classList.add("at-bottom");
+    el.style.maxHeight = `${Math.floor(spaceBelow)}px`;
+  } else if (spaceAbove >= 72) {
+    el.style.maxHeight = `${Math.floor(spaceAbove)}px`;
+  }
+}
+
+if (!window._finsightNoticeFocusSync) {
+  window._finsightNoticeFocusSync = true;
+  const syncVisibleNotices = () => {
+    const t = document.getElementById("toast");
+    if (t && t.classList.contains("show")) positionFloatingNoticeAvoidingFocus(t, "bottom");
+    const p = document.getElementById("topPopup");
+    if (p && p.classList.contains("show")) positionFloatingNoticeAvoidingFocus(p, "top");
+  };
+  document.addEventListener("focusin", syncVisibleNotices);
+  window.addEventListener("resize", syncVisibleNotices);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncVisibleNotices);
+  }
+}
+
+>>>>>>> dev
 window.FinSight = {
   getCurrentUserId: () => {
     return localStorage.getItem("finsight_user_id") || localStorage.getItem("user_id") || "default_dashboard_user";
@@ -116,7 +172,11 @@ window.FinSight = {
       toast._hasDismiss = true;
       toast.style.cursor = "pointer";
       toast.addEventListener("click", () => {
+<<<<<<< HEAD
         toast.classList.remove("show", "error", "success");
+=======
+        toast.classList.remove("show", "error", "success", "at-top");
+>>>>>>> dev
         window.clearTimeout(window.FinSight.toastTimer);
       });
     }
@@ -125,9 +185,16 @@ window.FinSight = {
     toast.classList.toggle("success", type === "success");
     toast.setAttribute("role", type === "error" ? "alert" : "status");
     toast.classList.add("show");
+<<<<<<< HEAD
     window.clearTimeout(window.FinSight.toastTimer);
     window.FinSight.toastTimer = window.setTimeout(() => {
       toast.classList.remove("show", "error", "success");
+=======
+    positionFloatingNoticeAvoidingFocus(toast, "bottom");
+    window.clearTimeout(window.FinSight.toastTimer);
+    window.FinSight.toastTimer = window.setTimeout(() => {
+      toast.classList.remove("show", "error", "success", "at-top");
+>>>>>>> dev
     }, 6500);
   },
   showTopPopup: ({ title, message, meta = [], type = "warning", duration = null }) => {
@@ -212,12 +279,20 @@ window.FinSight = {
     const textLen = (title || "").length + (message || "").length;
     const readDuration = duration || Math.max(7000, Math.min(18000, textLen * 75));
 
+<<<<<<< HEAD
+=======
+    positionFloatingNoticeAvoidingFocus(popup, "top");
+>>>>>>> dev
     FinSight.startTopPopupTimer(readDuration);
   },
   hideTopPopup: () => {
     const popup = document.getElementById("topPopup");
     if (!popup) return;
+<<<<<<< HEAD
     popup.classList.remove("show");
+=======
+    popup.classList.remove("show", "at-bottom");
+>>>>>>> dev
     window.clearTimeout(window.FinSight._topPopupTimer);
     window.cancelAnimationFrame(window.FinSight._topPopupAnimFrame);
     window.FinSight._topPopupPaused = false;
@@ -414,10 +489,18 @@ FinSight.notifications = {
   },
   checkBudgetAlerts: async () => {
     try {
+<<<<<<< HEAD
       const res = await FinSight.api("/budgets?limit=100");
       const budgets = res?.items || [];
       if (!budgets.length) return;
       const month = new Date().toISOString().slice(0, 7);
+=======
+      const nowDate = new Date();
+      const month = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}`;
+      const res = await FinSight.api(`/budgets?limit=100&month=${encodeURIComponent(month)}`);
+      const budgets = res?.items || [];
+      if (!budgets.length) return;
+>>>>>>> dev
       const thresholds = [50, 75, 100];
       const notifications = FinSight.notifications.read();
       const existing = new Set(notifications.map((item) => item.id));
@@ -537,6 +620,7 @@ function renderShell() {
       backdrop.className = "sidebar-backdrop";
       document.body.appendChild(backdrop);
     }
+<<<<<<< HEAD
     const closeSidebar = () => {
       sidebar.classList.remove("open");
       backdrop.classList.remove("active");
@@ -566,6 +650,53 @@ function renderShell() {
         closeSidebar();
       }
     });
+=======
+    if (menu) {
+      menu.setAttribute("aria-controls", "sidebar");
+      menu.setAttribute("aria-expanded", "false");
+    }
+    const closeSidebar = (returnFocus = false) => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("active");
+      document.body.classList.remove("sidebar-open");
+      menu?.setAttribute("aria-expanded", "false");
+      menu?.setAttribute("aria-label", "Open navigation");
+      if (returnFocus) menu?.focus();
+    };
+    if (menu && !menu._hasSidebarListener) {
+      menu._hasSidebarListener = true;
+      menu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = sidebar.classList.toggle("open");
+        backdrop.classList.toggle("active", isOpen);
+        document.body.classList.toggle("sidebar-open", isOpen);
+        menu.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        menu.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+      });
+    }
+    backdrop.addEventListener("click", () => closeSidebar(false));
+    sidebar.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => closeSidebar(false));
+    });
+    if (!document._hasSidebarOutsideListener) {
+      document._hasSidebarOutsideListener = true;
+      document.addEventListener("click", (e) => {
+        if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && (!menu || !menu.contains(e.target))) {
+          closeSidebar(false);
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && sidebar.classList.contains("open")) {
+          closeSidebar(true);
+        }
+      });
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
+          closeSidebar(false);
+        }
+      });
+    }
+>>>>>>> dev
 
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn && !logoutBtn._hasLogoutListener) {

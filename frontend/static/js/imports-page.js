@@ -489,11 +489,19 @@ function showDuplicateConfirmModal(data) {
         .map(
           (row) => `
         <tr>
+<<<<<<< HEAD
           <td>${escapeHTML(row.date || "—")}</td>
           <td><strong>${escapeHTML(row.description || "—")}</strong></td>
           <td>₹${Number(row.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
           <td><span class="badge type-badge ${escapeHTML(row.transaction_type || "expense")}">${escapeHTML(formatTypeLabel(row.transaction_type))}</span></td>
           <td><span class="badge category-badge">${escapeHTML(row.category || "General")}</span></td>
+=======
+          <td data-label="Date">${escapeHTML(row.date || "—")}</td>
+          <td data-label="Description"><strong>${escapeHTML(row.description || "—")}</strong></td>
+          <td data-label="Amount">₹${Number(row.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td data-label="Type"><span class="badge type-badge ${escapeHTML(row.transaction_type || "expense")}">${escapeHTML(formatTypeLabel(row.transaction_type))}</span></td>
+          <td data-label="Category"><span class="badge category-badge">${escapeHTML(row.category || "General")}</span></td>
+>>>>>>> dev
         </tr>
       `
         )
@@ -783,11 +791,19 @@ function renderRecordsTable(records, totalCount) {
                       })}`;
                 return `
                 <tr>
+<<<<<<< HEAD
                   <td><span class="date-cell">${escapeHTML(row.date || "—")}</span></td>
                   <td><strong>${escapeHTML(row.description || "—")}</strong></td>
                   <td><span class="badge category-badge">${escapeHTML(row.category || "General")}</span></td>
                   <td><span class="badge type-badge ${escapeHTML(type)}">${escapeHTML(formatTypeLabel(type))}</span></td>
                   <td class="amount-cell ${amountClass}">${amountPrefix}${escapeHTML(formattedMoney)}</td>
+=======
+                  <td data-label="Date"><span class="date-cell">${escapeHTML(row.date || "—")}</span></td>
+                  <td data-label="Description"><strong>${escapeHTML(row.description || "—")}</strong></td>
+                  <td data-label="Category"><span class="badge category-badge">${escapeHTML(row.category || "General")}</span></td>
+                  <td data-label="Type"><span class="badge type-badge ${escapeHTML(type)}">${escapeHTML(formatTypeLabel(type))}</span></td>
+                  <td data-label="Amount" class="amount-cell ${amountClass}">${amountPrefix}${escapeHTML(formattedMoney)}</td>
+>>>>>>> dev
                 </tr>
               `;
               })
@@ -825,8 +841,19 @@ function initImportPage() {
     clearBtn.addEventListener("click", clearFileInput);
   }
 
+<<<<<<< HEAD
   // Drag and Drop
   if (dropZone) {
+=======
+  // Drag, Drop, and Keyboard activation (tap works natively via <label for="importFile">)
+  if (dropZone) {
+    dropZone.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && fileInput) {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+>>>>>>> dev
     ["dragenter", "dragover"].forEach((eventName) => {
       dropZone.addEventListener(eventName, (e) => {
         e.preventDefault();

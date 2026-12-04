@@ -119,3 +119,34 @@ def test_import_happy_path_with_service_stubs(client, monkeypatch, overrides):
     )
     assert response.status_code == 201
     assert response.json()["imported_records"] == 1
+<<<<<<< HEAD
+=======
+
+
+def test_financial_goals_min_date_hides_past_keeps_present_and_future(
+    client, overrides
+):
+    goals_payloads = [
+        {"name": "Past Goal", "target_amount": 5000, "target_date": "2026-12-01"},
+        {"name": "Today Goal", "target_amount": 6000, "target_date": "2026-12-02"},
+        {"name": "Future Goal", "target_amount": 7000, "target_date": "2027-03-15"},
+        {"name": "Open Goal", "target_amount": 8000, "target_date": None},
+    ]
+    for payload in goals_payloads:
+        res = client.post("/api/v1/financial-goals", json=payload)
+        assert res.status_code == 201
+
+    all_res = client.get("/api/v1/financial-goals")
+    assert all_res.status_code == 200
+    assert all_res.json()["total"] == 4
+
+    filtered_res = client.get("/api/v1/financial-goals?min_date=2026-12-02")
+    assert filtered_res.status_code == 200
+    data = filtered_res.json()
+    assert data["total"] == 3
+    assert {g["name"] for g in data["items"]} == {
+        "Today Goal",
+        "Future Goal",
+        "Open Goal",
+    }
+>>>>>>> dev

@@ -162,6 +162,38 @@ const amount = (value) => currency.format(Number(value || 0));
    Toast Notifications
 ========================================= */
 
+<<<<<<< HEAD
+=======
+function positionDashboardToastAvoidingFocus(toast) {
+  if (!toast) return;
+  toast.classList.remove("at-top");
+  toast.style.maxHeight = "";
+  const vv = window.visualViewport;
+  const vvTop = vv ? vv.offsetTop : 0;
+  const vvH = vv ? vv.height : window.innerHeight;
+  const pad = 12;
+  toast.style.maxHeight = `${Math.max(120, Math.floor(vvH - pad * 2))}px`;
+
+  const active = document.activeElement;
+  if (!active || (!["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && !active.isContentEditable)) {
+    return;
+  }
+  const activeRect = active.getBoundingClientRect();
+  if (activeRect.width === 0 && activeRect.height === 0) return;
+
+  const boxRect = toast.getBoundingClientRect();
+  const overlaps = !(boxRect.bottom + 8 <= activeRect.top || boxRect.top - 8 >= activeRect.bottom);
+  if (!overlaps) return;
+
+  const spaceAbove = Math.max(0, activeRect.top - vvTop - pad * 2);
+  const spaceBelow = Math.max(0, (vvTop + vvH) - activeRect.bottom - pad * 2);
+  if (spaceAbove > spaceBelow && spaceAbove >= 60) {
+    toast.classList.add("at-top");
+    toast.style.maxHeight = `${Math.floor(spaceAbove)}px`;
+  }
+}
+
+>>>>>>> dev
 function showToast(message) {
   const toast = getElement("toast");
 
@@ -174,20 +206,40 @@ function showToast(message) {
     toast._hasDismissListener = true;
     toast.style.cursor = "pointer";
     toast.addEventListener("click", () => {
+<<<<<<< HEAD
       toast.classList.remove("show", "error");
       clearTimeout(toastTimeout);
     });
+=======
+      toast.classList.remove("show", "error", "at-top");
+      clearTimeout(toastTimeout);
+    });
+    const syncToast = () => {
+      if (toast.classList.contains("show")) positionDashboardToastAvoidingFocus(toast);
+    };
+    document.addEventListener("focusin", syncToast);
+    window.addEventListener("resize", syncToast);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", syncToast);
+>>>>>>> dev
   }
 
   toast.textContent = message;
   toast.classList.add("error");
   toast.setAttribute("role", "alert");
   toast.classList.add("show");
+<<<<<<< HEAD
+=======
+  positionDashboardToastAvoidingFocus(toast);
+>>>>>>> dev
 
   clearTimeout(toastTimeout);
 
   toastTimeout = setTimeout(() => {
+<<<<<<< HEAD
     toast.classList.remove("show", "error");
+=======
+    toast.classList.remove("show", "error", "at-top");
+>>>>>>> dev
   }, 6500);
 }
 
@@ -461,6 +513,11 @@ function renderCashflowChart(labels, historyData) {
     ];
   }
 
+<<<<<<< HEAD
+=======
+  const cfg = getDashboardChartResponsiveConfig();
+
+>>>>>>> dev
   cashflowChartInstance = new Chart(canvas, {
     type: "bar",
 
@@ -482,10 +539,18 @@ function renderCashflowChart(labels, historyData) {
         legend: {
           position: "bottom",
           labels: {
+<<<<<<< HEAD
             font: { family: "DM Sans", size: 11 },
             color: "#56636d",
             usePointStyle: true,
             boxWidth: 8,
+=======
+            font: { family: "DM Sans", size: cfg.legendFontSize },
+            color: "#56636d",
+            usePointStyle: true,
+            boxWidth: cfg.legendBoxWidth,
+            padding: cfg.legendPadding,
+>>>>>>> dev
           },
         },
 
@@ -510,7 +575,13 @@ function renderCashflowChart(labels, historyData) {
             color: "rgba(224, 231, 230, 0.7)",
           },
           ticks: {
+<<<<<<< HEAD
             font: { family: "DM Sans", size: 11 },
+=======
+            autoSkip: true,
+            maxTicksLimit: cfg.yMaxTicksLimit,
+            font: { family: "DM Sans", size: cfg.yTickFontSize },
+>>>>>>> dev
             color: "#7f8b96",
             callback(value) {
               return currency.format(value);
@@ -522,7 +593,14 @@ function renderCashflowChart(labels, historyData) {
             display: false,
           },
           ticks: {
+<<<<<<< HEAD
             font: { family: "Manrope", size: 11, weight: "600" },
+=======
+            autoSkip: true,
+            maxTicksLimit: cfg.xMaxTicksLimit,
+            maxRotation: cfg.xMaxRotation,
+            font: { family: "Manrope", size: cfg.xTickFontSize, weight: "600" },
+>>>>>>> dev
             color: "#17202d",
           },
         },
@@ -531,6 +609,49 @@ function renderCashflowChart(labels, historyData) {
   });
 }
 
+<<<<<<< HEAD
+=======
+function getDashboardChartResponsiveConfig() {
+  const compact = window.innerWidth <= 768;
+  const narrow = window.innerWidth <= 480;
+  return {
+    legendFontSize: compact ? 10 : 11,
+    legendBoxWidth: compact ? 7 : 8,
+    legendPadding: compact ? 10 : 12,
+    yTickFontSize: narrow ? 9.5 : compact ? 10 : 11,
+    yMaxTicksLimit: compact ? 5 : 8,
+    xTickFontSize: narrow ? 9.5 : compact ? 10 : 11,
+    xMaxTicksLimit: narrow ? 4 : compact ? 6 : undefined,
+    xMaxRotation: compact ? 30 : 0,
+  };
+}
+
+function syncDashboardChartsViewport() {
+  if (cashflowChartInstance) {
+    const cfg = getDashboardChartResponsiveConfig();
+    const { legend } = cashflowChartInstance.options.plugins;
+    const { x, y } = cashflowChartInstance.options.scales;
+    legend.position = "bottom";
+    legend.labels.font.size = cfg.legendFontSize;
+    legend.labels.boxWidth = cfg.legendBoxWidth;
+    legend.labels.padding = cfg.legendPadding;
+    y.ticks.autoSkip = true;
+    y.ticks.maxTicksLimit = cfg.yMaxTicksLimit;
+    y.ticks.font.size = cfg.yTickFontSize;
+    x.ticks.autoSkip = true;
+    x.ticks.maxTicksLimit = cfg.xMaxTicksLimit;
+    x.ticks.maxRotation = cfg.xMaxRotation;
+    x.ticks.font.size = cfg.xTickFontSize;
+    cashflowChartInstance.resize();
+    cashflowChartInstance.update("none");
+  }
+  if (spendingChartInstance) {
+    spendingChartInstance.resize();
+    spendingChartInstance.update("none");
+  }
+}
+
+>>>>>>> dev
 /* =========================================
    Spending & Distribution Doughnut Chart
 ========================================= */
@@ -583,7 +704,11 @@ function renderSpendingChart(summary = dashboardData) {
 
     const rawCats = summary.inflow_categories || (summary.total_income ? { Income: summary.total_income } : {});
     entries = Object.entries(rawCats).filter(([, val]) => Number(val) > 0);
+<<<<<<< HEAD
     totalAmount = Number(summary.total_cash_inflow || summary.total_income || 0);
+=======
+    totalAmount = Number(summary.total_cash_inflow ?? summary.total_income ?? 0);
+>>>>>>> dev
     colors = entries.map((_, i) => OVERVIEW_CHART_COLORS[i % OVERVIEW_CHART_COLORS.length]);
 
   } else {
@@ -594,7 +719,11 @@ function renderSpendingChart(summary = dashboardData) {
 
     const rawCats = summary.outflow_categories || summary.category_breakdown || {};
     entries = Object.entries(rawCats).filter(([, val]) => Number(val) > 0);
+<<<<<<< HEAD
     totalAmount = Number(summary.total_cash_outflow || summary.total_expenses || 0);
+=======
+    totalAmount = Number(summary.total_cash_outflow ?? summary.total_expenses ?? 0);
+>>>>>>> dev
     colors = entries.map((_, i) => OVERVIEW_CHART_COLORS[i % OVERVIEW_CHART_COLORS.length]);
   }
 
@@ -672,6 +801,32 @@ function renderDashboardLists(data) {
   }
 }
 
+<<<<<<< HEAD
+=======
+const DASHBOARD_CASH_INFLOW_TYPES = new Set(["income", "investment_return", "loan_taken", "loan_collected"]);
+const DASHBOARD_CASH_OUTFLOW_TYPES = new Set(["expense", "investment", "loan_repaid", "loan_given"]);
+const DASHBOARD_TYPE_LABELS = {
+  income: "Income",
+  expense: "Expense",
+  investment: "Investment",
+  investment_return: "Investment return",
+  loan_taken: "Loan taken",
+  loan_repaid: "Loan repaid",
+  loan_given: "Loan given",
+  loan_collected: "Loan collected",
+};
+const DASHBOARD_TYPE_BADGE_CLASSES = {
+  income: "badge success",
+  expense: "badge danger",
+  investment: "badge purple",
+  investment_return: "badge info",
+  loan_taken: "badge warning",
+  loan_repaid: "badge pink",
+  loan_given: "badge cyan",
+  loan_collected: "badge indigo",
+};
+
+>>>>>>> dev
 function renderTransactions(transactions) {
   const list = getElement("transactionList");
 
@@ -689,6 +844,7 @@ function renderTransactions(transactions) {
     const icon = document.createElement("div");
     const iconElement = document.createElement("i");
     const details = document.createElement("div");
+<<<<<<< HEAD
     const name = document.createElement("div");
     const meta = document.createElement("div");
     const transactionAmount = document.createElement("div");
@@ -702,25 +858,60 @@ function renderTransactions(transactions) {
     );
     name.className = "tx-name";
     name.textContent = transaction.category || "Uncategorized";
+=======
+    const nameRow = document.createElement("div");
+    const name = document.createElement("div");
+    const typeBadge = document.createElement("span");
+    const meta = document.createElement("div");
+    const transactionAmount = document.createElement("div");
+    const typeKey = String(transaction.transaction_type || "").toLowerCase();
+    const isInflow = DASHBOARD_CASH_INFLOW_TYPES.has(typeKey)
+      || (!DASHBOARD_CASH_OUTFLOW_TYPES.has(typeKey) && typeKey === "income");
+
+    item.className = "transaction";
+    icon.className = `tx-icon ${isInflow ? "green" : "coral"}`;
+    iconElement.setAttribute(
+      "data-lucide",
+      isInflow ? "arrow-down-left" : "arrow-up-right",
+    );
+    nameRow.className = "tx-name-row";
+    name.className = "tx-name";
+    name.textContent = transaction.category || "Uncategorized";
+    typeBadge.className = `tx-type-badge ${DASHBOARD_TYPE_BADGE_CLASSES[typeKey] || "badge"}`;
+    typeBadge.textContent = DASHBOARD_TYPE_LABELS[typeKey] || typeKey.replaceAll("_", " ") || "Transaction";
+    nameRow.append(name, typeBadge);
+>>>>>>> dev
     meta.className = "tx-meta";
     meta.textContent = `${transaction.description || "Transaction"} · ${
       transaction.date || ""
     }`;
     transactionAmount.className =
+<<<<<<< HEAD
       `tx-amount ${isIncome ? "income" : "expense"}`;
     transactionAmount.textContent =
       `${isIncome ? "+" : "-"}${amount(transaction.amount)}`;
 
     icon.appendChild(iconElement);
     details.append(name, meta);
+=======
+      `tx-amount ${isInflow ? "amount-inflow income" : "amount-outflow expense"}`;
+    transactionAmount.textContent =
+      `${isInflow ? "+" : "-"}${amount(transaction.amount)}`;
+
+    icon.appendChild(iconElement);
+    details.append(nameRow, meta);
+>>>>>>> dev
     item.append(icon, details, transactionAmount);
 
     list.appendChild(item);
   });
 }
 
+<<<<<<< HEAD
 const DASHBOARD_CASH_OUTFLOW_TYPES = new Set(["expense", "investment", "loan_repaid", "loan_given"]);
 
+=======
+>>>>>>> dev
 function renderBudgets(budgets, categoryBreakdown, transactions = []) {
   const list = getElement("budgetList");
 
@@ -1104,19 +1295,41 @@ function initializeMobileMenu() {
     document.body.appendChild(backdrop);
   }
 
+<<<<<<< HEAD
   const closeSidebar = () => {
     sidebar.classList.remove("open");
     backdrop.classList.remove("active");
     document.body.classList.remove("sidebar-open");
     menuButton.setAttribute("aria-label", "Open navigation");
+=======
+  menuButton.setAttribute("aria-controls", "sidebar");
+  menuButton.setAttribute("aria-expanded", "false");
+
+  const closeSidebar = (returnFocus = false) => {
+    sidebar.classList.remove("open");
+    backdrop.classList.remove("active");
+    document.body.classList.remove("sidebar-open");
+    menuButton.setAttribute("aria-expanded", "false");
+    menuButton.setAttribute("aria-label", "Open navigation");
+    if (returnFocus) menuButton.focus();
+>>>>>>> dev
   };
 
   if (!menuButton._hasSidebarListener) {
     menuButton._hasSidebarListener = true;
+<<<<<<< HEAD
     menuButton.addEventListener("click", () => {
       const isOpen = sidebar.classList.toggle("open");
       backdrop.classList.toggle("active", isOpen);
       document.body.classList.toggle("sidebar-open", isOpen);
+=======
+    menuButton.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = sidebar.classList.toggle("open");
+      backdrop.classList.toggle("active", isOpen);
+      document.body.classList.toggle("sidebar-open", isOpen);
+      menuButton.setAttribute("aria-expanded", isOpen ? "true" : "false");
+>>>>>>> dev
       menuButton.setAttribute(
         "aria-label",
         isOpen ? "Close navigation" : "Open navigation",
@@ -1124,6 +1337,7 @@ function initializeMobileMenu() {
     });
   }
 
+<<<<<<< HEAD
   backdrop.addEventListener("click", closeSidebar);
   sidebar.querySelectorAll(".nav a").forEach((link) => {
     link.addEventListener("click", closeSidebar);
@@ -1138,6 +1352,30 @@ function initializeMobileMenu() {
       closeSidebar();
     }
   });
+=======
+  backdrop.addEventListener("click", () => closeSidebar(false));
+  sidebar.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => closeSidebar(false));
+  });
+  if (!document._hasDashboardSidebarListener) {
+    document._hasDashboardSidebarListener = true;
+    document.addEventListener("click", (e) => {
+      if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && !menuButton.contains(e.target)) {
+        closeSidebar(false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && sidebar.classList.contains("open")) {
+        closeSidebar(true);
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
+        closeSidebar(false);
+      }
+    });
+  }
+>>>>>>> dev
 }
 
 /* =========================================
@@ -1442,6 +1680,16 @@ document.addEventListener("DOMContentLoaded", () => {
   initializeNotifications();
   initializeProfileButton();
   initializeChartControls();
+<<<<<<< HEAD
+=======
+  let chartResizeTimer = null;
+  const onChartViewportChange = () => {
+    window.clearTimeout(chartResizeTimer);
+    chartResizeTimer = window.setTimeout(syncDashboardChartsViewport, 120);
+  };
+  window.addEventListener("resize", onChartViewportChange);
+  window.addEventListener("orientationchange", onChartViewportChange);
+>>>>>>> dev
   initializeLogout();
   loadCurrentUserProfile();
 

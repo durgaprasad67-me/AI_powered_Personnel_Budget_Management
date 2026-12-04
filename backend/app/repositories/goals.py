@@ -62,10 +62,24 @@ class GoalRepository:
         filters: dict[str, Any],
         user_id: str = DEFAULT_CURRENT_USER_ID,
         *,
+<<<<<<< HEAD
         limit: int,
         skip: int,
     ) -> tuple[list[dict[str, Any]], int]:
         scoped = _scoped_filter(filters, user_id)
+=======
+        min_date: str | None = None,
+        limit: int,
+        skip: int,
+    ) -> tuple[list[dict[str, Any]], int]:
+        effective_filters = dict(filters)
+        if min_date:
+            effective_filters["$or"] = [
+                {"target_date": {"$gte": min_date}},
+                {"target_date": None},
+            ]
+        scoped = _scoped_filter(effective_filters, user_id)
+>>>>>>> dev
         total = await self.collection.count_documents(scoped)
         cursor = self.collection.find(scoped).sort("_id", -1).skip(skip).limit(limit)
         items = [serialize_goal(document) async for document in cursor]
