@@ -4,6 +4,10 @@ services:
     command:
       [
         "redis-server",
+        "--bind",
+        "0.0.0.0",
+        "--protected-mode",
+        "yes",
         "--maxmemory",
         "128mb",
         "--maxmemory-policy",

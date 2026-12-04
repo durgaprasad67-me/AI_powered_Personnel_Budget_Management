@@ -2,10 +2,16 @@ import asyncio
 import fnmatch
 import time
 
+import pytest
 from app.api.deps import get_current_user
 from app.core import rag_cache
 from app.core.config import get_settings
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def _reset_rag_cache_circuit(monkeypatch):
+    monkeypatch.setattr(rag_cache, "_circuit_open_until", 0.0)
 
 
 class _FakeAsyncRedis:
@@ -35,6 +41,13 @@ class _FakeAsyncRedis:
         nxt = current + 1
         self.store[key] = (str(nxt), None)
         return nxt
+
+    async def expire(self, key: str, seconds: int) -> bool:
+        self._maybe_fail("expire")
+        if key in self.store:
+            self.store[key] = (self.store[key][0], seconds)
+            return True
+        return False
 
     async def scan_iter(self, match: str = "*"):
         self._maybe_fail("scan_iter")
@@ -121,6 +134,16 @@ class _LocalTestRESPServer:
                     nxt = cur + delta
                     self.store[args[1]] = (str(nxt), None)
                     writer.write(f":{nxt}\r\n".encode("ascii"))
+                elif cmd == "EXPIRE":
+                    key = args[1]
+                    if key in self.store:
+                        self.store[key] = (
+                            self.store[key][0],
+                            time.time() + int(args[2]),
+                        )
+                        writer.write(b":1\r\n")
+                    else:
+                        writer.write(b":0\r\n")
                 elif cmd == "DEL":
                     deleted = sum(1 for k in args[1:] if self.store.pop(k, None))
                     writer.write(f":{deleted}\r\n".encode("ascii"))
@@ -346,4 +369,113 @@ async def test_rag_endpoint_continues_normally_when_redis_stops(monkeypatch):
     finally:
         await rag_cache.close_redis()
         app.dependency_overrides.clear()
+        get_settings.cache_clear()
+
+
+def test_normalize_question_preserves_decimals_currencies_indic_and_emojis():
+    assert rag_cache.normalize_question(
+        "Did I spend 100.50 on coffee?"
+    ) != rag_cache.normalize_question("Did I spend 10050 on coffee?")
+    assert rag_cache.normalize_question(
+        "Did I spend $100?"
+    ) != rag_cache.normalize_question("Did I spend ₹100?")
+    assert "\u0c3e" in rag_cache.normalize_question("నా ఖర్చు ఎంత?")
+    assert "\u093e" in rag_cache.normalize_question("मेरा खर्च कितना है?")
+    assert rag_cache.normalize_question("💰❓") != rag_cache.normalize_question("🍕🚗")
+
+
+def test_rag_endpoint_never_caches_paraphrased_refusals(client, monkeypatch):
+    fake_redis = _FakeAsyncRedis()
+    monkeypatch.setattr(rag_cache, "_redis_client", fake_redis)
+    monkeypatch.setattr(rag_cache, "_circuit_open_until", 0.0)
+
+    async def refusal_rag(*, question, k, user_id, **kwargs):
+        return {
+            "question": question,
+            "answer": "Sorry, I couldn't find any matching transactions in your records.",
+            "sources": [],
+            "source_chunks": [],
+        }
+
+    monkeypatch.setattr("app.api.v1.endpoints.rag.answer_with_rag", refusal_rag)
+
+    res1 = client.post("/api/v1/ai/rag/ask", json={"question": "Any crypto trades?"})
+    res2 = client.post("/api/v1/ai/rag/ask", json={"question": "Any crypto trades?"})
+    assert res1.status_code == 200 and res1.json()["cached"] is False
+    assert res2.status_code == 200 and res2.json()["cached"] is False
+    assert fake_redis.store == {}
+
+
+async def test_rag_endpoint_singleflight_prevents_cache_stampede(
+    overrides, monkeypatch
+):
+    import httpx
+
+    fake_redis = _FakeAsyncRedis()
+    monkeypatch.setattr(rag_cache, "_redis_client", fake_redis)
+    monkeypatch.setattr(rag_cache, "_circuit_open_until", 0.0)
+
+    llm_calls = 0
+
+    async def slow_rag(*, question, k, user_id, **kwargs):
+        nonlocal llm_calls
+        llm_calls += 1
+        await asyncio.sleep(0.1)
+        return {
+            "question": question,
+            "answer": "Computed once: ₹4,200.00",
+            "sources": ["ledger.csv"],
+            "source_chunks": [],
+        }
+
+    monkeypatch.setattr("app.api.v1.endpoints.rag.answer_with_rag", slow_rag)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://127.0.0.1:8000",
+    ) as http_client:
+        responses = await asyncio.gather(
+            *[
+                http_client.post(
+                    "/api/v1/ai/rag/ask",
+                    json={"question": "Concurrent cold question?"},
+                )
+                for _ in range(10)
+            ]
+        )
+
+    assert all(r.status_code == 200 for r in responses)
+    assert llm_calls == 1
+    assert sum(1 for r in responses if r.json()["cached"] is True) == 9
+
+
+async def test_rag_cache_circuit_breaker_and_lazy_reconnect(monkeypatch):
+    server = _LocalTestRESPServer()
+    port = await server.start()
+    monkeypatch.setenv("REDIS_ENABLED", "true")
+    monkeypatch.setenv("REDIS_URL", f"redis://127.0.0.1:{port}/0")
+    monkeypatch.setenv("CACHE_TTL_SECONDS", "3600")
+    monkeypatch.setattr(rag_cache, "_CIRCUIT_COOLDOWN_SECONDS", 0.1)
+    get_settings.cache_clear()
+
+    try:
+        # Stop server before init_redis so client starts disconnected
+        await server.stop()
+        await rag_cache.init_redis()
+        assert rag_cache.get_redis_client() is None
+
+        # Bring server up while circuit cooldown elapses
+        server = _LocalTestRESPServer()
+        server.port = port
+        server.server = await asyncio.start_server(server._handle, "127.0.0.1", port)
+        await asyncio.sleep(0.15)
+
+        await rag_cache.set_cached_answer(
+            "reconnect_u", "What is my balance?", answer="₹100", sources=[]
+        )
+        hit = await rag_cache.get_cached_answer("reconnect_u", "What is my balance?")
+        assert hit is not None and hit["answer"] == "₹100"
+    finally:
+        await rag_cache.close_redis()
+        await server.stop()
         get_settings.cache_clear()

@@ -277,7 +277,7 @@ function selectedTransactions() {
   });
 }
 
-function setPeriodMode(mode) {
+function setPeriodMode(mode, { preserveEmpty = false } = {}) {
   activePeriodMode = mode;
   const currentToday = today();
   const curMonth = currentToday.slice(0, 7);
@@ -288,7 +288,7 @@ function setPeriodMode(mode) {
     tx$("periodYearly")?.classList.remove("active");
     if (tx$("month")) {
       tx$("month").style.display = "";
-      if (!tx$("month").value) tx$("month").value = curMonth;
+      if (!preserveEmpty && !tx$("month").value) tx$("month").value = curMonth;
     }
     if (tx$("year")) {
       tx$("year").style.display = "none";
@@ -298,7 +298,7 @@ function setPeriodMode(mode) {
     tx$("periodMonthly")?.classList.remove("active");
     if (tx$("year")) {
       tx$("year").style.display = "";
-      if (!tx$("year").value) tx$("year").value = curYear;
+      if (!preserveEmpty && !tx$("year").value) tx$("year").value = curYear;
     }
     if (tx$("month")) {
       tx$("month").style.display = "none";
@@ -332,9 +332,9 @@ function renderTransactionStats(items) {
     .join("");
 }
 
-function renderCategoryOptions(type = "") {
+function renderCategoryOptions(type = "", { reset = false } = {}) {
   const category = tx$("category");
-  const selected = category.value;
+  const selected = reset ? "" : category.value;
   const allowedCategories = type
     ? (CATEGORIES_BY_TYPE[type] || [])
     : CATEGORY_OPTIONS;
@@ -702,12 +702,12 @@ tx$("year")?.addEventListener("input", () => { currentPage = 1; renderTransactio
 tx$("year")?.addEventListener("change", () => { currentPage = 1; renderTransactions(); });
 tx$("clearFilters").addEventListener("click", () => {
   exactAmountOnly = false;
-  tx$("search").value = "";
-  tx$("type").value = "";
-  renderCategoryOptions();
-  setPeriodMode("month");
-  if (tx$("month")) tx$("month").value = today().slice(0, 7);
-  if (tx$("year")) tx$("year").value = today().slice(0, 4);
+  if (tx$("search")) tx$("search").value = "";
+  if (tx$("type")) tx$("type").value = "";
+  renderCategoryOptions("", { reset: true });
+  if (tx$("month")) tx$("month").value = "";
+  if (tx$("year")) tx$("year").value = "";
+  setPeriodMode("month", { preserveEmpty: true });
   currentPage = 1;
   renderTransactions();
 });

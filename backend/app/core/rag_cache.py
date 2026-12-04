@@ -3,7 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import re
+import time
+import unicodedata
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -15,6 +16,8 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 _redis_client: Redis | None = None
+_circuit_open_until: float = 0.0
+_CIRCUIT_COOLDOWN_SECONDS: float = 15.0
 
 
 def get_redis_client() -> Redis | None:
@@ -22,14 +25,28 @@ def get_redis_client() -> Redis | None:
     return _redis_client
 
 
+def _is_circuit_open() -> bool:
+    return time.monotonic() < _circuit_open_until
+
+
+def _trip_circuit(exc: Exception) -> None:
+    global _circuit_open_until
+    if isinstance(exc, (ConnectionError, TimeoutError, OSError)) or (
+        "connection" in type(exc).__name__.lower()
+        or "timeout" in type(exc).__name__.lower()
+    ):
+        _circuit_open_until = time.monotonic() + _CIRCUIT_COOLDOWN_SECONDS
+
+
 async def init_redis() -> Redis | None:
     """Initialize the optional async Redis client with 1s timeouts and ping check."""
-    global _redis_client
+    global _redis_client, _circuit_open_until
     settings = get_settings()
 
     if not settings.redis_enabled:
         logger.info("Redis RAG cache disabled (REDIS_ENABLED=false).")
         _redis_client = None
+        _circuit_open_until = 0.0
         return None
 
     raw_url = (
@@ -53,6 +70,7 @@ async def init_redis() -> Redis | None:
         )
         await client.ping()
         _redis_client = client
+        _circuit_open_until = 0.0
         logger.info("Redis RAG cache connected successfully.")
         return client
     except Exception as exc:
@@ -66,14 +84,16 @@ async def init_redis() -> Redis | None:
             except Exception:
                 pass
         _redis_client = None
+        _circuit_open_until = time.monotonic() + _CIRCUIT_COOLDOWN_SECONDS
         return None
 
 
 async def close_redis() -> None:
     """Close the active Redis client gracefully if initialized."""
-    global _redis_client
+    global _redis_client, _circuit_open_until
     client = _redis_client
     _redis_client = None
+    _circuit_open_until = 0.0
     if client is None:
         return
     try:
@@ -82,11 +102,45 @@ async def close_redis() -> None:
         logger.warning("Error while closing Redis client (%s).", type(exc).__name__)
 
 
+async def _ensure_client() -> Redis | None:
+    """Return active Redis client, or lazily reconnect after cooldown when enabled."""
+    if _is_circuit_open():
+        return None
+    if _redis_client is not None:
+        return _redis_client
+    if not get_settings().redis_enabled:
+        return None
+    return await init_redis()
+
+
 def normalize_question(question: str) -> str:
-    """Normalize a question by lowercasing, stripping, removing punctuation, and collapsing spaces."""
-    lowered = (question or "").strip().lower()
-    without_punct = re.sub(r"[^\w\s]", "", lowered)
-    return " ".join(without_punct.split())
+    """Normalize question case/spacing while preserving decimals, currency, emojis, and Indic marks."""
+    lowered = unicodedata.normalize("NFC", (question or "").strip().lower())
+    if not lowered:
+        return ""
+    cleaned: list[str] = []
+    length = len(lowered)
+    for idx, ch in enumerate(lowered):
+        if ch in ("'", "\u2019"):
+            continue
+        if (
+            ch == "."
+            and 0 < idx < length - 1
+            and lowered[idx - 1].isdigit()
+            and lowered[idx + 1].isdigit()
+        ):
+            cleaned.append(ch)
+            continue
+        if ch.isspace():
+            cleaned.append(" ")
+            continue
+        cat = unicodedata.category(ch)
+        if cat[0] in ("L", "N", "M") or cat in ("Sc", "So"):
+            cleaned.append(ch)
+        else:
+            cleaned.append(" ")
+    normalized = " ".join("".join(cleaned).split())
+    return normalized if normalized else " ".join(lowered.split())
 
 
 def _hash_question_payload(
@@ -140,7 +194,7 @@ def build_rag_cache_key(
 
 
 async def _get_user_data_version(user_id: str) -> str:
-    client = _redis_client
+    client = await _ensure_client()
     clean_uid = (user_id or "").strip()
     if client is None or not clean_uid:
         return "0"
@@ -148,6 +202,7 @@ async def _get_user_data_version(user_id: str) -> str:
         val = await client.get(f"ver:{clean_uid}")
         return str(val) if val is not None else "0"
     except Exception as exc:
+        _trip_circuit(exc)
         logger.warning(
             "Redis read data version failed (%s); using default version.",
             type(exc).__name__,
@@ -192,7 +247,7 @@ async def get_cached_answer(
     end_date: date | None = None,
 ) -> dict[str, Any] | None:
     """Fetch cached RAG payload for `(user_id, question)`, failing open as None."""
-    client = _redis_client
+    client = await _ensure_client()
     clean_uid = (user_id or "").strip()
     if client is None or not clean_uid:
         return None
@@ -205,6 +260,8 @@ async def get_cached_answer(
             start_date=start_date,
             end_date=end_date,
         )
+        if _is_circuit_open():
+            return None
         raw = await client.get(key)
         if not raw:
             return None
@@ -213,6 +270,7 @@ async def get_cached_answer(
             return None
         return parsed
     except Exception as exc:
+        _trip_circuit(exc)
         logger.warning("Redis cache get failed open (%s).", type(exc).__name__)
         return None
 
@@ -230,7 +288,7 @@ async def set_cached_answer(
     end_date: date | None = None,
 ) -> None:
     """Store RAG answer payload in Redis with EX=CACHE_TTL_SECONDS, failing open."""
-    client = _redis_client
+    client = await _ensure_client()
     clean_uid = (user_id or "").strip()
     if client is None or not clean_uid:
         return
@@ -244,6 +302,8 @@ async def set_cached_answer(
             start_date=start_date,
             end_date=end_date,
         )
+        if _is_circuit_open():
+            return
         payload: dict[str, Any] = {
             "answer": answer,
             "sources": list(sources),
@@ -257,18 +317,23 @@ async def set_cached_answer(
             ex=ttl,
         )
     except Exception as exc:
+        _trip_circuit(exc)
         logger.warning("Redis cache set failed open (%s).", type(exc).__name__)
 
 
 async def invalidate_user_cache(user_id: str) -> None:
     """Bump a user's cache version via `INCR ver:{user_id}`, failing open."""
-    client = _redis_client
+    client = await _ensure_client()
     clean_uid = (user_id or "").strip()
     if client is None or not clean_uid:
         return
     try:
-        await client.incr(f"ver:{clean_uid}")
+        ver_key = f"ver:{clean_uid}"
+        await client.incr(ver_key)
+        ver_ttl = max(int(get_settings().cache_ttl_seconds) * 24, 86400)
+        await client.expire(ver_key, ver_ttl)
     except Exception as exc:
+        _trip_circuit(exc)
         logger.warning(
             "Redis cache invalidation failed open (%s).",
             type(exc).__name__,
@@ -277,7 +342,7 @@ async def invalidate_user_cache(user_id: str) -> None:
 
 async def delete_user_cache(user_id: str) -> None:
     """Delete all `rag:{user_id}:*` keys and `ver:{user_id}`, failing open."""
-    client = _redis_client
+    client = await _ensure_client()
     clean_uid = (user_id or "").strip()
     if client is None or not clean_uid:
         return
@@ -292,4 +357,5 @@ async def delete_user_cache(user_id: str) -> None:
             await client.delete(*batch)
         await client.delete(f"ver:{clean_uid}")
     except Exception as exc:
+        _trip_circuit(exc)
         logger.warning("Redis cache deletion failed open (%s).", type(exc).__name__)
