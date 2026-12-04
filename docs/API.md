@@ -26,26 +26,38 @@ All endpoints are **protected by default**. Only health checks and public auth r
 
 ### Sign-In, Request & Refresh Workflow
 
-```mermaid
-sequenceDiagram
-    participant Client as Browser / API Client
-    participant API as FastAPI + Middleware
-    participant DB as MongoDB (sessions)
+```text
++-----------------------------------------------------------------------------------+
+|                        1. REGISTER & SIGN-IN FLOW                                 |
++-----------------------------------------------------------------------------------+
 
-    Client->>API: POST /api/v1/auth/register (username, email, password)
-    API-->>Client: 201 Created (account created; no cookies set yet)
+  [Browser / Client]
+         |
+         |--- (1) POST /api/v1/auth/register (username, email, password)
+         |         +---> [FastAPI] ---> Creates user in MongoDB (Argon2id hash)
+         |<-- 201 Created (No cookies set yet)
+         |
+         |--- (2) POST /api/v1/auth/login (identifier, password, remember_me)
+         |         +---> [FastAPI] ---> Saves session in MongoDB `sessions`
+         |<-- 200 OK + Sets 3 Cookies:
+         |         * access_token  (HttpOnly, 15 min JWT)
+         |         * refresh_token (HttpOnly, 7d or 30d)
+         |         * csrf_token    (Readable by JS, echoed in headers)
 
-    Client->>API: POST /api/v1/auth/login (identifier, password, remember_me)
-    API->>DB: Store hashed refresh token & session metadata
-    API-->>Client: 200 OK + Set-Cookie (access_token, refresh_token, csrf_token)
++-----------------------------------------------------------------------------------+
+|                     2. PROTECTED REQUESTS & TOKEN REFRESH                         |
++-----------------------------------------------------------------------------------+
 
-    Client->>API: POST /api/v1/transactions (Cookies + X-CSRF-Token header)
-    API->>DB: Verify active session & match CSRF token
-    API-->>Client: 201 Created
-
-    Client->>API: POST /api/v1/auth/refresh (refresh_token + X-CSRF-Token)
-    API->>DB: Rotate refresh token hash (revokes session on replay)
-    API-->>Client: 200 OK + Rotated Cookies
+  [Browser / Client]
+         |
+         |--- (3) POST /api/v1/transactions (Cookies + X-CSRF-Token header)
+         |         +---> [SlowAPI] -> [CSRF Check] -> [JWT + MongoDB Session]
+         |<-- 201 Created (Transaction saved)
+         |
+         |--- (4) POST /api/v1/auth/refresh (refresh_token + X-CSRF-Token)
+         |         +---> [FastAPI] ---> Rotates token hash in MongoDB
+         |         |     (If old token replayed -> 401 REPLAY_DETECTED + Revoke!)
+         |<-- 200 OK + Fresh rotated cookies
 ```
 
 ### Session Cookies Issued on Sign-In
@@ -72,32 +84,62 @@ sequenceDiagram
 
 ### Workflow A: Transaction Ingestion
 
-```mermaid
-flowchart LR
-    subgraph Option1["Option 1: Two-Stage Staged Import"]
-        F1["Upload File"] --> V["POST /api/v1/imports/validate"]
-        V --> R["Review Errors & Duplicates"]
-        R --> C["POST /api/v1/imports/commit"]
-    end
-    subgraph Option2["Option 2: Direct Atomic Import"]
-        F2["Upload File"] --> D["POST /api/v1/imports"]
-    end
+```text
+  OPTION A: TWO-STAGE SAFE IMPORT (Preview before saving)
+  =======================================================
+  [CSV/XLSX/PDF] ---> POST /api/v1/imports/validate
+                             |
+                             v
+                   [Returns import_token + Error/Duplicate Report]
+                             |
+                   (User reviews & confirms)
+                             |
+                             v
+                      POST /api/v1/imports/commit ---> [Saved to MongoDB + ChromaDB]
+
+
+  OPTION B: DIRECT ONE-STEP IMPORT
+  ================================
+  [CSV/XLSX/PDF] ---> POST /api/v1/imports ----------> [Validate + Save Immediately]
 ```
 
-* **Two-Stage Import:** Submit a file to `/validate` to inspect row errors and duplicate fingerprints, then confirm via `/commit` using the returned `import_token`.
-* **Direct Import:** Submit directly to `/api/v1/imports` for single-step atomic validation and MongoDB insertion.
+- **Two-Stage Import:** Submit a file to `/validate` to inspect row errors and duplicate fingerprints, then confirm via `/commit` using the returned `import_token`.
+- **Direct Import:** Submit directly to `/api/v1/imports` for single-step atomic validation and MongoDB insertion.
 
 ### Workflow B: Document RAG Q&A & Redis Caching
 
-```mermaid
-flowchart TD
-    Doc["POST /api/v1/ai/rag/documents\n(.pdf, .docx, .txt, .csv, .xlsx <= 10 MB)"] --> Chunk["Extract Text & Chunk"]
-    Chunk --> Chroma[("ChromaDB Vector Index")]
-    Ask["POST /api/v1/ai/rag/ask\n(question, history=[])"] --> Cache{"Redis Cache Check"}
-    Cache -->|"Hit"| Hit["Return JSON (cached: true)"]
-    Cache -->|"Miss"| Search["Top-K Vector Search + Gemini LLM"]
-    Chroma --> Search
-    Search --> Store["Save to Redis (TTL 3600s)"] --> Miss["Return JSON (cached: false)"]
+```text
+  STEP 1: DOCUMENT INDEXING
+  =========================
+  [PDF/DOCX/TXT/CSV/XLSX <= 10MB]
+         |
+         v
+  POST /api/v1/ai/rag/documents
+         |---> Extract text & split into chunks (1000 chars / 150 overlap)
+         |---> Embed via Gemini (gemini-embedding-001, 768-dim)
+         +---> Save vectors to ChromaDB (tagged with user_id)
+
+
+  STEP 2: ASKING QUESTIONS (WITH REDIS CACHE)
+  ===========================================
+  [User Question] ---> POST /api/v1/ai/rag/ask (history: [])
+                             |
+                             v
+                    { Check Redis Cache }
+                       /             \
+               (HIT)  /               \  (MISS)
+                     v                 v
+        [Return Cached JSON]     [Search ChromaDB Top-K]
+          ("cached": true)              |
+                                        v
+                                 [Gemini 3.5 Flash-Lite]
+                                        |
+                                        v
+                                 [Save to Redis (1 hr TTL)]
+                                        |
+                                        v
+                                 [Return Fresh JSON]
+                                   ("cached": false)
 ```
 
 ---
