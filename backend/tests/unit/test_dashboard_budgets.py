@@ -1,12 +1,11 @@
 from datetime import date
 
-from fastapi.testclient import TestClient
-
 from app.api.deps import get_budget_service, get_current_user
 from app.api.v1.endpoints.dashboard import _active_budget_roots
 from app.main import app
 from app.repositories.budgets import budget_overlaps_month, month_overlap_query
 from app.services.budgets import BudgetService
+from fastapi.testclient import TestClient
 from tests.fakes import FakeBudgetRepository
 
 
