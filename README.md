@@ -1,6 +1,6 @@
 # FinSight AI
 
-<<<<<<< HEAD
+
 ## Overview
 
 FinSight AI is a FastAPI personal-finance platform backed by MongoDB Atlas.
@@ -358,4 +358,4 @@ Once Uvicorn prints `Uvicorn running on http://127.0.0.1:8000`, open:
 **T. Durga Prasad**
 
 GitHub: [durgaprasad67-me](https://github.com/durgaprasad67-me)
->>>>>>> dev
+
