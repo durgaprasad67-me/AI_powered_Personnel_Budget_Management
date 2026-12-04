@@ -135,13 +135,7 @@ Once Uvicorn prints `Uvicorn running on http://127.0.0.1:8000`, open:
 - [Deployment and CI](docs/DEPLOYMENT.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 
-## What is not finished yet
 
-- The RAG upload and Q&A endpoints (`/api/v1/ai/rag/*`) work through the API and `/docs`. There is no frontend upload or Q&A screen for them yet.
-- `backend/Dockerfile` only copies `backend/app` and leaves out the `frontend/` folder.
-- `pytest-cov` is not configured.
-- One Ruff import-order warning and four Vulture dead-code warnings still fail the local hygiene script.
-- There is no `LICENSE` file yet.
 
 ## Author
 
