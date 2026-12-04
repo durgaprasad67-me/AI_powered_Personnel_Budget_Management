@@ -117,6 +117,14 @@ function renderStats(data) {
   const netSurplusBadge = netCash >= 0 ? "inflow" : "outflow";
   const netSurplusLabel = netCash >= 0 ? "Net Cash Surplus" : "Net Cash Deficit";
 
+  const invested = Number(data.investments?.invested || 0);
+  const returned = Number(data.investments?.returned || 0);
+  const netInvestmentCashFlow = returned - invested;
+
+  const loanInflow = Number(data.loans?.borrowed || 0) + Number(data.loans?.collected || 0);
+  const loanOutflow = Number(data.loans?.repaid || 0) + Number(data.loans?.lent || 0);
+  const netLoanCashFlow = loanInflow - loanOutflow;
+
   const cardsHtml = [
     `
     <article class="analytics-stat-card inflow">
@@ -196,10 +204,10 @@ function renderStats(data) {
           <i data-lucide="trending-up"></i>
         </div>
       </div>
-      <div class="stat-value">${FinSight.money(data.investments?.net_invested || 0)}</div>
+      <div class="stat-value">${FinSight.money(netInvestmentCashFlow)}</div>
       <div class="stat-footer">
-        <span class="stat-badge-tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;">Net Invested</span>
-        <span class="stat-subtext">Put: ${FinSight.money(data.investments?.invested || 0)} | Got: ${FinSight.money(data.investments?.returned || 0)}</span>
+        <span class="stat-badge-tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;">Net Investment Cash Flow</span>
+        <span class="stat-subtext" title="Got (returned inflow): ${FinSight.money(returned)} minus Put (invested outflow): ${FinSight.money(invested)}">Got: ${FinSight.money(returned)} | Put: ${FinSight.money(invested)}</span>
       </div>
     </article>
     `,
@@ -213,10 +221,10 @@ function renderStats(data) {
           <i data-lucide="landmark"></i>
         </div>
       </div>
-      <div class="stat-value">${FinSight.money((data.loans?.borrowed || 0) - (data.loans?.repaid || 0))}</div>
+      <div class="stat-value">${FinSight.money(netLoanCashFlow)}</div>
       <div class="stat-footer">
-        <span class="stat-badge-tag" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Net Borrowing</span>
-        <span class="stat-subtext">Borrowed: ${FinSight.money(data.loans?.borrowed || 0)} | Repaid: ${FinSight.money(data.loans?.repaid || 0)}</span>
+        <span class="stat-badge-tag" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Net Loan Cash Flow</span>
+        <span class="stat-subtext" title="Borrowed: ${FinSight.money(data.loans?.borrowed || 0)} + Collected: ${FinSight.money(data.loans?.collected || 0)} | Repaid: ${FinSight.money(data.loans?.repaid || 0)} + Lent: ${FinSight.money(data.loans?.lent || 0)}">In: ${FinSight.money(loanInflow)} | Out: ${FinSight.money(loanOutflow)}</span>
       </div>
     </article>
     `
@@ -622,8 +630,8 @@ function renderTypesTable(data, filter = "all") {
           : '<span class="stream-pill outflow"><span class="dot"></span>Cash Outflow</span>';
 
       const baseTotal = item.stream === "inflow" ? totalInflow : totalOutflow;
-      const sharePct =
-        baseTotal > 0 ? ((item.total / baseTotal) * 100).toFixed(1) + "%" : "0.0%";
+      const pctNum = baseTotal > 0 ? Math.max(0, Math.min(100, (item.total / baseTotal) * 100)) : 0;
+      const sharePct = pctNum.toFixed(1) + "%";
 
       const categoryEntries = Object.entries(item.categories || {}).filter(
         ([, amt]) => Number(amt) > 0
@@ -697,7 +705,7 @@ async function loadAnalytics() {
       "outflowCategoriesList",
       "outflowTotalBadge",
       outflowCats,
-      data.total_cash_outflow || data.total_expenses,
+      data.total_cash_outflow ?? data.total_expenses ?? 0,
       "No cash outflows recorded this month.",
       true
     );
@@ -709,7 +717,7 @@ async function loadAnalytics() {
       "inflowCategoriesList",
       "inflowTotalBadge",
       inflowCats,
-      data.total_cash_inflow || data.total_income,
+      data.total_cash_inflow ?? data.total_income ?? 0,
       "No cash inflows recorded this month.",
       false
     );
