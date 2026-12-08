@@ -48,8 +48,13 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   
   <!-- Stylesheets -->
+<<<<<<< HEAD
+  <link rel="stylesheet" href="/static/css/app.css?v=6">
+  <link rel="stylesheet" href="/static/css/goals.css?v=5">
+=======
   <link rel="stylesheet" href="/static/css/app.css?v=16">
   <link rel="stylesheet" href="/static/css/goals.css?v=8">
+>>>>>>> dev
 </head>
 <body data-page="Financial goals">
 
@@ -64,7 +69,11 @@
       <!-- Top Navigation -->
       <header class="topbar">
         <div class="topbar-left">
+<<<<<<< HEAD
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation">
+=======
           <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+>>>>>>> dev
             <i data-lucide="menu"></i>
           </button>
           <div class="breadcrumb">
@@ -176,17 +185,29 @@
         
         <div class="field">
           <label for="goalName">Name</label>
+<<<<<<< HEAD
+          <input id="goalName" required maxlength="100">
+=======
           <input id="goalName" type="text" autocomplete="off" required maxlength="100">
+>>>>>>> dev
         </div>
         
         <div class="field">
           <label for="goalTarget">Target amount (₹)</label>
+<<<<<<< HEAD
+          <input id="goalTarget" type="number" min=".01" step=".01" required>
+=======
           <input id="goalTarget" type="number" inputmode="decimal" autocomplete="off" min=".01" step=".01" required>
+>>>>>>> dev
         </div>
         
         <div class="field">
           <label for="goalCurrent">Current amount (₹)</label>
+<<<<<<< HEAD
+          <input id="goalCurrent" type="number" min="0" step=".01" value="0">
+=======
           <input id="goalCurrent" type="number" inputmode="decimal" autocomplete="off" min="0" step=".01" value="0">
+>>>>>>> dev
         </div>
         
         <div class="field">
@@ -240,9 +261,15 @@
 
   <!-- Scripts -->
   <script src="https://unpkg.com/lucide@latest"></script>
+<<<<<<< HEAD
+  <script src="/static/js/api.js?v=6"></script>
+  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/goals-page.js?v=5"></script>
+=======
   <script src="/static/js/api.js?v=7"></script>
   <script src="/static/js/app.js?v=8"></script>
   <script src="/static/js/goals-page.js?v=6"></script>
+>>>>>>> dev
   
 </body>
 </html>

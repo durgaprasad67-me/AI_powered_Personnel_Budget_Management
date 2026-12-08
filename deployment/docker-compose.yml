@@ -30,9 +30,12 @@ services:
       context: ../backend
     environment:
       CHROMA_PERSIST_DIRECTORY: /data/chroma
+<<<<<<< HEAD
+=======
       REDIS_ENABLED: ${REDIS_ENABLED:-true}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-3600}
+>>>>>>> dev
     env_file:
       - ../backend/.env
     depends_on:
@@ -45,4 +48,7 @@ services:
 
 volumes:
   chroma_data:
+<<<<<<< HEAD
+=======
   redis_data:
+>>>>>>> dev

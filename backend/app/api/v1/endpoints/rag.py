@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+<<<<<<< HEAD
+import logging
+=======
 import asyncio
 import hashlib
 import logging
 from contextlib import asynccontextmanager
+>>>>>>> dev
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -18,7 +22,6 @@ from app.api.deps import (
     get_rag_document_repository,
 )
 from app.core.config import get_settings
-from app.core.exceptions import ExternalServiceError
 from app.core.rag_cache import (
     get_cached_answer,
     get_user_data_version,
@@ -26,6 +29,7 @@ from app.core.rag_cache import (
     normalize_question,
     set_cached_answer,
 )
+>>>>>>> dev
 from app.integrations.gemini_key_pool import AllKeysExhausted
 from app.integrations.llm import LLMNotConfiguredError
 from app.integrations.vector_store import (
@@ -118,7 +122,10 @@ async def delete_rag_document(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="RAG document not found.",
             )
+<<<<<<< HEAD
+=======
         await invalidate_user_cache(user_id)
+>>>>>>> dev
     except HTTPException:
         raise
     except AllKeysExhausted:
@@ -259,7 +266,10 @@ async def index_knowledge_document(
                 chunks_created=chunks_created,
                 collection_name=collection_name,
             )
+<<<<<<< HEAD
+=======
             await invalidate_user_cache(user_id)
+>>>>>>> dev
             return DocumentIndexResponse(
                 doc_id=doc_id,
                 filename=filename,
@@ -309,6 +319,8 @@ async def index_knowledge_document(
         await file.close()
 
 
+<<<<<<< HEAD
+=======
 _NON_CACHEABLE_ANSWER_PREFIXES = (
     "i don't know",
     "i couldn't find information",
@@ -398,6 +410,7 @@ def _build_cached_response(
     )
 
 
+>>>>>>> dev
 @router.post(
     "/ask",
     response_model=RAGAnswerResponse,
@@ -415,20 +428,6 @@ async def ask_knowledge_base(
             detail="Question cannot be empty.",
         )
 
-    is_insights_mode = request.mode == "insights"
-    if is_insights_mode:
-        quick = insight_service.quick_reply(question)
-        if quick is not None:
-            reply_text, suggestions = quick
-            return RAGAnswerResponse(
-                question=question,
-                answer=reply_text,
-                suggestions=suggestions,
-                cached=False,
-            )
-
-    cache_mode = "insights" if is_insights_mode else None
-    cache_rec = request.include_recommendations if is_insights_mode else None
     cacheable_scope = len(request.history) == 0
     cache_k = None if request.k == 6 else request.k
     user_ref = _user_log_ref(user_id)
@@ -464,43 +463,16 @@ async def ask_knowledge_base(
 
             logger.info('{"event":"rag_cache_miss","user_ref":"%s"}', user_ref)
 
-        data_version = await get_user_data_version(user_id) if cacheable_scope else None
-
-        if is_insights_mode:
-            insight_resp = await insight_service.spending_insights(
-                SpendingInsightRequest(
-                    question=question,
-                    start_date=request.start_date,
-                    end_date=request.end_date,
-                    include_recommendations=request.include_recommendations,
-                ),
-                user_id=user_id,
-                rag_fn=answer_with_rag,
-            )
-            result = {
-                "question": question,
-                "answer": insight_resp.summary,
-                "sources": [],
-                "source_chunks": [],
-                "key_findings": list(insight_resp.key_findings),
-                "recommendations": [
-                    item.model_dump(mode="json")
-                    for item in insight_resp.recommendations
-                ],
-                "limitations": list(insight_resp.limitations),
-            }
-        else:
-            result = await answer_with_rag(
-                question=question,
-                k=request.k,
-                user_id=user_id,
-                analytics=analytics,
-                history=[item.model_dump() for item in request.history],
-                source_type=request.source_type,
-                start_date=request.start_date,
-                end_date=request.end_date,
-            )
-
+        result = await answer_with_rag(
+            question=question,
+            k=request.k,
+            user_id=user_id,
+            analytics=analytics,
+            history=[item.model_dump() for item in request.history],
+            source_type=request.source_type,
+            start_date=request.start_date,
+            end_date=request.end_date,
+        )
         if cacheable_scope and _is_cacheable_rag_result(result):
             await set_cached_answer(
                 user_id,
@@ -538,7 +510,7 @@ async def ask_knowledge_base(
             async with _singleflight_lock(sf_key):
                 return await _compute_and_store()
         return await _compute_and_store()
-    except (AllKeysExhausted, ExternalServiceError):
+    except AllKeysExhausted:
         raise
     except LLMNotConfiguredError as exc:
         logger.warning("Gemini configuration is missing for RAG answering")

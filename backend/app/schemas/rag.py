@@ -56,13 +56,8 @@ class RAGAnswerResponse(BaseModel):
     answer: str
     sources: list[str] = Field(default_factory=list)
     source_chunks: list[RAGSourceChunk] = Field(default_factory=list)
-    key_findings: list[str] = Field(default_factory=list, max_length=10)
-    recommendations: list[FinancialRecommendation] = Field(
-        default_factory=list, max_length=10
-    )
-    limitations: list[str] = Field(default_factory=list, max_length=10)
-    suggestions: list[str] = Field(default_factory=list, max_length=5)
     cached: bool = False
+>>>>>>> dev
 
 
 class DocumentIndexResponse(BaseModel):

@@ -35,7 +35,11 @@
       checkAuth();
     })();
   </script>
+<<<<<<< HEAD
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+=======
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+>>>>>>> dev
   <title>FinSight AI | Budgets</title>
 
   <!-- Favicon -->
@@ -43,13 +47,21 @@
   <link rel="apple-touch-icon" href="/static/assets/icons/dashboard_icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<<<<<<< HEAD
+  <link rel="stylesheet" href="/static/css/app.css?v=6"><link rel="stylesheet" href="/static/css/budgets.css?v=5">
+=======
   <link rel="stylesheet" href="/static/css/app.css?v=16"><link rel="stylesheet" href="/static/css/budgets.css?v=8">
+>>>>>>> dev
 </head>
 <body data-page="Budgets">
   <div class="app-shell"><aside class="sidebar" id="sidebar"></aside><main class="main">
     <header class="topbar">
       <div class="topbar-left">
+<<<<<<< HEAD
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation">
+=======
         <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+>>>>>>> dev
           <i data-lucide="menu"></i>
         </button>
         <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Budgets</strong></div>
@@ -121,7 +133,11 @@
       </div>
     </header>
     <div class="content"><div class="page-heading"><div><div class="eyebrow">Plan your spending</div><h1>Budgets</h1><p class="subtitle">Set limits and track progress by category.</p></div><button class="primary" id="addBudget">+ Create budget</button></div><section class="grid grid-3" id="budgetCards"><div class="loading">Loading budgets...</div></section></div>
+<<<<<<< HEAD
+  </main></div><div class="modal" id="budgetModal"><div class="modal-card"><div class="modal-head"><h2 id="modalTitle">Create budget</h2><button class="close" id="closeBudget">×</button></div><form class="form-grid" id="budgetForm"><input type="hidden" id="budgetId"><div class="field"><label for="budgetType">Budget applies to</label><select id="budgetType"><option value="expense">Expenses</option><option value="investment">Investments</option><option value="loan_repaid">Loan repayments</option><option value="loan_given">Loans given</option><option value="all">All cash outflows</option></select></div><div class="field"><label for="budgetCategory">Category</label><select id="budgetCategory"></select><input id="budgetOtherCategory" type="text" minlength="2" maxlength="30" placeholder="Enter custom category" hidden></div><div class="field"><label for="budgetAmount">Amount (₹)</label><input id="budgetAmount" type="number" min=".01" max="100000000" step=".01" required></div><div class="field"><label for="budgetStart">Start date</label><input id="budgetStart" type="date" required></div><div class="field"><label for="budgetEnd">End date <span class="label-optional">(optional)</span></label><input id="budgetEnd" type="date"></div><div class="field full"><button class="primary" type="submit">Save budget</button></div></form></div></div><div class="budget-warning-modal" id="budgetWarningModal" hidden role="dialog" aria-modal="true" aria-labelledby="budgetWarningTitle"><div class="budget-warning-card"><div class="budget-warning-icon">!</div><h2 id="budgetWarningTitle">Budget plan needs adjustment</h2><p id="budgetWarningMessage"></p><button class="primary" id="closeBudgetWarning" type="button">Review budgets</button></div></div>  <div class="modal confirm-modal" id="deleteBudgetModal" role="dialog" aria-modal="true" aria-labelledby="deleteBudgetTitle" aria-describedby="deleteBudgetMessage">
+=======
   </main></div><div class="modal" id="budgetModal"><div class="modal-card"><div class="modal-head"><h2 id="modalTitle">Create budget</h2><button class="close" id="closeBudget" type="button" aria-label="Close budget dialog">×</button></div><form class="form-grid" id="budgetForm"><input type="hidden" id="budgetId"><div class="field"><label for="budgetType">Budget applies to</label><select id="budgetType"><option value="expense">Expenses</option><option value="investment">Investments</option><option value="loan_repaid">Loan repayments</option><option value="loan_given">Loans given</option><option value="all">All cash outflows</option></select></div><div class="field"><label for="budgetCategory">Category</label><select id="budgetCategory"></select><input id="budgetOtherCategory" type="text" minlength="2" maxlength="30" placeholder="Enter custom category" aria-label="Custom category name" hidden></div><div class="field"><label for="budgetAmount">Amount (₹)</label><input id="budgetAmount" type="number" inputmode="decimal" autocomplete="off" min=".01" max="100000000" step=".01" required></div><div class="field"><label for="budgetStart">Start date</label><input id="budgetStart" type="date" required></div><div class="field"><label for="budgetEnd">End date <span class="label-optional">(optional)</span></label><input id="budgetEnd" type="date"></div><div class="field full"><button class="primary" type="submit">Save budget</button></div></form></div></div><div class="budget-warning-modal" id="budgetWarningModal" hidden role="dialog" aria-modal="true" aria-labelledby="budgetWarningTitle"><div class="budget-warning-card"><div class="budget-warning-icon">!</div><h2 id="budgetWarningTitle">Budget plan needs adjustment</h2><p id="budgetWarningMessage"></p><button class="primary" id="closeBudgetWarning" type="button">Review budgets</button></div></div>  <div class="modal confirm-modal" id="deleteBudgetModal" role="dialog" aria-modal="true" aria-labelledby="deleteBudgetTitle" aria-describedby="deleteBudgetMessage">
+>>>>>>> dev
     <div class="modal-card confirm-card">
       <div class="confirm-icon" aria-hidden="true">!</div>
       <h2 id="deleteBudgetTitle">Delete budget?</h2>
@@ -163,6 +179,10 @@
     </div>
   </div>
   <div class="toast" id="toast"></div>
+<<<<<<< HEAD
+  <script src="https://unpkg.com/lucide@latest"></script><script src="/static/js/api.js?v=6"></script><script src="/static/js/app.js?v=5"></script><script src="/static/js/budgets-page.js?v=5"></script>
+=======
   <script src="https://unpkg.com/lucide@latest"></script><script src="/static/js/api.js?v=7"></script><script src="/static/js/app.js?v=8"></script><script src="/static/js/budgets-page.js?v=6"></script>
+>>>>>>> dev
 </body>
 </html>

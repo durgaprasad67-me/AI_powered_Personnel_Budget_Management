@@ -3,7 +3,11 @@ from datetime import datetime, timedelta, timezone
 from math import ceil
 from typing import Any
 
+<<<<<<< HEAD
+from fastapi import APIRouter, Depends, Request, Response, status
+=======
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+>>>>>>> dev
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.api.deps import (
@@ -13,7 +17,10 @@ from app.api.deps import (
     get_user_repository,
 )
 from app.core.config import get_settings
+<<<<<<< HEAD
+=======
 from app.core.rag_cache import delete_user_cache
+>>>>>>> dev
 from app.core.security import (
     create_access_token,
     dummy_verify_password,
@@ -132,6 +139,8 @@ _clear_auth_cookies = clear_auth_cookies
 # ==============================================================================
 
 
+<<<<<<< HEAD
+=======
 @router.get(
     "/register/check-availability",
     status_code=status.HTTP_200_OK,
@@ -172,6 +181,7 @@ async def check_registration_availability(
     }
 
 
+>>>>>>> dev
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
@@ -845,7 +855,10 @@ async def delete_account(
 
     # 3. Delete user document from users collection
     await user_repo.delete(user_id)
+<<<<<<< HEAD
+=======
     await delete_user_cache(user_id)
+>>>>>>> dev
 
     # 4. Clear all auth cookies
     is_prod = settings.environment.lower() == "production"

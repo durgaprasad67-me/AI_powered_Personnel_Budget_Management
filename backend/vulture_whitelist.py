@@ -207,8 +207,11 @@ _._build_data_only_insight  # unused method (backend\app\services\insights.py:67
 index_document  # unused function (backend\app\services\rag\documents.py:392)
 index_text  # unused function (backend\app\services\rag\documents.py:416)
 transaction_text_hash  # unused function (backend\app\services\rag\transaction_indexing.py:52)
+<<<<<<< HEAD
+=======
 check_registration_availability  # unused function (backend\app\api\v1\endpoints\auth.py:135)
 get_redis_client  # unused function (backend\app\core\rag_cache.py:23)
 budget_overlaps_month  # unused function (backend\app\repositories\budgets.py:40)
 cached  # unused variable (backend\app\schemas\rag.py:55)
 include_recommendations  # unused variable (backend\app\schemas\rag.py:25)
+>>>>>>> dev

@@ -117,6 +117,8 @@ function renderStats(data) {
   const netSurplusBadge = netCash >= 0 ? "inflow" : "outflow";
   const netSurplusLabel = netCash >= 0 ? "Net Cash Surplus" : "Net Cash Deficit";
 
+<<<<<<< HEAD
+=======
   const invested = Number(data.investments?.invested || 0);
   const returned = Number(data.investments?.returned || 0);
   const netInvestmentCashFlow = returned - invested;
@@ -125,6 +127,7 @@ function renderStats(data) {
   const loanOutflow = Number(data.loans?.repaid || 0) + Number(data.loans?.lent || 0);
   const netLoanCashFlow = loanInflow - loanOutflow;
 
+>>>>>>> dev
   const cardsHtml = [
     `
     <article class="analytics-stat-card inflow">
@@ -204,10 +207,17 @@ function renderStats(data) {
           <i data-lucide="trending-up"></i>
         </div>
       </div>
+<<<<<<< HEAD
+      <div class="stat-value">${FinSight.money(data.investments?.net_invested || 0)}</div>
+      <div class="stat-footer">
+        <span class="stat-badge-tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;">Net Invested</span>
+        <span class="stat-subtext">Put: ${FinSight.money(data.investments?.invested || 0)} | Got: ${FinSight.money(data.investments?.returned || 0)}</span>
+=======
       <div class="stat-value">${FinSight.money(netInvestmentCashFlow)}</div>
       <div class="stat-footer">
         <span class="stat-badge-tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;">Net Investment Cash Flow</span>
         <span class="stat-subtext" title="Got (returned inflow): ${FinSight.money(returned)} minus Put (invested outflow): ${FinSight.money(invested)}">Got: ${FinSight.money(returned)} | Put: ${FinSight.money(invested)}</span>
+>>>>>>> dev
       </div>
     </article>
     `,
@@ -221,10 +231,17 @@ function renderStats(data) {
           <i data-lucide="landmark"></i>
         </div>
       </div>
+<<<<<<< HEAD
+      <div class="stat-value">${FinSight.money((data.loans?.borrowed || 0) - (data.loans?.repaid || 0))}</div>
+      <div class="stat-footer">
+        <span class="stat-badge-tag" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Net Borrowing</span>
+        <span class="stat-subtext">Borrowed: ${FinSight.money(data.loans?.borrowed || 0)} | Repaid: ${FinSight.money(data.loans?.repaid || 0)}</span>
+=======
       <div class="stat-value">${FinSight.money(netLoanCashFlow)}</div>
       <div class="stat-footer">
         <span class="stat-badge-tag" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Net Loan Cash Flow</span>
         <span class="stat-subtext" title="Borrowed: ${FinSight.money(data.loans?.borrowed || 0)} + Collected: ${FinSight.money(data.loans?.collected || 0)} | Repaid: ${FinSight.money(data.loans?.repaid || 0)} + Lent: ${FinSight.money(data.loans?.lent || 0)}">In: ${FinSight.money(loanInflow)} | Out: ${FinSight.money(loanOutflow)}</span>
+>>>>>>> dev
       </div>
     </article>
     `
@@ -365,8 +382,11 @@ function renderCashflowComparison(data) {
   const outflow = Number(data.total_cash_outflow || 0);
   const net = Number(data.net_cash_flow || 0);
 
+<<<<<<< HEAD
+=======
   const cfg = getAnalyticsChartViewportConfig();
 
+>>>>>>> dev
   cashflowChartInstance = new Chart(canvas, {
     type: "bar",
     data: {
@@ -391,7 +411,10 @@ function renderCashflowComparison(data) {
       plugins: {
         legend: {
           display: false,
+<<<<<<< HEAD
+=======
           position: "bottom",
+>>>>>>> dev
         },
         tooltip: {
           backgroundColor: "#0f172a",
@@ -411,9 +434,13 @@ function renderCashflowComparison(data) {
             color: "rgba(226, 232, 240, 0.8)",
           },
           ticks: {
+<<<<<<< HEAD
+            font: { family: "DM Sans", size: 11 },
+=======
             autoSkip: true,
             maxTicksLimit: cfg.cashflowYMaxTicks,
             font: { family: "DM Sans", size: cfg.cashflowYFont },
+>>>>>>> dev
             color: "#64748b",
             callback: (val) => FinSight.money(val),
           },
@@ -423,10 +450,14 @@ function renderCashflowComparison(data) {
             display: false,
           },
           ticks: {
+<<<<<<< HEAD
+            font: { family: "Manrope", size: 12, weight: "700" },
+=======
             autoSkip: true,
             maxTicksLimit: cfg.cashflowXMaxTicks,
             maxRotation: 0,
             font: { family: "Manrope", size: cfg.cashflowXFont, weight: "700" },
+>>>>>>> dev
             color: "#0f172a",
           },
         },
@@ -454,8 +485,11 @@ function renderAllTypesChart(data) {
   const values = types.map((type) => Number(typeBreakdown[type] || 0));
   const colors = types.map((type) => TYPE_CONFIG[type].color);
 
+<<<<<<< HEAD
+=======
   const cfg = getAnalyticsChartViewportConfig();
 
+>>>>>>> dev
   allTypesChartInstance = new Chart(canvas, {
     type: "bar",
     data: {
@@ -477,7 +511,10 @@ function renderAllTypesChart(data) {
       plugins: {
         legend: {
           display: false,
+<<<<<<< HEAD
+=======
           position: "bottom",
+>>>>>>> dev
         },
         tooltip: {
           backgroundColor: "#0f172a",
@@ -497,10 +534,14 @@ function renderAllTypesChart(data) {
             color: "rgba(226, 232, 240, 0.8)",
           },
           ticks: {
+<<<<<<< HEAD
+            font: { family: "DM Sans", size: 11 },
+=======
             autoSkip: true,
             maxTicksLimit: cfg.allTypesXMaxTicks,
             maxRotation: 0,
             font: { family: "DM Sans", size: cfg.allTypesXFont },
+>>>>>>> dev
             color: "#64748b",
             callback: (val) => FinSight.money(val),
           },
@@ -510,8 +551,12 @@ function renderAllTypesChart(data) {
             display: false,
           },
           ticks: {
+<<<<<<< HEAD
+            font: { family: "DM Sans", size: 11.5, weight: "600" },
+=======
             autoSkip: false,
             font: { family: "DM Sans", size: cfg.allTypesYFont, weight: "600" },
+>>>>>>> dev
             color: "#0f172a",
           },
         },
@@ -520,6 +565,8 @@ function renderAllTypesChart(data) {
   });
 }
 
+<<<<<<< HEAD
+=======
 function getAnalyticsChartViewportConfig() {
   const compact = window.innerWidth <= 768;
   const narrow = window.innerWidth <= 480;
@@ -562,6 +609,7 @@ function syncAnalyticsChartsViewport() {
   });
 }
 
+>>>>>>> dev
 /* =========================================
    Render Types & Dynamic Categories Explorer Table
 ========================================= */
@@ -630,8 +678,13 @@ function renderTypesTable(data, filter = "all") {
           : '<span class="stream-pill outflow"><span class="dot"></span>Cash Outflow</span>';
 
       const baseTotal = item.stream === "inflow" ? totalInflow : totalOutflow;
+<<<<<<< HEAD
+      const sharePct =
+        baseTotal > 0 ? ((item.total / baseTotal) * 100).toFixed(1) + "%" : "0.0%";
+=======
       const pctNum = baseTotal > 0 ? Math.max(0, Math.min(100, (item.total / baseTotal) * 100)) : 0;
       const sharePct = pctNum.toFixed(1) + "%";
+>>>>>>> dev
 
       const categoryEntries = Object.entries(item.categories || {}).filter(
         ([, amt]) => Number(amt) > 0
@@ -705,7 +758,11 @@ async function loadAnalytics() {
       "outflowCategoriesList",
       "outflowTotalBadge",
       outflowCats,
+<<<<<<< HEAD
+      data.total_cash_outflow || data.total_expenses,
+=======
       data.total_cash_outflow ?? data.total_expenses ?? 0,
+>>>>>>> dev
       "No cash outflows recorded this month.",
       true
     );
@@ -717,7 +774,11 @@ async function loadAnalytics() {
       "inflowCategoriesList",
       "inflowTotalBadge",
       inflowCats,
+<<<<<<< HEAD
+      data.total_cash_inflow || data.total_income,
+=======
       data.total_cash_inflow ?? data.total_income ?? 0,
+>>>>>>> dev
       "No cash inflows recorded this month.",
       false
     );
@@ -781,6 +842,8 @@ if (filterContainer) {
   });
 }
 
+<<<<<<< HEAD
+=======
 let analyticsChartResizeTimer = null;
 const onAnalyticsViewportChange = () => {
   window.clearTimeout(analyticsChartResizeTimer);
@@ -789,4 +852,5 @@ const onAnalyticsViewportChange = () => {
 window.addEventListener("resize", onAnalyticsViewportChange);
 window.addEventListener("orientationchange", onAnalyticsViewportChange);
 
+>>>>>>> dev
 void loadAnalytics();

@@ -426,6 +426,32 @@ function initRegisterForm(form) {
     emailInput.value = emailParam;
   }
 
+<<<<<<< HEAD
+  // Live Username Validation
+  usernameInput.addEventListener("input", () => {
+    clearFieldError("username");
+    const u = usernameInput.value;
+    if (u) {
+      const res = window.FinSightValidators.validateUsername(u);
+      if (!res.valid) {
+        setFieldError("username", res.error);
+      }
+    }
+  });
+
+  // Live Email Validation
+  emailInput.addEventListener("input", () => {
+    clearFieldError("email");
+    const e = emailInput.value;
+    if (e && e.includes("@")) {
+      const res = window.FinSightValidators.validateEmail(e);
+      if (!res.valid) {
+        setFieldError("email", res.error);
+      }
+    }
+  });
+
+=======
   let usernameDebounceTimer = null;
   let emailDebounceTimer = null;
   let usernameReqSeq = 0;
@@ -590,6 +616,7 @@ function initRegisterForm(form) {
     void checkEmailAvailability();
   }
 
+>>>>>>> dev
   // Live Password Validation & Strength Meter
   const updatePasswordMetrics = () => {
     const p = passwordInput.value;
@@ -669,16 +696,22 @@ function initRegisterForm(form) {
     if (!uRes.valid) {
       setFieldError("username", uRes.error);
       firstInvalid = firstInvalid || usernameInput;
+<<<<<<< HEAD
+=======
     } else if (takenState.usernameValue === username.toLowerCase()) {
       setFieldError("username", takenState.usernameMessage || "This username is already taken.");
       firstInvalid = firstInvalid || usernameInput;
+>>>>>>> dev
     }
     if (!eRes.valid) {
       setFieldError("email", eRes.error);
       firstInvalid = firstInvalid || emailInput;
+<<<<<<< HEAD
+=======
     } else if (takenState.emailValue === email) {
       setFieldError("email", takenState.emailMessage || "An account with this email already exists.");
       firstInvalid = firstInvalid || emailInput;
+>>>>>>> dev
     }
     if (!pRes.valid) {
       setFieldError("password", pRes.error);
