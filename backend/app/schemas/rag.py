@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.insights import FinancialRecommendation
+
 
 class RAGHistoryMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -18,6 +20,8 @@ class RAGQuestionRequest(BaseModel):
     source_type: Literal["document", "transaction"] | None = None
     start_date: date | None = None
     end_date: date | None = None
+    mode: Literal["rag", "insights"] = "rag"
+    include_recommendations: bool = True
 
     @model_validator(mode="after")
     def validate_date_range(self):
@@ -52,6 +56,12 @@ class RAGAnswerResponse(BaseModel):
     answer: str
     sources: list[str] = Field(default_factory=list)
     source_chunks: list[RAGSourceChunk] = Field(default_factory=list)
+    key_findings: list[str] = Field(default_factory=list, max_length=10)
+    recommendations: list[FinancialRecommendation] = Field(
+        default_factory=list, max_length=10
+    )
+    limitations: list[str] = Field(default_factory=list, max_length=10)
+    suggestions: list[str] = Field(default_factory=list, max_length=5)
     cached: bool = False
 
 

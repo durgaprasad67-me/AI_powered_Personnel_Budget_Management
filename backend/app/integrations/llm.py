@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from functools import lru_cache
+from typing import Any
 
 import httpx
 from google import genai
@@ -78,15 +79,17 @@ def get_chat_model(api_key: str | SecretStr) -> ChatGoogleGenerativeAI:
     settings = get_settings()
     if not _key_value(api_key):
         raise LLMNotConfiguredError("Gemini API key is empty.")
-    return ChatGoogleGenerativeAI(
-        model=settings.gemini_model,
-        google_api_key=SecretStr(_key_value(api_key)),
-        temperature=0.0,
-        retries=1,
-        request_timeout=settings.gemini_request_timeout_seconds,
-        max_tokens=settings.gemini_max_output_tokens,
-        client_args={"transport": _GeminiHttpxTransport()},
-    )
+    kwargs: dict[str, Any] = {
+        "model": settings.gemini_model,
+        "google_api_key": SecretStr(_key_value(api_key)),
+        "retries": 1,
+        "request_timeout": settings.gemini_request_timeout_seconds,
+        "max_tokens": settings.gemini_max_output_tokens,
+        "client_args": {"transport": _GeminiHttpxTransport()},
+    }
+    if not settings.gemini_model.startswith("gemini-3.5"):
+        kwargs["temperature"] = 0.0
+    return ChatGoogleGenerativeAI(**kwargs)
 
 
 class RotatingGeminiEmbeddings(Embeddings):

@@ -479,3 +479,76 @@ async def test_rag_cache_circuit_breaker_and_lazy_reconnect(monkeypatch):
         await rag_cache.close_redis()
         await server.stop()
         get_settings.cache_clear()
+
+
+def test_rag_endpoint_insights_mode_caches_and_handles_greetings(
+    client, overrides, monkeypatch
+):
+    from app.api.deps import get_insight_service
+    from app.schemas.insights import FinancialRecommendation, SpendingInsightResponse
+
+    fake_redis = _FakeAsyncRedis()
+    monkeypatch.setattr(rag_cache, "_redis_client", fake_redis)
+
+    calls = 0
+
+    class StubInsightService:
+        @staticmethod
+        def quick_reply(question: str):
+            from app.services.insights import InsightService
+
+            return InsightService.quick_reply(question)
+
+        async def spending_insights(self, request, *, user_id, rag_fn=None):
+            nonlocal calls
+            calls += 1
+            return SpendingInsightResponse(
+                summary=f"Insight for {user_id}: spent ₹500.00 on Food.",
+                key_findings=["Food is your top category."],
+                recommendations=[
+                    FinancialRecommendation(
+                        title="Trim dining",
+                        explanation="Cook at home twice a week.",
+                        estimated_monthly_savings=200.0,
+                    )
+                ],
+                limitations=["Period: current month."],
+            )
+
+    app.dependency_overrides[get_insight_service] = lambda: StubInsightService()
+    try:
+        greeting = client.post(
+            "/api/v1/ai/rag/ask",
+            json={"question": "hello!", "mode": "insights", "history": []},
+        )
+        assert greeting.status_code == 200
+        assert greeting.json()["cached"] is False
+        assert len(greeting.json()["suggestions"]) >= 2
+        assert calls == 0
+
+        r1 = client.post(
+            "/api/v1/ai/rag/ask",
+            json={
+                "question": "Where am I spending most?",
+                "mode": "insights",
+                "include_recommendations": True,
+                "history": [],
+            },
+        )
+        r2 = client.post(
+            "/api/v1/ai/rag/ask",
+            json={
+                "question": "where am i spending most",
+                "mode": "insights",
+                "include_recommendations": True,
+                "history": [],
+            },
+        )
+        assert r1.status_code == 200 and r1.json()["cached"] is False
+        assert r2.status_code == 200 and r2.json()["cached"] is True
+        assert calls == 1
+        assert r2.json()["key_findings"] == ["Food is your top category."]
+        assert r2.json()["recommendations"][0]["title"] == "Trim dining"
+        assert r2.json()["limitations"] == ["Period: current month."]
+    finally:
+        app.dependency_overrides.pop(get_insight_service, None)

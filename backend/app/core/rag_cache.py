@@ -1,23 +1,28 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
 import time
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from redis.asyncio import Redis
 from redis.asyncio import from_url as redis_from_url
+from redis.exceptions import AuthenticationError
 
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+_IST = timezone(timedelta(hours=5, minutes=30))
+
 _redis_client: Redis | None = None
 _circuit_open_until: float = 0.0
 _CIRCUIT_COOLDOWN_SECONDS: float = 15.0
+_init_locks: dict[int, asyncio.Lock] = {}
 
 
 def get_redis_client() -> Redis | None:
@@ -31,7 +36,9 @@ def _is_circuit_open() -> bool:
 
 def _trip_circuit(exc: Exception) -> None:
     global _circuit_open_until
-    if isinstance(exc, (ConnectionError, TimeoutError, OSError)) or (
+    if isinstance(
+        exc, (AuthenticationError, ConnectionError, TimeoutError, OSError)
+    ) or (
         "connection" in type(exc).__name__.lower()
         or "timeout" in type(exc).__name__.lower()
     ):
@@ -110,7 +117,17 @@ async def _ensure_client() -> Redis | None:
         return _redis_client
     if not get_settings().redis_enabled:
         return None
-    return await init_redis()
+    loop_id = id(asyncio.get_running_loop())
+    lock = _init_locks.get(loop_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _init_locks[loop_id] = lock
+    async with lock:
+        if _is_circuit_open():
+            return None
+        if _redis_client is not None:
+            return _redis_client
+        return await init_redis()
 
 
 def normalize_question(question: str) -> str:
@@ -150,19 +167,32 @@ def _hash_question_payload(
     source_type: str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    mode: str | None = None,
+    include_recommendations: bool | None = None,
 ) -> str:
     normalized = normalize_question(question)
-    if k is None and source_type is None and start_date is None and end_date is None:
+    is_insights = mode == "insights"
+    if (
+        k is None
+        and source_type is None
+        and start_date is None
+        and end_date is None
+        and not is_insights
+    ):
         payload = normalized
     else:
+        payload_data: dict[str, Any] = {
+            "q": normalized,
+            "k": k,
+            "source_type": source_type,
+            "start_date": start_date.isoformat() if start_date else None,
+            "end_date": end_date.isoformat() if end_date else None,
+        }
+        if is_insights:
+            payload_data["mode"] = "insights"
+            payload_data["rec"] = bool(include_recommendations)
         payload = json.dumps(
-            {
-                "q": normalized,
-                "k": k,
-                "source_type": source_type,
-                "start_date": start_date.isoformat() if start_date else None,
-                "end_date": end_date.isoformat() if end_date else None,
-            },
+            payload_data,
             sort_keys=True,
             separators=(",", ":"),
         )
@@ -179,21 +209,25 @@ def build_rag_cache_key(
     source_type: str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    mode: str | None = None,
+    include_recommendations: bool | None = None,
 ) -> str:
     """Construct the scoped Redis cache key for a user's normalized question."""
     clean_uid = (user_id or "").strip()
-    today_str = (day or datetime.now(timezone.utc).date()).isoformat()
+    today_str = (day or datetime.now(_IST).date()).isoformat()
     digest = _hash_question_payload(
         question,
         k=k,
         source_type=source_type,
         start_date=start_date,
         end_date=end_date,
+        mode=mode,
+        include_recommendations=include_recommendations,
     )
     return f"rag:{clean_uid}:v{data_version}:{today_str}:{digest}"
 
 
-async def _get_user_data_version(user_id: str) -> str:
+async def get_user_data_version(user_id: str) -> str:
     client = await _ensure_client()
     clean_uid = (user_id or "").strip()
     if client is None or not clean_uid:
@@ -219,12 +253,14 @@ async def make_key(
     source_type: str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    mode: str | None = None,
+    include_recommendations: bool | None = None,
 ) -> str:
     """Return `rag:{user_id}:v{data_version}:{YYYY-MM-DD}:{sha256[:32]}` reading `ver:{user_id}`."""
     version = (
         data_version
         if data_version is not None
-        else await _get_user_data_version(user_id)
+        else await get_user_data_version(user_id)
     )
     return build_rag_cache_key(
         user_id,
@@ -234,6 +270,8 @@ async def make_key(
         source_type=source_type,
         start_date=start_date,
         end_date=end_date,
+        mode=mode,
+        include_recommendations=include_recommendations,
     )
 
 
@@ -245,6 +283,8 @@ async def get_cached_answer(
     source_type: str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    mode: str | None = None,
+    include_recommendations: bool | None = None,
 ) -> dict[str, Any] | None:
     """Fetch cached RAG payload for `(user_id, question)`, failing open as None."""
     client = await _ensure_client()
@@ -259,6 +299,8 @@ async def get_cached_answer(
             source_type=source_type,
             start_date=start_date,
             end_date=end_date,
+            mode=mode,
+            include_recommendations=include_recommendations,
         )
         if _is_circuit_open():
             return None
@@ -282,10 +324,16 @@ async def set_cached_answer(
     answer: str,
     sources: list[str],
     source_chunks: list[dict[str, Any]] | None = None,
+    key_findings: list[str] | None = None,
+    recommendations: list[dict[str, Any]] | None = None,
+    limitations: list[str] | None = None,
+    data_version: str | None = None,
     k: int | None = None,
     source_type: str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    mode: str | None = None,
+    include_recommendations: bool | None = None,
 ) -> None:
     """Store RAG answer payload in Redis with EX=CACHE_TTL_SECONDS, failing open."""
     client = await _ensure_client()
@@ -297,10 +345,13 @@ async def set_cached_answer(
         key = await make_key(
             clean_uid,
             question,
+            data_version=data_version,
             k=k,
             source_type=source_type,
             start_date=start_date,
             end_date=end_date,
+            mode=mode,
+            include_recommendations=include_recommendations,
         )
         if _is_circuit_open():
             return
@@ -311,6 +362,12 @@ async def set_cached_answer(
         }
         if source_chunks is not None:
             payload["source_chunks"] = source_chunks
+        if key_findings:
+            payload["key_findings"] = list(key_findings)
+        if recommendations:
+            payload["recommendations"] = list(recommendations)
+        if limitations:
+            payload["limitations"] = list(limitations)
         await client.set(
             key,
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
@@ -329,9 +386,15 @@ async def invalidate_user_cache(user_id: str) -> None:
         return
     try:
         ver_key = f"ver:{clean_uid}"
-        await client.incr(ver_key)
         ver_ttl = max(int(get_settings().cache_ttl_seconds) * 24, 86400)
-        await client.expire(ver_key, ver_ttl)
+        if hasattr(client, "pipeline"):
+            async with client.pipeline(transaction=False) as pipe:
+                pipe.incr(ver_key)
+                pipe.expire(ver_key, ver_ttl)
+                await pipe.execute()
+        else:
+            await client.incr(ver_key)
+            await client.expire(ver_key, ver_ttl)
     except Exception as exc:
         _trip_circuit(exc)
         logger.warning(

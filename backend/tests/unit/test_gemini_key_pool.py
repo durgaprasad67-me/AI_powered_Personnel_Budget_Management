@@ -153,7 +153,16 @@ def test_status_masks_keys_and_deduplicates():
     assert all("my-secret" not in str(item) for item in status)
 
 
-def test_settings_parse_key_pool_and_legacy_fallback():
+def test_settings_parse_key_pool_and_legacy_fallback(monkeypatch):
+    for env_name in (
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEYS",
+        "GEMINI_API_KEY_1",
+        "GEMINI_API_KEY_2",
+        "GEMINI_API_KEY_3",
+    ):
+        monkeypatch.delenv(env_name, raising=False)
+
     pool_settings = Settings(
         gemini_api_keys=" first-key,second-key, first-key ",
         _env_file=None,

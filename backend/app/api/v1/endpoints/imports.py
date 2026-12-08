@@ -57,7 +57,7 @@ router = APIRouter(
 def _build_error_response(report: ValidationReport) -> JSONResponse:
     """Map ValidationReport issues to appropriate HTTP status code and standardized schema."""
     first_code = report.issues[0]["code"] if report.issues else "INVALID_FILE"
-    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
 
     if first_code == "FILE_TOO_LARGE":
         status_code = status.HTTP_413_CONTENT_TOO_LARGE
@@ -338,7 +338,7 @@ async def commit_import(
         ).model_dump(mode="json")
         content["detail"] = {k: v for k, v in content.items()}["message"]
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content=content
         )
 
     valid_rows = staged.get("valid_rows", [])
@@ -411,7 +411,7 @@ async def commit_import(
         ).model_dump(mode="json")
         content["detail"] = str(msg)
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content=content
         )
 
     # Transition import status: importing

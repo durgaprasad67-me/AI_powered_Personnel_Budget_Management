@@ -1,15 +1,10 @@
 from datetime import date as Date
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.types import (
-    Amount,
     Category,
-    Description,
     PlanDate,
-    TransactionType,
-    UpdateDate,
 )
 
 
@@ -84,34 +79,6 @@ class SpendingInsightRequest(BaseModel):
         return self
 
 
-ChatIntent = Literal[
-    "greeting",
-    "help",
-    "spending_analysis",
-    "security_warning",
-]
-
-
-class ChatRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    message: str = Field(min_length=1, max_length=1000)
-    month: str | None = Field(
-        default=None,
-        pattern=r"^\d{4}-(0[1-9]|1[0-2])$",
-    )
-    include_recommendations: bool = True
-
-
-class ChatResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    message: str = Field(min_length=1, max_length=5000)
-    intent: ChatIntent
-    month: str
-    suggestions: list[str] = Field(default_factory=list, max_length=5)
-
-
 # FINANCIAL RECOMMENDATION
 class FinancialRecommendation(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -150,39 +117,3 @@ class SpendingInsightResponse(BaseModel):
         default_factory=list,
         max_length=10,
     )
-
-
-# NATURAL-LANGUAGE TRANSACTION REQUEST
-class TransactionTextRequest(BaseModel):
-    """
-    Accept a natural-language transaction description.
-    Example:
-        I spent ₹450 on dinner yesterday.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-    text: str = Field(
-        min_length=3,
-        max_length=1000,
-    )
-
-
-# LLM-EXTRACTED TRANSACTION
-class TransactionExtractionResponse(BaseModel):
-    """
-    Represents a candidate transaction extracted by an LLM.
-    This is not a saved or verified transaction.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-    amount: Amount
-    transaction_type: TransactionType
-    category: Category
-    description: Description
-    date: UpdateDate
-    confidence: float = Field(
-        ge=0,
-        le=1,
-        allow_inf_nan=False,
-    )
-    requires_confirmation: bool = True
