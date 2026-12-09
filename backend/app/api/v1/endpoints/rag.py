@@ -21,13 +21,15 @@ from app.core.config import get_settings
 from app.core.exceptions import ExternalServiceError
 from app.core.rag_cache import (
     get_cached_answer,
+    get_redis_client,
+    get_semantic_cached_answer,
     get_user_data_version,
     invalidate_user_cache,
     normalize_question,
     set_cached_answer,
 )
 from app.integrations.gemini_key_pool import AllKeysExhausted
-from app.integrations.llm import LLMNotConfiguredError
+from app.integrations.llm import LLMNotConfiguredError, get_embedding_model
 from app.integrations.vector_store import (
     delete_document,
     document_vectors_are_current,
@@ -398,6 +400,22 @@ def _build_cached_response(
     )
 
 
+async def _embed_question(question: str) -> list[float] | None:
+    """Compute a query embedding for Tier-2 semantic caching, failing open as None."""
+    if not get_settings().redis_enabled and get_redis_client() is None:
+        return None
+    try:
+        model = get_embedding_model()
+        if hasattr(model, "aembed_semantic"):
+            vec = await model.aembed_semantic(question)
+        else:
+            vec = await model.aembed_query(question)
+        return [float(x) for x in vec] if vec else None
+    except Exception as exc:
+        logger.debug("Semantic cache embedding skipped (%s).", type(exc).__name__)
+        return None
+
+
 @router.post(
     "/ask",
     response_model=RAGAnswerResponse,
@@ -448,6 +466,7 @@ async def ask_knowledge_base(
             return _build_cached_response(question, cached_payload, user_ref)
 
     async def _compute_and_store() -> RAGAnswerResponse:
+        query_vector: list[float] | None = None
         if cacheable_scope:
             rechecked = await get_cached_answer(
                 user_id,
@@ -461,6 +480,28 @@ async def ask_knowledge_base(
             )
             if rechecked is not None:
                 return _build_cached_response(question, rechecked, user_ref)
+
+            query_vector = await _embed_question(question)
+            if query_vector:
+                semantic_match = await get_semantic_cached_answer(
+                    user_id,
+                    question,
+                    query_vector,
+                    k=cache_k,
+                    source_type=request.source_type,
+                    start_date=request.start_date,
+                    end_date=request.end_date,
+                    mode=cache_mode,
+                    include_recommendations=cache_rec,
+                )
+                if semantic_match is not None:
+                    matched_payload, sim_score = semantic_match
+                    logger.info(
+                        '{"event":"rag_semantic_cache_hit","user_ref":"%s","score":%.4f}',
+                        user_ref,
+                        sim_score,
+                    )
+                    return _build_cached_response(question, matched_payload, user_ref)
 
             logger.info('{"event":"rag_cache_miss","user_ref":"%s"}', user_ref)
 
@@ -518,6 +559,7 @@ async def ask_knowledge_base(
                 end_date=request.end_date,
                 mode=cache_mode,
                 include_recommendations=cache_rec,
+                query_vector=query_vector,
             )
         return RAGAnswerResponse.model_validate({**result, "cached": False})
 

@@ -182,6 +182,9 @@ class RotatingGeminiEmbeddings(Embeddings):
     async def aembed_query(self, text: str) -> list[float]:
         return (await self._aembed_batch([text], "RETRIEVAL_QUERY"))[0]
 
+    async def aembed_semantic(self, text: str) -> list[float]:
+        return (await self._aembed_batch([text], "SEMANTIC_SIMILARITY"))[0]
+
 
 def get_embedding_model() -> RotatingGeminiEmbeddings:
     return RotatingGeminiEmbeddings()

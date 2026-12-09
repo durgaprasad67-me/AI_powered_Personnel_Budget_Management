@@ -226,6 +226,24 @@ def overrides():
     app.dependency_overrides.clear()
 
 
+@pytest.fixture(autouse=True)
+def _isolate_gemini_env_for_offline_tests(request, monkeypatch):
+    """Prevent non-live tests from calling live Gemini endpoints via shell env keys."""
+    if request.node.get_closest_marker("live") is not None:
+        return
+    for env_name in (
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEYS",
+        "GEMINI_API_KEY_1",
+        "GEMINI_API_KEY_2",
+        "GEMINI_API_KEY_3",
+    ):
+        monkeypatch.delenv(env_name, raising=False)
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+
+
 def pytest_pyfunc_call(pyfuncitem):
     import asyncio
     import inspect

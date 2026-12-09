@@ -552,3 +552,185 @@ def test_rag_endpoint_insights_mode_caches_and_handles_greetings(
         assert r2.json()["limitations"] == ["Period: current month."]
     finally:
         app.dependency_overrides.pop(get_insight_service, None)
+
+
+def test_semantic_cache_guardrails_numbers_currencies_time_polarity_and_delete(
+    monkeypatch,
+):
+    fake_redis = _FakeAsyncRedis()
+    monkeypatch.setattr(rag_cache, "_redis_client", fake_redis)
+
+    async def _run():
+        base_vec = [1.0, 0.0, 0.0, 0.0]
+        # cos([1,0,0,0], [0.9711, 0.2387, 0, 0]) == 0.9711 (>= 0.95)
+        close_vec = [0.9711, 0.2387, 0.0, 0.0]
+        # cos([1,0,0,0], [0.9264, 0.3765, 0, 0]) == 0.9264 (< 0.95)
+        far_vec = [0.9264, 0.3765, 0.0, 0.0]
+
+        await rag_cache.set_cached_answer(
+            "u-sem",
+            "Did I spend ₹100 in January on coffee?",
+            answer="You spent ₹100 on coffee in January.",
+            sources=["ledger"],
+            query_vector=base_vec,
+        )
+
+        # Matching invariants + >= 0.95 similarity hits
+        hit = await rag_cache.get_semantic_cached_answer(
+            "u-sem",
+            "Did I spend 100 inr in Jan on coffee?",
+            close_vec,
+        )
+        assert hit is not None
+        payload, score = hit
+        assert payload["answer"] == "You spent ₹100 on coffee in January."
+        assert score >= 0.95
+
+        # Different user never shares semantic cache
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-other",
+                "Did I spend 100 inr in Jan on coffee?",
+                close_vec,
+            )
+            is None
+        )
+
+        # Number mismatch rejected even if cosine == 0.9711
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-sem",
+                "Did I spend ₹200 in January on coffee?",
+                close_vec,
+            )
+            is None
+        )
+
+        # Currency mismatch rejected
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-sem",
+                "Did I spend $100 in January on coffee?",
+                close_vec,
+            )
+            is None
+        )
+
+        # Month mismatch rejected
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-sem",
+                "Did I spend ₹100 in February on coffee?",
+                close_vec,
+            )
+            is None
+        )
+
+        # Low cosine (< 0.95) rejected even if signature happens to match
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-sem",
+                "Did I spend ₹100 in January on coffee?",
+                far_vec,
+            )
+            is None
+        )
+
+        # Polarity mismatch (first vs last) rejected
+        await rag_cache.set_cached_answer(
+            "u-sem",
+            "What is my last transaction?",
+            answer="Your last transaction was ₹450 at Swiggy.",
+            sources=["ledger"],
+            query_vector=base_vec,
+        )
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-sem",
+                "What is my first transaction?",
+                close_vec,
+            )
+            is None
+        )
+
+        # Data version bump invalidates previous semantic entries
+        await rag_cache.invalidate_user_cache("u-sem")
+        assert (
+            await rag_cache.get_semantic_cached_answer(
+                "u-sem",
+                "What is last Transaction I have done?",
+                close_vec,
+            )
+            is None
+        )
+
+        # delete_user_cache cleans both rag:{user}:* and rag_sem:{user}:*
+        assert any(k.startswith("rag_sem:u-sem:") for k in fake_redis.store)
+        await rag_cache.delete_user_cache("u-sem")
+        assert not any(k.startswith("rag:u-sem:") for k in fake_redis.store)
+        assert not any(k.startswith("rag_sem:u-sem:") for k in fake_redis.store)
+
+    asyncio.run(_run())
+
+
+def test_rag_endpoint_semantic_cache_hits_rephrased_without_duplicate_answer(
+    client, overrides, monkeypatch
+):
+    from app.api.v1.endpoints import rag as rag_ep
+
+    fake_redis = _FakeAsyncRedis()
+    monkeypatch.setattr(rag_cache, "_redis_client", fake_redis)
+
+    vectors = {
+        "What is last Transaction ?": [1.0, 0.0, 0.0, 0.0],
+        # cosine == 0.9711 >= 0.95, matching polarity="last", time="last"
+        "What is last Transaction I have done ?": [0.9711, 0.2387, 0.0, 0.0],
+    }
+
+    class StubEmbedder:
+        def __init__(self):
+            self.embed_calls = 0
+
+        async def aembed_semantic(self, text: str):
+            self.embed_calls += 1
+            return vectors[text]
+
+    stub_embedder = StubEmbedder()
+    monkeypatch.setattr(rag_ep, "get_embedding_model", lambda: stub_embedder)
+
+    rag_calls = 0
+
+    async def fake_answer_with_rag(**kwargs):
+        nonlocal rag_calls
+        rag_calls += 1
+        return {
+            "question": kwargs["question"],
+            "answer": "Your last transaction was ₹450.00 for Coffee.",
+            "sources": ["Ledger 2026"],
+            "source_chunks": [],
+        }
+
+    monkeypatch.setattr(rag_ep, "answer_with_rag", fake_answer_with_rag)
+
+    r1 = client.post(
+        "/api/v1/ai/rag/ask",
+        json={"question": "What is last Transaction ?", "history": []},
+    )
+    r2 = client.post(
+        "/api/v1/ai/rag/ask",
+        json={"question": "What is last Transaction I have done ?", "history": []},
+    )
+    r3 = client.post(
+        "/api/v1/ai/rag/ask",
+        json={"question": "What is last Transaction I have done ?", "history": []},
+    )
+
+    assert r1.status_code == 200 and r1.json()["cached"] is False
+    assert r2.status_code == 200 and r2.json()["cached"] is True
+    assert r3.status_code == 200 and r3.json()["cached"] is True
+    assert r2.json()["answer"] == r1.json()["answer"]
+    assert rag_calls == 1
+    assert stub_embedder.embed_calls == 3
+    # Only one rag: answer key should be stored in Redis (no duplicate copy)
+    rag_answer_keys = [k for k in fake_redis.store if k.startswith("rag:")]
+    assert len(rag_answer_keys) == 1
