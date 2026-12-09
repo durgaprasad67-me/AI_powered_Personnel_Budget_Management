@@ -1,0 +1,115 @@
+[33m8ff90d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdev[m[33m)[m HEAD@{0}: reset: moving to HEAD~1
+[33mceb2ba5[m HEAD@{1}: reset: moving to HEAD~1
+[33mcb04e56[m[33m ([m[1;31morigin/dev[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{2}: commit (merge): Merge branch 'dev' of https://github.com/durgaprasad67-me/AI_powered_Personnel_Budget_Management into dev
+[33mceb2ba5[m HEAD@{3}: commit: Redis files are updated
+[33m8ff90d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdev[m[33m)[m HEAD@{4}: checkout: moving from main to dev
+[33m5ddd03f[m[33m ([m[1;32mmain[m[33m)[m HEAD@{5}: checkout: moving from main to main
+[33m5ddd03f[m[33m ([m[1;32mmain[m[33m)[m HEAD@{6}: checkout: moving from dev to main
+[33m8ff90d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdev[m[33m)[m HEAD@{7}: checkout: moving from main to dev
+[33m5ddd03f[m[33m ([m[1;32mmain[m[33m)[m HEAD@{8}: commit: main branch updated
+[33m43d30b2[m HEAD@{9}: commit (merge): Merge dev branch and accept dev versions
+[33maec51ec[m HEAD@{10}: checkout: moving from dev to main
+[33m8ff90d7[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdev[m[33m)[m HEAD@{11}: commit: modified test_dashboard_budget
+[33m26ffe7e[m HEAD@{12}: commit: modified vulture_whitelist.py
+[33mfd9bc57[m HEAD@{13}: commit: Added files in Readme.md and Docs
+[33m71548ba[m HEAD@{14}: pull: Merge made by the 'ort' strategy.
+[33m6a96d17[m HEAD@{15}: commit: Readme Updated
+[33m29c3d47[m HEAD@{16}: commit: Readme Updated
+[33mb2fbd53[m HEAD@{17}: commit: Readme Updated
+[33m6d31f40[m HEAD@{18}: pull: Merge made by the 'ort' strategy.
+[33mc96b672[m HEAD@{19}: commit: implementing Redis
+[33ma0c1f20[m HEAD@{20}: commit: changed some validation in Register Page
+[33m196165e[m[33m ([m[1;31morigin/cleanup/dead-files[m[33m, [m[1;32mcleanup/dead-files[m[33m)[m HEAD@{21}: merge cleanup/dead-files: Fast-forward
+[33m4e83ab5[m HEAD@{22}: checkout: moving from cleanup/dead-files to dev
+[33m196165e[m[33m ([m[1;31morigin/cleanup/dead-files[m[33m, [m[1;32mcleanup/dead-files[m[33m)[m HEAD@{23}: checkout: moving from dev to cleanup/dead-files
+[33m4e83ab5[m HEAD@{24}: checkout: moving from cleanup/dead-files to dev
+[33m196165e[m[33m ([m[1;31morigin/cleanup/dead-files[m[33m, [m[1;32mcleanup/dead-files[m[33m)[m HEAD@{25}: commit: updated frontend files
+[33m4e83ab5[m HEAD@{26}: checkout: moving from dev to cleanup/dead-files
+[33m4e83ab5[m HEAD@{27}: checkout: moving from cleanup/dead-files to dev
+[33m4e83ab5[m HEAD@{28}: checkout: moving from dev to cleanup/dead-files
+[33m4e83ab5[m HEAD@{29}: checkout: moving from cleanup/dead-files to dev
+[33m4e83ab5[m HEAD@{30}: commit: style(analytics): add generous margin spacing for all cards, sections, and grids
+[33m33e4c43[m HEAD@{31}: commit: fix(css): refine delete account button and modal styles, bump cache busters
+[33mf684ae2[m HEAD@{32}: commit: feat(auth): add delete account button and dynamic confirmation popup modal
+[33mcf1bed3[m HEAD@{33}: commit: fix: remove activity from profile dropdown, resolve architectural layer contracts, and fix dropdown on all pages
+[33ma1a31e1[m HEAD@{34}: commit: ci: add JWT_SECRET to CI env, format codebase with ruff, and fix auth import
+[33ma4af603[m HEAD@{35}: commit: fix(tests): resolve relative paths dynamically in test_auth_settings
+[33m5114ee5[m HEAD@{36}: commit: frontend for user info
+[33mc0dd61a[m HEAD@{37}: commit: chore(tooling): configure single ruff cache directory in backend/.ruff_cache and update .gitignore
+[33m84afb6e[m HEAD@{38}: commit: ci: add automated code hygiene checks for empty py files, ruff, and vulture
+[33m2bed146[m HEAD@{39}: commit: chore(storage): enforce canonical absolute Chroma path and update .gitignore
+[33m53698a7[m HEAD@{40}: commit: chore(cleanup): remove stale git-tracked Chroma backup directory
+[33m9641430[m HEAD@{41}: commit: chore(cleanup): remove unused legacy prototype frontend assets
+[33m1a30def[m HEAD@{42}: commit: chore(cleanup): remove obsolete legacy service and schema shells
+[33m82e03b1[m HEAD@{43}: commit: chore(cleanup): remove obsolete legacy route modules in app/routes
+[33md83d99d[m HEAD@{44}: commit: chore(cleanup): remove dead root and core Python modules
+[33m0c140f7[m HEAD@{45}: checkout: moving from dev to cleanup/dead-files
+[33m0c140f7[m HEAD@{46}: commit: Added login page and Registeration page
+[33m6d03f41[m HEAD@{47}: checkout: moving from fix/rag-and-indexes to dev
+[33m9542163[m[33m ([m[1;32mfix/rag-and-indexes[m[33m)[m HEAD@{48}: checkout: moving from dev to fix/rag-and-indexes
+[33m6d03f41[m HEAD@{49}: commit: before auth work
+[33mc8f612b[m HEAD@{50}: commit (merge): Merge fix/rag-and-indexes into dev
+[33m908747f[m HEAD@{51}: reset: moving to HEAD~1
+[33mccc4df2[m HEAD@{52}: commit (merge): Merge fix/rag-and-indexes into dev
+[33m908747f[m HEAD@{53}: checkout: moving from fix/rag-and-indexes to dev
+[33m9542163[m[33m ([m[1;32mfix/rag-and-indexes[m[33m)[m HEAD@{54}: commit: updated budgets css , dashboard css
+[33m3d11468[m HEAD@{55}: checkout: moving from dev to fix/rag-and-indexes
+[33m908747f[m HEAD@{56}: commit: Clean up merge conflict markers
+[33m575d686[m HEAD@{57}: commit: Remove merge conflict markers in requirements.txt
+[33m9862422[m HEAD@{58}: checkout: moving from fix/rag-and-indexes to dev
+[33m3d11468[m HEAD@{59}: checkout: moving from dev to fix/rag-and-indexes
+[33m9862422[m HEAD@{60}: commit (cherry-pick): updated the some backend and frontend files
+[33mb9244b2[m HEAD@{61}: checkout: moving from fix/rag-and-indexes to dev
+[33m3d11468[m HEAD@{62}: commit: updated the some backend and frontend files
+[33mfccbe2f[m HEAD@{63}: commit: test: cover RAG dedupe retrieval and management
+[33m266efe8[m HEAD@{64}: commit: fix: map missing Gemini configuration to 503
+[33m692b312[m HEAD@{65}: commit: feat: harden RAG context prompts
+[33m59f5c8b[m HEAD@{66}: commit: feat: add RAG document management
+[33m5171fff[m HEAD@{67}: commit: feat: expose detailed RAG source chunks
+[33m4e8eb11[m HEAD@{68}: commit: feat: add scored RAG retrieval
+[33md5a8aa2[m HEAD@{69}: commit: feat: deduplicate RAG document uploads
+[33m9dd5839[m HEAD@{70}: commit: feat: cap RAG document chunks
+[33me092ef0[m HEAD@{71}: commit: fix: align MongoDB indexes and budget aggregation
+[33m66a1785[m[33m ([m[1;32mrefactor/layout[m[33m)[m HEAD@{72}: checkout: moving from refactor/layout to fix/rag-and-indexes
+[33m66a1785[m[33m ([m[1;32mrefactor/layout[m[33m)[m HEAD@{73}: commit: Added Dashboard files
+[33m25acf4a[m HEAD@{74}: commit: format code
+[33m3fce2b7[m HEAD@{75}: commit: test APIs with dependency overrides
+[33m7ba9c84[m HEAD@{76}: commit: add service layer test coverage
+[33m8a919af[m HEAD@{77}: commit: add repository fakes and test fixtures
+[33m0813d98[m HEAD@{78}: commit: organize tests by layer
+[33m1b1d605[m HEAD@{79}: commit: add response schemas and finish cleanup
+[33m68765bd[m HEAD@{80}: commit: move AI insight logic into service
+[33m7038357[m HEAD@{81}: commit: wire services through dependency injection
+[33m61282ef[m HEAD@{82}: commit: remove database module globals
+[33m3a7fd2b[m HEAD@{83}: commit: defer configuration reads until use
+[33m1b13c3f[m HEAD@{84}: commit: normalize line endings
+[33m35b6a10[m HEAD@{85}: commit: pin document import dependencies
+[33m4a46cbf[m HEAD@{86}: commit: finish schema module renames
+[33m5251ea5[m HEAD@{87}: commit: use domain transaction types in analytics
+[33m1851354[m HEAD@{88}: commit: preserve uploaded RAG filenames
+[33m9a10c9d[m HEAD@{89}: commit: remove obsolete routes package
+[33m50aef7f[m HEAD@{90}: commit: configure Docker Chroma persistence
+[33m2f87263[m HEAD@{91}: commit: add architecture guardrails and CI checks
+[33mdd3cd3a[m HEAD@{92}: commit: complete API route wiring
+[33m33507f2[m HEAD@{93}: commit: version and reorganize API routes
+[33m1a38855[m HEAD@{94}: commit: complete AI and RAG integration wiring
+[33m9cae6fa[m HEAD@{95}: commit: consolidate AI and RAG integrations
+[33m987d85a[m HEAD@{96}: commit: move import pipeline into services
+[33m173e907[m HEAD@{97}: commit: consolidate analytics services
+[33m73b381f[m HEAD@{98}: commit: extract financial goal repository and service
+[33mc59fc89[m HEAD@{99}: commit: extract budget repository and service
+[33m52f8d09[m HEAD@{100}: commit: extract transaction repository and service
+[33m2f41055[m HEAD@{101}: commit: split schemas into domain modules
+[33md7e64f6[m HEAD@{102}: commit: split database client and indexes
+[33m608d0ce[m HEAD@{103}: commit: centralize application configuration
+[33mdd2ce39[m HEAD@{104}: commit: remove dead legacy modules
+[33m7df3d54[m HEAD@{105}: commit: establish green import baseline
+[33mb9244b2[m HEAD@{106}: checkout: moving from dev to refactor/layout
+[33mb9244b2[m HEAD@{107}: commit: snapshot before refactor
+[33m7ce731a[m HEAD@{108}: commit: Modified Schemas,routes for extra fields for inputs
+[33m8a8f16c[m HEAD@{109}: commit: Added .env.example file
+[33m4ae7839[m HEAD@{110}: commit: Updated some bugs in transaction.py
+[33m829984a[m HEAD@{111}: commit: Run pytest in CI and split dev requirements
+[33mb462413[m HEAD@{112}: commit: transaction.py is updated bcz i am getting errors in problems (pylance)
+[33me09426e[m HEAD@{113}: commit: Added .env folder
+[33m076666d[m HEAD@{114}: clone: from https://github.com/durgaprasad67-me/AI_powered_Personnel_Budget_Management.git

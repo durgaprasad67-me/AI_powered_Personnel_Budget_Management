@@ -68,12 +68,14 @@ async def init_redis() -> Redis | None:
 
     client: Redis | None = None
     try:
+        timeout_seconds = 3.0 if raw_url.lower().startswith("rediss://") else 1.0
         client = redis_from_url(
             raw_url,
             encoding="utf-8",
             decode_responses=True,
-            socket_connect_timeout=1.0,
-            socket_timeout=1.0,
+            socket_connect_timeout=timeout_seconds,
+            socket_timeout=timeout_seconds,
+            health_check_interval=30,
         )
         await client.ping()
         _redis_client = client
