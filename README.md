@@ -21,8 +21,8 @@ A personal finance web app I built for tracking money across accounts, watching 
 - Tracks eight transaction types across cash inflows, expenses, investments, and loans, with search and date filters.
 - Lets you set category or overall outflow budgets with alerts as spending passes thresholds, alongside long-term savings goals.
 - Imports transactions from CSV, Excel, PDF, DOCX, and TXT files with duplicate detection, and exports monthly or yearly reports.
-- Answers natural-language spending questions on `/insights` and document-grounded questions over uploaded files through the RAG API.
-- Caches single-turn RAG answers in Redis when enabled, and falls back cleanly without failing if Redis is off or down.
+- Answers natural-language spending questions on `/insights` (`mode: "insights"`) and document-grounded questions over uploaded files through the unified RAG API (`POST /api/v1/ai/rag/ask`).
+- Caches single-turn RAG and Insights answers in Redis (local or Upstash `rediss://`) using a 2-tier exact + semantic cache, invalidates per user when financial data changes, and falls back cleanly if Redis is off or unavailable.
 
 ## How it fits together
 
@@ -43,7 +43,7 @@ The browser talks to the FastAPI backend over HTTP and REST. Every request passe
 | Database       | MongoDB Atlas (`pymongo`)                     | Stores user and finance data            |
 | AI / LLM       | Google Gemini (`google-genai`) with LangChain | Spending questions and document answers |
 | Vector store   | ChromaDB                                      | Retrieval over uploaded documents (RAG) |
-| Cache          | Redis (optional)                              | Caches single-turn RAG answers          |
+| Cache          | Redis (Upstash / local, optional)             | 2-tier RAG cache (exact + semantic)     |
 | Frontend       | Vanilla HTML, CSS, JavaScript                 | Browser interface                       |
 | Containers     | Docker                                        | Packaging the backend                   |
 ------------------------------------------------------------------------------------------------------------
@@ -112,6 +112,14 @@ Open `backend/.env` and set these values:
 | `GEMINI_API_KEY_1` | Your Gemini API key                      |
 | `JWT_SECRET`       | A random secret, 32 characters or longer |
 ----------------------------------------------------------------
+
+If you want Redis caching enabled (for example with Upstash Redis), also set:
+
+```env
+REDIS_ENABLED=true
+REDIS_URL=rediss://default:<REDIS_PASSWORD>@<UPSTASH_HOST>:6379
+CACHE_TTL_SECONDS=3600
+```
 ### 4. Start the server
 
 ```bash
@@ -126,6 +134,15 @@ Once Uvicorn prints `Uvicorn running on http://127.0.0.1:8000`, open:
 
 - `http://127.0.0.1:8000/` for the app
 - `http://127.0.0.1:8000/docs` for Swagger UI (available when `ENV=dev`)
+
+## Redis caching (what was implemented)
+
+FinSight AI uses an optional, fail-open **2-tier Redis cache** (`backend/app/core/rag_cache.py`) compatible with both **Upstash Cloud Redis (`rediss://`)** and local Redis:
+
+- **Tier 1 (Exact match):** Normalizes question spacing/punctuation and looks up `rag:{user_id}:v{ver}:{YYYY-MM-DD}:{hash}` before calling the LLM.
+- **Tier 2 (Semantic match):** On a Tier-1 miss, embeds the question with Gemini (`SEMANTIC_SIMILARITY`) and checks `rag_sem:{user_id}:v{ver}:{YYYY-MM-DD}:{scope_digest}` (`cosine >= 0.95`) with strict guardrails so numbers, currencies, months/timeframes, and polarities (`first`/`last`, `income`/`expense`, `most`/`least`) must match. Rephrased hits reuse the single stored answer without duplicating `rag:` entries.
+- **Per-user invalidation & deletion:** Creating, updating, importing, or deleting transactions, budgets, goals, or documents calls `invalidate_user_cache()` (`INCR ver:{user_id}`) so stale answers are bypassed immediately; account deletion calls `delete_user_cache()` to wipe all user keys.
+- **Resilience:** Startup/shutdown lifecycle in `backend/app/main.py`, per-question single-flight locking in `POST /api/v1/ai/rag/ask`, TLS timeout tuning (`3s` for `rediss://`), and a `15s` fail-open circuit breaker ensure the app keeps working normally even if Redis goes down.
 
 ## Documentation
 
