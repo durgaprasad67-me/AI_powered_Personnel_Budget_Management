@@ -50,11 +50,11 @@ A personal finance web app I built for tracking money across accounts, watching 
 - [Documentation](#documentation)
 - [What is not finished yet](#what-is-not-finished-yet)
 - [Author](#author)
->>>>>>> dev
+
 
 ## What it does
 
-<<<<<<< HEAD
+
 From `backend`:
 
 ```powershell
