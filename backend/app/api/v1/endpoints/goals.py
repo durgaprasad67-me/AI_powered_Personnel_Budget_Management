@@ -1,15 +1,9 @@
-<<<<<<< HEAD
-from fastapi import APIRouter, Depends, Query, status
-
-from app.api.deps import get_current_user_id, get_goal_service
-=======
 from datetime import date as Date
 
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import get_current_user_id, get_goal_service
 from app.core.rag_cache import invalidate_user_cache
->>>>>>> dev
 from app.schemas.common import MessageResponse
 from app.schemas.goals import (
     FinancialGoalCreate,
@@ -34,13 +28,9 @@ async def create_financial_goal(
     service: GoalService = Depends(get_goal_service),
     current_user_id: str = Depends(get_current_user_id),
 ):
-<<<<<<< HEAD
-    return await service.create(goal, user_id=current_user_id)
-=======
     created = await service.create(goal, user_id=current_user_id)
     await invalidate_user_cache(current_user_id)
     return created
->>>>>>> dev
 
 
 @router.get("", response_model=FinancialGoalListResponse)
@@ -50,10 +40,7 @@ async def list_financial_goals(
         alias="status",
         pattern="^(active|completed|paused|cancelled)$",
     ),
-<<<<<<< HEAD
-=======
     min_date: Date | None = Query(default=None),
->>>>>>> dev
     limit: int = Query(default=50, ge=1, le=100),
     skip: int = Query(default=0, ge=0),
     service: GoalService = Depends(get_goal_service),
@@ -61,10 +48,7 @@ async def list_financial_goals(
 ):
     return await service.list(
         status_filter=status_filter,
-<<<<<<< HEAD
-=======
         min_date=min_date,
->>>>>>> dev
         limit=limit,
         skip=skip,
         user_id=current_user_id,
@@ -87,13 +71,9 @@ async def update_financial_goal(
     service: GoalService = Depends(get_goal_service),
     current_user_id: str = Depends(get_current_user_id),
 ):
-<<<<<<< HEAD
-    return await service.update(goal_id, updates, user_id=current_user_id)
-=======
     updated = await service.update(goal_id, updates, user_id=current_user_id)
     await invalidate_user_cache(current_user_id)
     return updated
->>>>>>> dev
 
 
 @router.get("/{goal_id}/progress", response_model=FinancialGoalProgress)
@@ -112,8 +92,5 @@ async def delete_financial_goal(
     current_user_id: str = Depends(get_current_user_id),
 ):
     await service.delete(goal_id, user_id=current_user_id)
-<<<<<<< HEAD
-=======
     await invalidate_user_cache(current_user_id)
->>>>>>> dev
     return {"message": "Financial goal deleted successfully."}

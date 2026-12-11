@@ -239,9 +239,7 @@ async def get_session_and_user_from_request(
         return False, None, "UNAUTHORIZED", "Authentication failed."
 
 
-# ==============================================================================
 # 1. SECURITY HEADERS MIDDLEWARE
-# ==============================================================================
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -252,6 +250,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+
         path = request.url.path
         norm_path = normalize_request_path(path)
         is_dev_docs = get_settings().environment.lower() == "dev" and norm_path in (
@@ -298,9 +297,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
-# ==============================================================================
 # 2. AUTH MIDDLEWARE (DEFAULT-DENY)
-# ==============================================================================
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
@@ -410,9 +407,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         )
 
 
-# ==============================================================================
 # 3. CSRF MIDDLEWARE
-# ==============================================================================
 
 CSRF_EXEMPT_PATHS = {
     "/api/auth/login",

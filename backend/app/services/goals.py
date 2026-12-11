@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 from datetime import date as Date
->>>>>>> dev
 from typing import Any
 
 from app.core.exceptions import InvalidInputError, NotFoundError
@@ -41,31 +38,22 @@ class GoalService:
         self,
         *,
         status_filter: str | None,
-<<<<<<< HEAD
-=======
         min_date: Date | None = None,
->>>>>>> dev
         limit: int,
         skip: int,
         user_id: str = DEFAULT_CURRENT_USER_ID,
     ) -> dict[str, Any]:
         filters = {"status": status_filter} if status_filter else {}
-<<<<<<< HEAD
-=======
         kwargs: dict[str, Any] = {}
         if min_date is not None:
             kwargs["min_date"] = min_date.isoformat()
->>>>>>> dev
         try:
             items, total = await self.repository.list(
                 filters,
                 user_id=user_id,
                 limit=limit,
                 skip=skip,
-<<<<<<< HEAD
-=======
                 **kwargs,
->>>>>>> dev
             )
         except TypeError:
             items, total = await self.repository.list(

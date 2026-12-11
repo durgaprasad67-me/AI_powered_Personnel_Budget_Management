@@ -21,9 +21,6 @@ const BUDGET_CATEGORIES_BY_TYPE = {
   all: BUDGET_CATEGORIES,
 };
 
-<<<<<<< HEAD
-const today = () => new Date().toISOString().slice(0, 10);
-=======
 const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -53,7 +50,6 @@ function isBudgetInCurrentMonth(item, monthStr = currentMonth()) {
 function currentMonthLabel() {
   return new Date().toLocaleString("en-IN", { month: "long", year: "numeric" });
 }
->>>>>>> dev
 
 function showBudgetWarning(message) {
   const modal = $("budgetWarningModal");
@@ -152,20 +148,12 @@ function escapeHTML(value) {
 async function renderBudgets() {
   const root = $("budgetCards");
   root.replaceChildren();
-<<<<<<< HEAD
-  if (!budgets.length) {
-    root.innerHTML = '<div class="card empty">No budgets yet. Create your first budget to start tracking spending.</div>';
-    return;
-  }
-  const cards = budgets.map((item) => {
-=======
   const visibleBudgets = budgets.filter((item) => isBudgetInCurrentMonth(item));
   if (!visibleBudgets.length) {
     root.innerHTML = `<div class="card empty">No budgets for ${escapeHTML(currentMonthLabel())} yet. Create a budget to track spending for this month.</div>`;
     return;
   }
   const cards = visibleBudgets.map((item) => {
->>>>>>> dev
     const card = document.createElement("article");
     card.className = "card budget-card";
     const categoryTitle = item.category
@@ -203,20 +191,12 @@ async function renderBudgets() {
 async function loadBudgets() {
   $("budgetCards").innerHTML = '<div class="loading">Loading budgets…</div>';
   try {
-<<<<<<< HEAD
-    const [budgetData, txData] = await Promise.all([
-      FinSight.api("/budgets?limit=100"),
-      FinSight.api("/transactions?limit=100").catch(() => ({ items: [] })),
-    ]);
-    budgets = budgetData.items || [];
-=======
     const activeMonth = currentMonth();
     const [budgetData, txData] = await Promise.all([
       FinSight.api(`/budgets?limit=100&month=${encodeURIComponent(activeMonth)}`),
       FinSight.api("/transactions?limit=100").catch(() => ({ items: [] })),
     ]);
     budgets = (budgetData.items || []).filter((item) => isBudgetInCurrentMonth(item, activeMonth));
->>>>>>> dev
     knownTransactionCategories = [
       ...new Set(
         (txData.items || [])
@@ -403,15 +383,11 @@ $("budgetForm").addEventListener("submit", async (event) => {
     });
     closeBudget();
     await loadBudgets();
-<<<<<<< HEAD
-    FinSight.toast("Budget saved.", "success");
-=======
     if (isBudgetInCurrentMonth(payload)) {
       FinSight.toast("Budget saved.", "success");
     } else {
       FinSight.toast(`Budget saved. Only budgets active in ${currentMonthLabel()} are shown on this page.`, "success");
     }
->>>>>>> dev
   } catch (error) {
     if (error.message.startsWith("Budget plan conflict:")) {
       showBudgetWarning(error.message);

@@ -36,11 +36,7 @@
     })();
   </script>
   <meta charset="utf-8">
-<<<<<<< HEAD
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-=======
   <meta name="viewport" content="width=device-width, initial-scale=1">
->>>>>>> dev
   <title>FinSight AI | Transactions</title>
 
   <!-- Favicon -->
@@ -48,13 +44,8 @@
   <link rel="apple-touch-icon" href="/static/assets/icons/dashboard_icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<<<<<<< HEAD
-  <link rel="stylesheet" href="/static/css/app.css?v=6">
-  <link rel="stylesheet" href="/static/css/transactions-page.css?v=5">
-=======
   <link rel="stylesheet" href="/static/css/app.css?v=16">
   <link rel="stylesheet" href="/static/css/transactions-page.css?v=8">
->>>>>>> dev
 </head>
 <body data-page="Transactions">
   <div class="app-shell">
@@ -62,11 +53,7 @@
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-<<<<<<< HEAD
-          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation">
-=======
           <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
->>>>>>> dev
             <i data-lucide="menu"></i>
           </button>
           <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Transactions</strong></div>
@@ -152,23 +139,6 @@
 
         <section class="card">
           <div class="toolbar">
-<<<<<<< HEAD
-            <input id="search" type="search" placeholder="Search transactions..." aria-label="Search transactions">
-            <select id="type" aria-label="Filter by transaction type">
-              <option value="">All types</option>
-              <option value="income">Income</option>
-              <option value="expense">Expense</option>
-              <option value="investment">Investment</option>
-              <option value="investment_return">Investment return</option>
-              <option value="loan_taken">Loan taken</option>
-              <option value="loan_repaid">Loan repaid</option>
-              <option value="loan_given">Loan given</option>
-              <option value="loan_collected">Loan collected</option>
-            </select>
-            <select id="category" aria-label="Filter by category">
-              <option value="">All categories</option>
-            </select>
-=======
             <label class="toolbar-field">
               <span class="sr-only-desktop">Search</span>
               <input id="search" type="search" inputmode="search" autocomplete="off" placeholder="Search transactions..." aria-label="Search transactions">
@@ -193,15 +163,10 @@
                 <option value="">All categories</option>
               </select>
             </label>
->>>>>>> dev
             <div class="period-toggle" role="group" aria-label="Filter by period">
               <button class="period-btn active" id="periodMonthly" type="button">Monthly</button>
               <button class="period-btn" id="periodYearly" type="button">Yearly</button>
             </div>
-<<<<<<< HEAD
-            <input id="month" type="month" aria-label="Filter by month">
-            <input id="year" type="number" min="2000" max="2100" step="1" placeholder="YYYY" aria-label="Filter by year" style="display: none;">
-=======
             <label class="toolbar-field">
               <span class="sr-only-desktop">Month</span>
               <input id="month" type="month" aria-label="Filter by month">
@@ -210,7 +175,6 @@
               <span class="sr-only-desktop">Year</span>
               <input id="year" type="number" inputmode="numeric" min="2000" max="2100" step="1" placeholder="YYYY" aria-label="Filter by year" style="display: none;">
             </label>
->>>>>>> dev
             <button class="secondary" id="clearFilters" type="button">Clear filters</button>
           </div>
 
@@ -265,50 +229,20 @@
         </div>
         <div class="field">
           <label for="transactionAmount">Amount (₹)</label>
-<<<<<<< HEAD
-          <input id="transactionAmount" type="number" min="0.01" step="0.01" required placeholder="0.00">
-=======
           <input id="transactionAmount" type="number" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" required placeholder="0.00">
->>>>>>> dev
           <span class="field-error" id="transactionAmountError"></span>
         </div>
         <div class="field">
           <label for="transactionCategory">Category</label>
           <select id="transactionCategory" required>
             <option value="">Select category</option>
-            <option value="food">Food</option>
-            <option value="groceries">Groceries</option>
-            <option value="transport">Transport</option>
-            <option value="bills">Bills</option>
-            <option value="rent">Rent</option>
-            <option value="shopping">Shopping</option>
-            <option value="entertainment">Entertainment</option>
-            <option value="health">Health</option>
-            <option value="education">Education</option>
-            <option value="home">Home</option>
-            <option value="utilities">Utilities</option>
-            <option value="salary">Salary</option>
-            <option value="freelance">Freelance</option>
-            <option value="interest">Interest</option>
-            <option value="refund">Refund</option>
-            <option value="investment">Investment</option>
-            <option value="loan">Loan</option>
-            <option value="__custom__">Custom</option>
           </select>
-<<<<<<< HEAD
-          <input id="transactionOtherCategory" type="text" minlength="2" maxlength="30" placeholder="Enter custom category" hidden>
-=======
           <input id="transactionOtherCategory" type="text" minlength="2" maxlength="30" placeholder="Enter custom category" aria-label="Custom category name" hidden>
->>>>>>> dev
           <span class="field-error" id="transactionCategoryError"></span>
         </div>
         <div class="field full">
           <label for="transactionDescription">Description <span class="label-optional">(optional)</span></label>
-<<<<<<< HEAD
-          <input id="transactionDescription" maxlength="200" placeholder="Optional notes (max 200 chars)">
-=======
           <input id="transactionDescription" type="text" autocomplete="off" maxlength="200" placeholder="Optional notes (max 200 chars)">
->>>>>>> dev
           <span class="field-error" id="transactionDescriptionError"></span>
         </div>
         <div class="field full">
@@ -359,14 +293,8 @@
   </div>
   <div class="toast" id="toast"></div>
   <script src="https://unpkg.com/lucide@latest"></script>
-<<<<<<< HEAD
-  <script src="/static/js/api.js?v=6"></script>
-  <script src="/static/js/app.js?v=5"></script>
-  <script src="/static/js/transactions-page.js?v=5"></script>
-=======
   <script src="/static/js/api.js?v=7"></script>
   <script src="/static/js/app.js?v=8"></script>
   <script src="/static/js/transactions-page.js?v=7"></script>
->>>>>>> dev
 </body>
 </html>

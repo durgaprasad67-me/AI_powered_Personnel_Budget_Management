@@ -1,12 +1,6 @@
-<<<<<<< HEAD
-.goal-card { display: grid; gap: 14px; }
-.goal-card h2 { margin: 0; }
-.goal-row, .goal-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-=======
 .goal-card { display: grid; gap: 14px; min-width: 0; }
 .goal-card h2 { margin: 0; }
 .goal-row, .goal-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
->>>>>>> dev
 .goal-meta { color: var(--muted); font-size: 12px; }
 .goal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -35,13 +29,9 @@
 }
 
 .confirm-card {
-<<<<<<< HEAD
-  width: min(460px, 100%);
-=======
   width: 100%;
   max-width: 460px;
   min-width: 0;
->>>>>>> dev
   padding: 30px;
   text-align: center;
   border-radius: 20px;
@@ -116,10 +106,6 @@
   color: #fff;
 }
 
-<<<<<<< HEAD
-.confirm-actions .confirm-delete:hover {
-  background: #be123c;
-=======
 @media (hover: hover) {
   .confirm-actions .confirm-delete:hover {
     background: #be123c;
@@ -129,7 +115,6 @@
 .confirm-actions button:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
->>>>>>> dev
 }
 
 @media (max-width: 600px) {
@@ -147,8 +132,6 @@
   }
 }
 
-<<<<<<< HEAD
-=======
 @media (max-width: 480px) {
   .goal-actions {
     flex-direction: column;
@@ -159,7 +142,6 @@
   }
 }
 
->>>>>>> dev
 @media (max-width: 440px) {
   .confirm-actions {
     flex-direction: column-reverse;

@@ -4,23 +4,16 @@
 
 .grid.grid-2>.upload-card {
   grid-column: 1 / -1;
-<<<<<<< HEAD
-  width: min(100%, 620px);
-=======
   width: 100%;
   max-width: 620px;
   min-width: 0;
->>>>>>> dev
 }
 
 .upload-card {
   display: grid;
   gap: 14px;
   align-content: start;
-<<<<<<< HEAD
-=======
   min-width: 0;
->>>>>>> dev
   border: 1px solid rgba(184, 203, 197, .8);
   box-shadow: 0 18px 38px rgba(32, 61, 53, .09);
 }
@@ -51,10 +44,7 @@
   display: grid;
   justify-items: center;
   gap: 7px;
-<<<<<<< HEAD
-=======
   width: 100%;
->>>>>>> dev
   min-height: 166px;
   padding: 28px 20px;
   border: 2px dashed #cbd5e1;
@@ -63,13 +53,6 @@
   color: #6f7f7a;
   text-align: center;
   cursor: pointer;
-<<<<<<< HEAD
-  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
-}
-
-.drop-zone:hover,
-.drop-zone:focus-within,
-=======
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: rgba(16, 185, 129, 0.14);
@@ -85,16 +68,12 @@
 }
 .drop-zone:focus-within,
 .drop-zone:focus-visible,
->>>>>>> dev
 .drop-zone.is-dragging {
   border-color: #10b981;
   background: linear-gradient(145deg, #f0fdf4, #ecfdf5);
   box-shadow: 0 0 0 5px rgba(16, 185, 129, .15);
-<<<<<<< HEAD
-=======
   outline: 3px solid #2563eb;
   outline-offset: 2px;
->>>>>>> dev
 }
 
 .drop-zone.is-dragging {
@@ -694,16 +673,11 @@
 }
 
 .import-issues-card {
-<<<<<<< HEAD
-  width: min(850px, calc(100vw - 32px));
-  max-height: 85vh;
-=======
   width: 100%;
   max-width: min(850px, calc(100vw - 32px));
   min-width: 0;
   max-height: 85vh;
   max-height: 85dvh;
->>>>>>> dev
   overflow-y: auto;
   padding: 26px;
   border-radius: 20px;
@@ -774,12 +748,9 @@
 
 /* Stepper Component */
 .import-stepper-wrap {
-<<<<<<< HEAD
-=======
   width: 100%;
   max-width: 100%;
   min-width: 0;
->>>>>>> dev
   padding: 16px 20px;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
@@ -1001,11 +972,8 @@
 .error-table-wrap {
   max-height: 320px;
   overflow-y: auto;
-<<<<<<< HEAD
-=======
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
->>>>>>> dev
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   scrollbar-width: thin;
@@ -1163,16 +1131,11 @@
 }
 
 .duplicate-confirm-card {
-<<<<<<< HEAD
-  width: min(850px, calc(100vw - 32px));
-  max-height: 88vh;
-=======
   width: 100%;
   max-width: min(850px, calc(100vw - 32px));
   min-width: 0;
   max-height: 88vh;
   max-height: 88dvh;
->>>>>>> dev
   overflow-y: auto;
   padding: 30px;
   border-radius: 18px;
@@ -1346,8 +1309,6 @@
   transform: translateY(-1px);
 }
 
-<<<<<<< HEAD
-=======
 @media (max-width: 640px) {
   .error-table th,
   .error-table td {
@@ -1429,7 +1390,6 @@
   }
 }
 
->>>>>>> dev
 @media (max-width: 620px) {
 
   .modal-action-footer,
@@ -1442,10 +1402,6 @@
     width: 100%;
   }
 
-<<<<<<< HEAD
-  .stepper-track {
-    flex-wrap: wrap;
-=======
   .import-stepper-wrap {
     padding: 12px;
   }
@@ -1458,14 +1414,11 @@
 
   .step-item {
     min-width: 0;
->>>>>>> dev
   }
 
   .stepper-track::before {
     display: none;
   }
-<<<<<<< HEAD
-=======
 }
 
 @media (hover: none) {
@@ -1533,5 +1486,4 @@
     min-height: 44px;
     flex-shrink: 0;
   }
->>>>>>> dev
 }

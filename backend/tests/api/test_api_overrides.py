@@ -119,8 +119,6 @@ def test_import_happy_path_with_service_stubs(client, monkeypatch, overrides):
     )
     assert response.status_code == 201
     assert response.json()["imported_records"] == 1
-<<<<<<< HEAD
-=======
 
 
 def test_financial_goals_min_date_hides_past_keeps_present_and_future(
@@ -149,4 +147,3 @@ def test_financial_goals_min_date_hides_past_keeps_present_and_future(
         "Future Goal",
         "Open Goal",
     }
->>>>>>> dev

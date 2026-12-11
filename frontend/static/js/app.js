@@ -13,8 +13,6 @@ const pageLinks = [
   ["Import data", "/imports", "upload"],
 ];
 
-<<<<<<< HEAD
-=======
 function positionFloatingNoticeAvoidingFocus(el, preferredEdge = "bottom") {
   if (!el) return;
   el.classList.remove("at-top", "at-bottom");
@@ -68,7 +66,6 @@ if (!window._finsightNoticeFocusSync) {
   }
 }
 
->>>>>>> dev
 window.FinSight = {
   getCurrentUserId: () => {
     return localStorage.getItem("finsight_user_id") || localStorage.getItem("user_id") || "default_dashboard_user";
@@ -172,11 +169,7 @@ window.FinSight = {
       toast._hasDismiss = true;
       toast.style.cursor = "pointer";
       toast.addEventListener("click", () => {
-<<<<<<< HEAD
-        toast.classList.remove("show", "error", "success");
-=======
         toast.classList.remove("show", "error", "success", "at-top");
->>>>>>> dev
         window.clearTimeout(window.FinSight.toastTimer);
       });
     }
@@ -185,16 +178,10 @@ window.FinSight = {
     toast.classList.toggle("success", type === "success");
     toast.setAttribute("role", type === "error" ? "alert" : "status");
     toast.classList.add("show");
-<<<<<<< HEAD
-    window.clearTimeout(window.FinSight.toastTimer);
-    window.FinSight.toastTimer = window.setTimeout(() => {
-      toast.classList.remove("show", "error", "success");
-=======
     positionFloatingNoticeAvoidingFocus(toast, "bottom");
     window.clearTimeout(window.FinSight.toastTimer);
     window.FinSight.toastTimer = window.setTimeout(() => {
       toast.classList.remove("show", "error", "success", "at-top");
->>>>>>> dev
     }, 6500);
   },
   showTopPopup: ({ title, message, meta = [], type = "warning", duration = null }) => {
@@ -279,20 +266,13 @@ window.FinSight = {
     const textLen = (title || "").length + (message || "").length;
     const readDuration = duration || Math.max(7000, Math.min(18000, textLen * 75));
 
-<<<<<<< HEAD
-=======
     positionFloatingNoticeAvoidingFocus(popup, "top");
->>>>>>> dev
     FinSight.startTopPopupTimer(readDuration);
   },
   hideTopPopup: () => {
     const popup = document.getElementById("topPopup");
     if (!popup) return;
-<<<<<<< HEAD
-    popup.classList.remove("show");
-=======
     popup.classList.remove("show", "at-bottom");
->>>>>>> dev
     window.clearTimeout(window.FinSight._topPopupTimer);
     window.cancelAnimationFrame(window.FinSight._topPopupAnimFrame);
     window.FinSight._topPopupPaused = false;
@@ -489,18 +469,11 @@ FinSight.notifications = {
   },
   checkBudgetAlerts: async () => {
     try {
-<<<<<<< HEAD
-      const res = await FinSight.api("/budgets?limit=100");
-      const budgets = res?.items || [];
-      if (!budgets.length) return;
-      const month = new Date().toISOString().slice(0, 7);
-=======
       const nowDate = new Date();
       const month = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}`;
       const res = await FinSight.api(`/budgets?limit=100&month=${encodeURIComponent(month)}`);
       const budgets = res?.items || [];
       if (!budgets.length) return;
->>>>>>> dev
       const thresholds = [50, 75, 100];
       const notifications = FinSight.notifications.read();
       const existing = new Set(notifications.map((item) => item.id));
@@ -620,37 +593,6 @@ function renderShell() {
       backdrop.className = "sidebar-backdrop";
       document.body.appendChild(backdrop);
     }
-<<<<<<< HEAD
-    const closeSidebar = () => {
-      sidebar.classList.remove("open");
-      backdrop.classList.remove("active");
-      document.body.classList.remove("sidebar-open");
-      menu?.setAttribute("aria-label", "Open navigation");
-    };
-    if (menu && !menu._hasSidebarListener) {
-      menu._hasSidebarListener = true;
-      menu.addEventListener("click", () => {
-        const isOpen = sidebar.classList.toggle("open");
-        backdrop.classList.toggle("active", isOpen);
-        document.body.classList.toggle("sidebar-open", isOpen);
-        menu.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
-      });
-    }
-    backdrop.addEventListener("click", closeSidebar);
-    sidebar.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", closeSidebar);
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && sidebar.classList.contains("open")) {
-        closeSidebar();
-      }
-    });
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
-        closeSidebar();
-      }
-    });
-=======
     if (menu) {
       menu.setAttribute("aria-controls", "sidebar");
       menu.setAttribute("aria-expanded", "false");
@@ -696,7 +638,6 @@ function renderShell() {
         }
       });
     }
->>>>>>> dev
 
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn && !logoutBtn._hasLogoutListener) {

@@ -3,10 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.api.deps import get_current_user_id, get_transaction_service
-<<<<<<< HEAD
-=======
 from app.core.rag_cache import invalidate_user_cache
->>>>>>> dev
 from app.schemas.common import MessageResponse
 from app.schemas.transactions import (
     BudgetLimitResponse,
@@ -48,13 +45,9 @@ async def create_transaction(
     user_id: str = Depends(get_current_user_id),
     service: TransactionService = Depends(get_transaction_service),
 ):
-<<<<<<< HEAD
-    return await service.create(transaction, user_id=user_id)
-=======
     created = await service.create(transaction, user_id=user_id)
     await invalidate_user_cache(user_id)
     return created
->>>>>>> dev
 
 
 @router.get("", response_model=TransactionListResponse)
@@ -97,13 +90,9 @@ async def update_transaction(
     user_id: str = Depends(get_current_user_id),
     service: TransactionService = Depends(get_transaction_service),
 ):
-<<<<<<< HEAD
-    return await service.update(transaction_id, updates, user_id=user_id)
-=======
     updated = await service.update(transaction_id, updates, user_id=user_id)
     await invalidate_user_cache(user_id)
     return updated
->>>>>>> dev
 
 
 @router.put("/{transaction_id}", response_model=TransactionResponse)
@@ -113,13 +102,9 @@ async def replace_transaction(
     user_id: str = Depends(get_current_user_id),
     service: TransactionService = Depends(get_transaction_service),
 ):
-<<<<<<< HEAD
-    return await service.replace(transaction_id, transaction, user_id=user_id)
-=======
     replaced = await service.replace(transaction_id, transaction, user_id=user_id)
     await invalidate_user_cache(user_id)
     return replaced
->>>>>>> dev
 
 
 @router.delete("/{transaction_id}", response_model=MessageResponse)
@@ -129,8 +114,5 @@ async def delete_transaction(
     service: TransactionService = Depends(get_transaction_service),
 ):
     await service.delete(transaction_id, user_id=user_id)
-<<<<<<< HEAD
-=======
     await invalidate_user_cache(user_id)
->>>>>>> dev
     return {"message": "Transaction deleted successfully."}

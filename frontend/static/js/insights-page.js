@@ -4,10 +4,11 @@ const insight$ = (id) => document.getElementById(id);
 
 function renderInsight(result) {
   const root = insight$("insightResult");
-  const isWarning = result.summary && (result.summary.includes("Access Denied") || result.summary.startsWith("⚠️"));
+  const summaryText = result.summary || result.answer || "";
+  const isWarning = summaryText && (summaryText.includes("Access Denied") || summaryText.startsWith("⚠️"));
 
   // Filter out any findings that repeat the summary (preventing duplicate answers)
-  const summaryNorm = (result.summary || "").trim().toLowerCase();
+  const summaryNorm = summaryText.trim().toLowerCase();
   const distinctFindings = (result.key_findings || []).filter((finding) => {
     const fNorm = (finding || "").trim().toLowerCase();
     if (!fNorm || fNorm === summaryNorm) return false;
@@ -18,23 +19,19 @@ function renderInsight(result) {
   // Omit recommendations for access denied warnings or when empty
   const activeRecs = isWarning ? [] : (result.recommendations || []);
 
-<<<<<<< HEAD
-  root.innerHTML = `
-=======
   const instantBadge = result && result.cached === true
     ? `<div class="instant-answer-badge" title="Served from cache"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Instant answer</div>`
     : "";
 
   root.innerHTML = `
     ${instantBadge}
->>>>>>> dev
     ${isWarning ? `
       <div class="insight-warning-box">
         <div class="warning-badge"><i data-lucide="shield-alert"></i> Privacy Protection</div>
-        <h2>${result.summary}</h2>
+        <h2>${summaryText}</h2>
       </div>
     ` : `
-      <h2>${result.summary}</h2>
+      <h2>${summaryText}</h2>
     `}
     ${distinctFindings.length ? `
       <div class="result-section">
@@ -58,6 +55,12 @@ function renderInsight(result) {
         <ul>${result.limitations.map((x) => `<li>${x}</li>`).join("")}</ul>
       </div>
     ` : ""}
+    ${result.suggestions?.length ? `
+      <div class="result-section">
+        <h3>Suggested questions</h3>
+        <ul>${result.suggestions.map((x) => `<li>${x}</li>`).join("")}</ul>
+      </div>
+    ` : ""}
   `;
   root.scrollTop = 0;
   if (window.lucide && typeof window.lucide.createIcons === "function") {
@@ -78,11 +81,13 @@ insight$("insightForm").addEventListener("submit", async (event) => {
   }
 
   try {
-    const result = await FinSight.api("/ai/spending-insights", {
+    const result = await FinSight.api("/ai/rag/ask", {
       method: "POST",
       body: JSON.stringify({
         question: insight$("question").value.trim(),
         include_recommendations: insight$("recommendations").checked,
+        mode: "insights",
+        history: [],
       }),
     });
     renderInsight(result);

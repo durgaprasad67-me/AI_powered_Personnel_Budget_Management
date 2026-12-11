@@ -74,9 +74,6 @@ def test_unauthenticated_api_returns_401_json(fresh_client):
         ("POST", "/api/v1/budgets"),
         ("GET", "/api/v1/financial-goals"),
         ("POST", "/api/v1/financial-goals"),
-        ("POST", "/api/v1/ai/chat"),
-        ("POST", "/api/v1/ai/spending-insights"),
-        ("POST", "/api/v1/ai/extract-transaction"),
         ("GET", "/api/v1/ai/rag/documents"),
         ("POST", "/api/v1/ai/rag/documents"),
         ("POST", "/api/v1/ai/rag/ask"),
@@ -371,8 +368,6 @@ def test_trusted_host_blocks_untrusted_host():
     res = client.get("/health")
     assert res.status_code == 400
     assert "invalid host" in res.text.lower()
-<<<<<<< HEAD
-=======
 
 
 def test_dev_docs_csp_allows_swagger_stylesheet(fresh_client):
@@ -389,4 +384,3 @@ def test_dev_docs_csp_allows_swagger_stylesheet(fresh_client):
     login_csp = login_res.headers.get("content-security-policy", "")
     assert "https://cdn.jsdelivr.net" in login_csp
     assert "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;" in login_csp
->>>>>>> dev

@@ -1,13 +1,9 @@
 from __future__ import annotations
 
-<<<<<<< HEAD
-import logging
-=======
 import asyncio
 import hashlib
 import logging
 from contextlib import asynccontextmanager
->>>>>>> dev
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -18,26 +14,29 @@ from starlette.concurrency import run_in_threadpool
 from app.api.deps import (
     get_analytics_service,
     get_current_user_id,
+    get_insight_service,
     get_rag_document_repository,
 )
 from app.core.config import get_settings
-<<<<<<< HEAD
-=======
+from app.core.exceptions import ExternalServiceError
 from app.core.rag_cache import (
     get_cached_answer,
+    get_redis_client,
+    get_semantic_cached_answer,
+    get_user_data_version,
     invalidate_user_cache,
     normalize_question,
     set_cached_answer,
 )
->>>>>>> dev
 from app.integrations.gemini_key_pool import AllKeysExhausted
-from app.integrations.llm import LLMNotConfiguredError
+from app.integrations.llm import LLMNotConfiguredError, get_embedding_model
 from app.integrations.vector_store import (
     delete_document,
     document_vectors_are_current,
     mark_document_vectors_stale,
 )
 from app.repositories.rag_documents import RAGDocumentRepository
+from app.schemas.insights import SpendingInsightRequest
 from app.schemas.rag import (
     DocumentIndexResponse,
     RAGAnswerResponse,
@@ -45,6 +44,7 @@ from app.schemas.rag import (
     RAGQuestionRequest,
 )
 from app.services.analytics import AnalyticsService
+from app.services.insights import InsightService
 from app.services.rag.answering import answer_with_rag
 from app.services.rag.documents import (
     MAX_DOCUMENT_SIZE,
@@ -120,10 +120,7 @@ async def delete_rag_document(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="RAG document not found.",
             )
-<<<<<<< HEAD
-=======
         await invalidate_user_cache(user_id)
->>>>>>> dev
     except HTTPException:
         raise
     except AllKeysExhausted:
@@ -184,7 +181,7 @@ async def index_knowledge_document(
         chunks = await run_in_threadpool(prepare_document, filename, content)
         if not chunks:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="No text or table rows were found in the document.",
             )
 
@@ -264,10 +261,7 @@ async def index_knowledge_document(
                 chunks_created=chunks_created,
                 collection_name=collection_name,
             )
-<<<<<<< HEAD
-=======
             await invalidate_user_cache(user_id)
->>>>>>> dev
             return DocumentIndexResponse(
                 doc_id=doc_id,
                 filename=filename,
@@ -301,7 +295,7 @@ async def index_knowledge_document(
         ) from exc
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
     except Exception as exc:
@@ -317,8 +311,6 @@ async def index_knowledge_document(
         await file.close()
 
 
-<<<<<<< HEAD
-=======
 _NON_CACHEABLE_ANSWER_PREFIXES = (
     "i don't know",
     "i couldn't find information",
@@ -338,6 +330,10 @@ _NON_CACHEABLE_ANSWER_SUBSTRINGS = (
     "do not have enough information",
     "no matching",
     "no data available",
+    "no transaction data found",
+    "no transactions were found",
+    "no transactions recorded",
+    "no transaction was found",
     "unable to find",
     "not enough information",
     "cannot answer",
@@ -396,12 +392,30 @@ def _build_cached_response(
             "answer": cached_payload["answer"],
             "sources": cached_payload.get("sources", []),
             "source_chunks": cached_payload.get("source_chunks", []),
+            "key_findings": cached_payload.get("key_findings", []),
+            "recommendations": cached_payload.get("recommendations", []),
+            "limitations": cached_payload.get("limitations", []),
             "cached": True,
         }
     )
 
 
->>>>>>> dev
+async def _embed_question(question: str) -> list[float] | None:
+    """Compute a query embedding for Tier-2 semantic caching, failing open as None."""
+    if not get_settings().redis_enabled and get_redis_client() is None:
+        return None
+    try:
+        model = get_embedding_model()
+        if hasattr(model, "aembed_semantic"):
+            vec = await model.aembed_semantic(question)
+        else:
+            vec = await model.aembed_query(question)
+        return [float(x) for x in vec] if vec else None
+    except Exception as exc:
+        logger.debug("Semantic cache embedding skipped (%s).", type(exc).__name__)
+        return None
+
+
 @router.post(
     "/ask",
     response_model=RAGAnswerResponse,
@@ -410,6 +424,7 @@ async def ask_knowledge_base(
     request: RAGQuestionRequest,
     user_id: str = Depends(get_current_user_id),
     analytics: AnalyticsService = Depends(get_analytics_service),
+    insight_service: InsightService = Depends(get_insight_service),
 ):
     question = request.question.strip()
     if not question:
@@ -418,9 +433,20 @@ async def ask_knowledge_base(
             detail="Question cannot be empty.",
         )
 
-<<<<<<< HEAD
-    try:
-=======
+    is_insights_mode = request.mode == "insights"
+    if is_insights_mode:
+        quick = insight_service.quick_reply(question)
+        if quick is not None:
+            reply_text, suggestions = quick
+            return RAGAnswerResponse(
+                question=question,
+                answer=reply_text,
+                suggestions=suggestions,
+                cached=False,
+            )
+
+    cache_mode = "insights" if is_insights_mode else None
+    cache_rec = request.include_recommendations if is_insights_mode else None
     cacheable_scope = len(request.history) == 0
     cache_k = None if request.k == 6 else request.k
     user_ref = _user_log_ref(user_id)
@@ -433,11 +459,14 @@ async def ask_knowledge_base(
             source_type=request.source_type,
             start_date=request.start_date,
             end_date=request.end_date,
+            mode=cache_mode,
+            include_recommendations=cache_rec,
         )
         if cached_payload is not None:
             return _build_cached_response(question, cached_payload, user_ref)
 
     async def _compute_and_store() -> RAGAnswerResponse:
+        query_vector: list[float] | None = None
         if cacheable_scope:
             rechecked = await get_cached_answer(
                 user_id,
@@ -446,26 +475,73 @@ async def ask_knowledge_base(
                 source_type=request.source_type,
                 start_date=request.start_date,
                 end_date=request.end_date,
+                mode=cache_mode,
+                include_recommendations=cache_rec,
             )
             if rechecked is not None:
                 return _build_cached_response(question, rechecked, user_ref)
 
+            query_vector = await _embed_question(question)
+            if query_vector:
+                semantic_match = await get_semantic_cached_answer(
+                    user_id,
+                    question,
+                    query_vector,
+                    k=cache_k,
+                    source_type=request.source_type,
+                    start_date=request.start_date,
+                    end_date=request.end_date,
+                    mode=cache_mode,
+                    include_recommendations=cache_rec,
+                )
+                if semantic_match is not None:
+                    matched_payload, sim_score = semantic_match
+                    logger.info(
+                        '{"event":"rag_semantic_cache_hit","user_ref":"%s","score":%.4f}',
+                        user_ref,
+                        sim_score,
+                    )
+                    return _build_cached_response(question, matched_payload, user_ref)
+
             logger.info('{"event":"rag_cache_miss","user_ref":"%s"}', user_ref)
 
->>>>>>> dev
-        result = await answer_with_rag(
-            question=question,
-            k=request.k,
-            user_id=user_id,
-            analytics=analytics,
-            history=[item.model_dump() for item in request.history],
-            source_type=request.source_type,
-            start_date=request.start_date,
-            end_date=request.end_date,
-        )
-<<<<<<< HEAD
-        return RAGAnswerResponse.model_validate(result)
-=======
+        data_version = await get_user_data_version(user_id) if cacheable_scope else None
+
+        if is_insights_mode:
+            insight_resp = await insight_service.spending_insights(
+                SpendingInsightRequest(
+                    question=question,
+                    start_date=request.start_date,
+                    end_date=request.end_date,
+                    include_recommendations=request.include_recommendations,
+                ),
+                user_id=user_id,
+                rag_fn=answer_with_rag,
+            )
+            result = {
+                "question": question,
+                "answer": insight_resp.summary,
+                "sources": [],
+                "source_chunks": [],
+                "key_findings": list(insight_resp.key_findings),
+                "recommendations": [
+                    item.model_dump(mode="json")
+                    for item in insight_resp.recommendations
+                ],
+                "limitations": list(insight_resp.limitations),
+            }
+        else:
+            result = await answer_with_rag(
+                question=question,
+                k=request.k,
+                user_id=user_id,
+                analytics=analytics,
+                history=[item.model_dump() for item in request.history],
+                source_type=request.source_type,
+                start_date=request.start_date,
+                end_date=request.end_date,
+            )
+
         if cacheable_scope and _is_cacheable_rag_result(result):
             await set_cached_answer(
                 user_id,
@@ -473,10 +549,17 @@ async def ask_knowledge_base(
                 answer=str(result["answer"]),
                 sources=list(result.get("sources") or []),
                 source_chunks=list(result.get("source_chunks") or []),
+                key_findings=list(result.get("key_findings") or []),
+                recommendations=list(result.get("recommendations") or []),
+                limitations=list(result.get("limitations") or []),
+                data_version=data_version,
                 k=cache_k,
                 source_type=request.source_type,
                 start_date=request.start_date,
                 end_date=request.end_date,
+                mode=cache_mode,
+                include_recommendations=cache_rec,
+                query_vector=query_vector,
             )
         return RAGAnswerResponse.model_validate({**result, "cached": False})
 
@@ -485,6 +568,8 @@ async def ask_knowledge_base(
             sf_key = "|".join(
                 [
                     user_id,
+                    request.mode,
+                    str(cache_rec),
                     normalize_question(question),
                     str(cache_k),
                     str(request.source_type),
@@ -495,8 +580,7 @@ async def ask_knowledge_base(
             async with _singleflight_lock(sf_key):
                 return await _compute_and_store()
         return await _compute_and_store()
->>>>>>> dev
-    except AllKeysExhausted:
+    except (AllKeysExhausted, ExternalServiceError):
         raise
     except LLMNotConfiguredError as exc:
         logger.warning("Gemini configuration is missing for RAG answering")
@@ -506,7 +590,7 @@ async def ask_knowledge_base(
         ) from exc
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
     except Exception as exc:

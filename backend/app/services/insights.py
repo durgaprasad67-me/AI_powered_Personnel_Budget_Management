@@ -2,7 +2,6 @@ import json
 import logging
 import math
 import re
-from calendar import monthrange
 from collections.abc import Callable
 from datetime import date as Date
 from datetime import timedelta
@@ -16,7 +15,6 @@ from app.core.exceptions import ExternalServiceError
 from app.core.user_context import DEFAULT_CURRENT_USER_ID
 from app.domain.date_range_resolver import resolve_date_range
 from app.domain.dates import today_ist
-from app.domain.transaction_types import TRANSACTION_TYPES
 from app.integrations.gemini_key_pool import (
     AllKeysExhausted,
     GeminiKeyPool,
@@ -29,13 +27,9 @@ from app.integrations.llm import (
     get_gemini_key_pool,
 )
 from app.schemas.insights import (
-    ChatRequest,
-    ChatResponse,
     FinancialRecommendation,
     SpendingInsightRequest,
     SpendingInsightResponse,
-    TransactionExtractionResponse,
-    TransactionTextRequest,
 )
 from app.services.analytics import AnalyticsService
 from app.services.financial_qa import FinancialQAEngine, classify_question_intent
@@ -680,163 +674,30 @@ class InsightService:
         return "spending_analysis"
 
     @staticmethod
-    def _resolve_month(message: str, fallback: str) -> str:
-        clean = message.lower()
-        fb_year, fb_month = int(fallback[:4]), int(fallback[5:7])
-
-        # 1. Relative month phrases
-        if re.search(r"\b(?:previous|last|past|prior)\s+month\b", clean):
-            if fb_month == 1:
-                return f"{fb_year - 1}-12"
-            return f"{fb_year}-{fb_month - 1:02d}"
-
-        if re.search(r"\b(?:next|upcoming|following)\s+month\b", clean):
-            if fb_month == 12:
-                return f"{fb_year + 1}-01"
-            return f"{fb_year}-{fb_month + 1:02d}"
-
-        if re.search(r"\b(?:this|current|present)\s+month\b", clean):
-            return fallback
-
-        # 2. Explicit YYYY-MM in message (e.g. 2026-10 or 2026/10)
-        iso_month_match = re.search(r"\b(20\d{2})[-/](0[1-9]|1[0-2])\b", clean)
-        if iso_month_match:
-            return f"{iso_month_match.group(1)}-{iso_month_match.group(2)}"
-
-        # 3. Explicit named months
-        months = {
-            "january": 1,
-            "february": 2,
-            "march": 3,
-            "april": 4,
-            "may": 5,
-            "june": 6,
-            "july": 7,
-            "august": 8,
-            "september": 9,
-            "october": 10,
-            "november": 11,
-            "december": 12,
-        }
-        for name, month_number in months.items():
-            if re.search(rf"\b{name}\b", clean):
-                year_match = re.search(r"\b20\d{2}\b", clean)
-                year = int(year_match.group()) if year_match else fb_year
-                return f"{year}-{month_number:02d}"
-
-        return fallback
-
-    @staticmethod
-    def _month_dates(month: str) -> tuple[Date, Date]:
-        year, month_number = (int(part) for part in month.split("-"))
-        return (
-            Date(year, month_number, 1),
-            Date(year, month_number, monthrange(year, month_number)[1]),
-        )
-
-    @staticmethod
-    def _format_insight(result: SpendingInsightResponse) -> str:
-        sections = [result.summary]
-        if result.key_findings:
-            sections.append(
-                "Key findings:\n"
-                + "\n".join(f"- {finding}" for finding in result.key_findings),
-            )
-        if result.recommendations:
-            sections.append(
-                "Recommendations:\n"
-                + "\n".join(
-                    f"- {item.title}: {item.explanation}"
-                    for item in result.recommendations
-                ),
-            )
-        if result.limitations:
-            sections.append(
-                "Notes:\n"
-                + "\n".join(f"- {limitation}" for limitation in result.limitations),
-            )
-        return "\n\n".join(sections)
-
-    async def chat(
-        self,
-        request: ChatRequest,
-        *,
-        user_id: str = DEFAULT_CURRENT_USER_ID,
-    ) -> ChatResponse:
-        today = today_ist()
-        current_month = f"{today.year}-{today.month:02d}"
-        month = request.month or self._resolve_month(request.message, current_month)
-        intent = self._classify_message(request.message)
-
+    def quick_reply(question: str) -> tuple[str, list[str]] | None:
+        """Return an instant reply and suggestions for greeting/help prompts."""
+        intent = InsightService._classify_message(question)
         if intent == "greeting":
-            return ChatResponse(
-                message=(
-                    "Hi! I’m FinSight AI. Ask me about your spending, "
-                    "budgets, or financial goals."
-                ),
-                intent=intent,
-                month=month,
-                suggestions=[
+            return (
+                "Hi! I’m FinSight AI. Ask me about your spending, "
+                "budgets, or financial goals.",
+                [
                     "Where am I spending most?",
                     "How can I reduce expenses?",
                     "How did I do this month?",
                 ],
             )
-
         if intent == "help":
-            return ChatResponse(
-                message=(
-                    "I can analyze your income, expenses, categories, "
-                    "investments, loan repayments, budgets, and goals. "
-                    "Try asking: “How did I do in October?”"
-                ),
-                intent=intent,
-                month=month,
-                suggestions=[
+            return (
+                "I can analyze your income, expenses, categories, "
+                "investments, loan repayments, budgets, and goals. "
+                "Try asking: “How did I do in October?”",
+                [
                     "How did I do this month?",
                     "What are my biggest expenses?",
                 ],
             )
-
-        is_cross_user, target_name = self._is_query_for_other_users(request.message)
-        if is_cross_user:
-            warning = self._build_cross_user_access_warning_insight(
-                request.message,
-                target_name=target_name,
-                include_recommendations=request.include_recommendations,
-            )
-            return ChatResponse(
-                message=self._format_insight(warning),
-                intent="security_warning",
-                month=month,
-                suggestions=[
-                    "Where am I spending most?",
-                    "How can I reduce expenses?",
-                    "Show my spending summary",
-                ],
-            )
-
-        start_date, end_date = (
-            self._month_dates(request.month) if request.month else (None, None)
-        )
-        insight = await self.spending_insights(
-            SpendingInsightRequest(
-                question=request.message,
-                start_date=start_date,
-                end_date=end_date,
-                include_recommendations=request.include_recommendations,
-            ),
-            user_id=user_id,
-        )
-        return ChatResponse(
-            message=self._format_insight(insight),
-            intent="spending_analysis",
-            month=month,
-            suggestions=[
-                "Where am I spending most?",
-                "How can I reduce expenses?",
-            ],
-        )
+        return None
 
     @staticmethod
     def _normalize_insight_response(content: str) -> SpendingInsightResponse:
@@ -1288,6 +1149,7 @@ class InsightService:
         request: SpendingInsightRequest,
         *,
         user_id: str = DEFAULT_CURRENT_USER_ID,
+        rag_fn: Callable[..., Any] | None = None,
     ) -> SpendingInsightResponse:
         is_cross_user, target_name = self._is_query_for_other_users(request.question)
         if is_cross_user:
@@ -1299,12 +1161,17 @@ class InsightService:
 
         # Document / RAG queries: questions mentioning files, PDFs, documents, or document datasets
         if self._is_document_query(request.question):
-            from app.services.rag.answering import answer_with_rag
+            if rag_fn is None:
+                from app.services.rag.answering import answer_with_rag
 
-            rag_result = await answer_with_rag(
+                rag_fn = answer_with_rag
+
+            rag_result = await rag_fn(
                 question=request.question,
                 user_id=user_id,
                 analytics=self.analytics,
+                start_date=request.start_date,
+                end_date=request.end_date,
             )
             sources = rag_result.get("sources", [])
             return SpendingInsightResponse(
@@ -1728,62 +1595,3 @@ Rules:
                 )
             ],
         )
-
-    async def extract_transaction(
-        self,
-        request: TransactionTextRequest,
-    ) -> TransactionExtractionResponse:
-        settings = get_settings()
-        today = today_ist().isoformat()
-        allowed_types = ", ".join(TRANSACTION_TYPES)
-        system_prompt = f"""
-Extract transaction details from the user's text.
-
-Today's date is {today}.
-
-Allowed transaction types:
-{allowed_types}.
-
-Rules:
-1. Extract only information supported by the text.
-2. Use ISO date format YYYY-MM-DD.
-3. Interpret today and yesterday relative to today's date.
-4. Never invent a transaction amount.
-5. Use a concise description.
-6. Choose an appropriate category.
-7. Set confidence between 0 and 1.
-8. Set requires_confirmation to true.
-9. Return JSON only, matching the requested fields.
-10. If the amount or transaction type is ambiguous, do not
-    fabricate certainty. Ambiguous input should be clarified.
-"""
-        try:
-            response = await self._generate_content(
-                model=settings.gemini_model,
-                contents=(f"{system_prompt}\n\nUser transaction text:\n{request.text}"),
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0,
-                    max_output_tokens=settings.gemini_max_output_tokens,
-                ),
-            )
-            content = response.text
-            if not content:
-                raise ValueError("The AI returned an empty response.")
-            candidate = TransactionExtractionResponse.model_validate_json(content)
-            candidate.requires_confirmation = True
-            return candidate
-        except (AllKeysExhausted, ExternalServiceError):
-            raise
-        except ValidationError as exc:
-            raise ExternalServiceError(
-                "The AI returned invalid transaction fields."
-            ) from exc
-        except ValueError as exc:
-            raise ExternalServiceError(
-                "The AI returned an empty or invalid response."
-            ) from exc
-        except Exception as exc:
-            raise ExternalServiceError(
-                "Unable to extract transaction details."
-            ) from exc

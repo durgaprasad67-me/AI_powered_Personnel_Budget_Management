@@ -7,7 +7,6 @@ from app.api.v1.endpoints import (
     dashboard,
     goals,
     health,
-    insights,
     rag,
     reports,
     transactions,
@@ -26,7 +25,6 @@ api_router.include_router(transactions.router, dependencies=auth_dep)
 api_router.include_router(dashboard.router, dependencies=auth_dep)
 api_router.include_router(budgets.router, dependencies=auth_dep)
 api_router.include_router(goals.router, dependencies=auth_dep)
-api_router.include_router(insights.router, dependencies=auth_dep)
 api_router.include_router(imports_router, dependencies=auth_dep)
 api_router.include_router(rag.router, dependencies=auth_dep)
 api_router.include_router(reports.router, dependencies=auth_dep)

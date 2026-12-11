@@ -22,10 +22,7 @@ from app.api.deps import (
     get_transaction_repository,
     get_transaction_service,
 )
-<<<<<<< HEAD
-=======
 from app.core.rag_cache import invalidate_user_cache
->>>>>>> dev
 from app.db.collections import IMPORT_STAGING, IMPORTS, TRANSACTIONS
 from app.repositories.transactions import TransactionRepository
 from app.schemas.imports import (
@@ -60,7 +57,7 @@ router = APIRouter(
 def _build_error_response(report: ValidationReport) -> JSONResponse:
     """Map ValidationReport issues to appropriate HTTP status code and standardized schema."""
     first_code = report.issues[0]["code"] if report.issues else "INVALID_FILE"
-    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
 
     if first_code == "FILE_TOO_LARGE":
         status_code = status.HTTP_413_CONTENT_TOO_LARGE
@@ -341,7 +338,7 @@ async def commit_import(
         ).model_dump(mode="json")
         content["detail"] = {k: v for k, v in content.items()}["message"]
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content=content
         )
 
     valid_rows = staged.get("valid_rows", [])
@@ -359,7 +356,7 @@ async def commit_import(
     else:
         # Default: import_new_only
         rows_to_insert = dedupe_report.new_rows
-
+   
     if not rows_to_insert:
         content = ImportResponse(
             status="rejected",
@@ -414,7 +411,7 @@ async def commit_import(
         ).model_dump(mode="json")
         content["detail"] = str(msg)
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=content
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content=content
         )
 
     # Transition import status: importing
@@ -512,10 +509,7 @@ async def commit_import(
     content["total_records"] = summary.total_rows
     content["transactions"] = inserted_ids
 
-<<<<<<< HEAD
-=======
     await invalidate_user_cache(user_id)
->>>>>>> dev
     return JSONResponse(status_code=success_status_code, content=content)
 
 

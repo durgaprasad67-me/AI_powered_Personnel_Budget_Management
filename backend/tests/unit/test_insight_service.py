@@ -9,7 +9,6 @@ from app.integrations.llm import LLMNotConfiguredError
 from app.schemas.insights import (
     SpendingInsightRequest,
     SpendingSummary,
-    TransactionTextRequest,
 )
 from app.services.insights import InsightService
 from app.services.transactions import TransactionService
@@ -228,32 +227,13 @@ def test_missing_key_returns_service_unavailable():
 
     with pytest.raises(ExternalServiceError) as error:
         asyncio.run(
-            service.extract_transaction(
-                TransactionTextRequest(text="Spent 10 on lunch")
+            service.spending_insights(
+                SpendingInsightRequest(question="How can I save?")
             )
         )
 
     assert error.value.status_code == 503
     assert error.value.detail == "AI service is not configured."
-
-
-def test_extract_transaction_forces_confirmation():
-    client = fake_client(
-        '{"amount":10,"transaction_type":"expense","category":"Food",'
-        '"description":"Lunch","date":"2026-10-30","confidence":0.9,'
-        '"requires_confirmation":false}'
-    )
-    service = InsightService(
-        FakeAnalytics(),
-        lambda _api_key: client,
-        key_pool=GeminiKeyPool(["unit-test-key"]),
-    )
-
-    result = asyncio.run(
-        service.extract_transaction(TransactionTextRequest(text="Spent 10 on lunch"))
-    )
-
-    assert result.requires_confirmation is True
 
 
 def test_spending_insights_out_of_scope_query_taj_mahal():
@@ -392,25 +372,16 @@ def test_spending_insights_cross_user_access_warning(question):
     assert any("privacy policy" in note.lower() for note in result.limitations)
 
 
-def test_chat_cross_user_access_warning():
-    from app.schemas.insights import ChatRequest
+def test_quick_reply_handles_greeting_and_help():
+    greeting = InsightService.quick_reply("hello!")
+    assert greeting is not None
+    assert "FinSight AI" in greeting[0]
+    assert len(greeting[1]) >= 2
 
-    service = InsightService(
-        FakeAnalytics(),
-        lambda _api_key: fake_client("{}"),
-        key_pool=GeminiKeyPool(["unit-test-key"]),
-    )
-
-    response = asyncio.run(
-        service.chat(
-            ChatRequest(message="can i access other users data ?"),
-            user_id="user_alice",
-        )
-    )
-
-    assert response.intent == "security_warning"
-    assert "Access Denied" in response.message
-    assert "cannot access other users' data" in response.message.lower()
+    help_reply = InsightService.quick_reply("help")
+    assert help_reply is not None
+    assert "income, expenses" in help_reply[0]
+    assert InsightService.quick_reply("Where am I spending most?") is None
 
 
 def test_first_person_have_record_does_not_trigger_access_denied_for_have():
@@ -503,43 +474,6 @@ def test_ramu_third_person_query_triggers_access_denied():
     assert result.key_findings == []
 
 
-def test_resolve_month_relative_and_named():
-    """Verify relative month parsing like 'previous month', 'last month', and ISO dates."""
-    # From November 2026 (2026-11), previous month should resolve to 2026-10
-    assert (
-        InsightService._resolve_month(
-            "inflow or outflow of previous month ?", "2026-11"
-        )
-        == "2026-10"
-    )
-    assert (
-        InsightService._resolve_month("what did I spend last month ?", "2026-11")
-        == "2026-10"
-    )
-    assert (
-        InsightService._resolve_month("how was my spending past month ?", "2026-11")
-        == "2026-10"
-    )
-    assert (
-        InsightService._resolve_month("suggestion for next month for budget", "2026-11")
-        == "2026-12"
-    )
-    assert (
-        InsightService._resolve_month("how did I do this month ?", "2026-11")
-        == "2026-11"
-    )
-    assert InsightService._resolve_month("expenses for 2026-08", "2026-11") == "2026-08"
-    assert (
-        InsightService._resolve_month("expenses in march 2026", "2026-11") == "2026-03"
-    )
-    # January roll-back to December of previous year
-    assert (
-        InsightService._resolve_month("previous month expenses", "2026-01") == "2025-12"
-    )
-    # December roll-forward to January of next year
-    assert InsightService._resolve_month("next month budget", "2026-12") == "2027-01"
-
-
 def test_suggestion_for_next_month_for_budget_management_does_not_trigger_access_denied():
     """Verify that 'Can u give any suggestion for next month for budget management ?' does not treat 'For' as a person."""
     client = fake_client(
@@ -590,16 +524,11 @@ def test_named_person_detection_possessive_and_preposition():
     assert detect_named_person_query("Did Bob spend money?") == (True, "Bob")
 
 
-<<<<<<< HEAD
-def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_months():
-    """Verify that an inquiry about previous month does not fetch transactions from current month."""
-=======
 def test_previous_month_targeted_inquiry_does_not_pull_transactions_from_other_months(
     monkeypatch,
 ):
     """Verify that an inquiry about previous month does not fetch transactions from current month."""
     monkeypatch.setattr("app.services.insights.today_ist", lambda: date(2026, 11, 30))
->>>>>>> dev
     repo = FakeTransactionRepository(
         [
             {

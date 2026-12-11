@@ -125,11 +125,6 @@
     return data;
   }
 
-<<<<<<< HEAD
-  let _lastProfileFetchTime = 0;
-  let _sessionCountdownInterval = null;
-  let _remainingSeconds = 0;
-=======
   const IDLE_WAIT_MS = 3 * 60 * 1000;
   const SESSION_COUNTDOWN_SECONDS = 15 * 60;
   const ACTIVE_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
@@ -150,7 +145,6 @@
   let _idleRefreshTriggered = false;
   let _isExpiringSession = false;
   let _refreshInFlight = null;
->>>>>>> dev
 
   function formatLocalDateTime(isoStr) {
     if (!isoStr) return "—";
@@ -230,36 +224,6 @@
     updateElementText("profileDetailCreatedAt", formatLocalDateTime(user.created_at));
     updateElementText("profileDetailLastLogin", formatLocalDateTime(user.last_login_at));
 
-<<<<<<< HEAD
-    // Session countdown
-    if (typeof user.seconds_remaining === "number") {
-      startSessionCountdown(user.seconds_remaining);
-    }
-  }
-
-  function startSessionCountdown(totalSeconds) {
-    _remainingSeconds = Math.max(0, Math.floor(totalSeconds));
-    updateElementText("profileDetailExpiresIn", formatCountdown(_remainingSeconds));
-
-    if (_sessionCountdownInterval) {
-      clearInterval(_sessionCountdownInterval);
-    }
-
-    _sessionCountdownInterval = setInterval(() => {
-      _remainingSeconds--;
-      if (_remainingSeconds <= 0) {
-        clearInterval(_sessionCountdownInterval);
-        _sessionCountdownInterval = null;
-        updateElementText("profileDetailExpiresIn", "00:00");
-        try {
-          sessionStorage.setItem("auth_expired_banner", "Your session has expired. Please sign in again.");
-        } catch (_) {}
-        window.location.href = "/?expired=1";
-      } else {
-        updateElementText("profileDetailExpiresIn", formatCountdown(_remainingSeconds));
-      }
-    }, 1000);
-=======
     // Sync idle countdown display (waits 3 min after cursor stops moving, always resets to 15:00)
     if (typeof user.seconds_remaining === "number") {
       if (user.seconds_remaining >= SESSION_COUNTDOWN_SECONDS - 15) {
@@ -500,7 +464,6 @@
     }
     _sessionMonitorInterval = setInterval(syncIdleCountdownDisplay, 500);
     syncIdleCountdownDisplay();
->>>>>>> dev
   }
 
   async function fetchUserProfile(isUserAction = false) {
@@ -809,14 +772,9 @@
       }
     } catch (_) {}
 
-<<<<<<< HEAD
-    // 2. Initialize interactive dropdown controller
-    initializeProfileDropdown();
-=======
     // 2. Initialize interactive dropdown controller & cursor-idle session monitor
     initializeProfileDropdown();
     initializeIdleSessionMonitor();
->>>>>>> dev
 
     // 3. Fetch latest user info from MongoDB via /api/auth/me
     fetchUserProfile(false);
