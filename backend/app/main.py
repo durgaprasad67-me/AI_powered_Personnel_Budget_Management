@@ -78,7 +78,7 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
-# ==============================================================================
+
 # MIDDLEWARE STACK CONFIGURATION
 # Exact execution order on incoming requests:
 # 1. TrustedHost
@@ -87,7 +87,6 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # 4. Rate limit (SlowAPIMiddleware)
 # 5. Auth (AuthMiddleware - default deny)
 # 6. CSRF (CSRFMiddleware)
-# ==============================================================================
 
 # Starlette adds middlewares in reverse execution order:
 # 6. CSRF
@@ -113,9 +112,7 @@ app.add_middleware(
 )
 
 
-# ==============================================================================
 # EXCEPTION HANDLERS
-# ==============================================================================
 
 
 @app.exception_handler(AllKeysExhausted)
@@ -231,18 +228,17 @@ async def external_service_handler(request: Request, exc: ExternalServiceError):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
-# ==============================================================================
 # ROUTERS
-# ==============================================================================
+
 
 app.include_router(health_router)
 app.include_router(auth_router, prefix="/api/auth")
 app.include_router(api_router)
 
 
-# ==============================================================================
+
 # STATIC ASSET MOUNTS (CSS, JS, IMAGES, ICONS, FONTS UNDER /static ONLY)
-# ==============================================================================
+
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
 STATIC_DIR = FRONTEND_DIR / "static"
@@ -287,9 +283,9 @@ if STATIC_ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=STATIC_ASSETS_DIR), name="assets")
 
 
-# ==============================================================================
+
 # HTML PAGE ROUTES (SERVED VIA PAGES ROUTER, PROTECTED BY AUTHMIDDLEWARE)
-# ==============================================================================
+
 
 from app.core.pages import pages_router
 
