@@ -12,6 +12,7 @@ from math import ceil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+#Cross Origin Resource Sharing
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -35,10 +36,7 @@ from app.core.middleware import (
     CSRFMiddleware,
     SecurityHeadersMiddleware,
 )
-<<<<<<< HEAD
-=======
 from app.core.rag_cache import close_redis, init_redis
->>>>>>> dev
 from app.db.client import close_database, get_database
 from app.db.indexes import ensure_indexes
 from app.integrations.gemini_key_pool import AllKeysExhausted
@@ -51,17 +49,12 @@ async def lifespan(app: FastAPI):
     database = get_database()
     await database.command("ping")
     await ensure_indexes(database)
-<<<<<<< HEAD
-    yield
-    await close_database()
-=======
     await init_redis()
     try:
         yield
     finally:
         await close_redis()
         await close_database()
->>>>>>> dev
 
 
 # Docs only accessible if ENV=dev
@@ -86,7 +79,7 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
-# ==============================================================================
+
 # MIDDLEWARE STACK CONFIGURATION
 # Exact execution order on incoming requests:
 # 1. TrustedHost
@@ -95,7 +88,6 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # 4. Rate limit (SlowAPIMiddleware)
 # 5. Auth (AuthMiddleware - default deny)
 # 6. CSRF (CSRFMiddleware)
-# ==============================================================================
 
 # Starlette adds middlewares in reverse execution order:
 # 6. CSRF
@@ -121,9 +113,7 @@ app.add_middleware(
 )
 
 
-# ==============================================================================
 # EXCEPTION HANDLERS
-# ==============================================================================
 
 
 @app.exception_handler(AllKeysExhausted)
@@ -239,18 +229,17 @@ async def external_service_handler(request: Request, exc: ExternalServiceError):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
-# ==============================================================================
 # ROUTERS
-# ==============================================================================
+
 
 app.include_router(health_router)
 app.include_router(auth_router, prefix="/api/auth")
 app.include_router(api_router)
 
 
-# ==============================================================================
+
 # STATIC ASSET MOUNTS (CSS, JS, IMAGES, ICONS, FONTS UNDER /static ONLY)
-# ==============================================================================
+
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
 STATIC_DIR = FRONTEND_DIR / "static"
@@ -295,9 +284,9 @@ if STATIC_ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=STATIC_ASSETS_DIR), name="assets")
 
 
-# ==============================================================================
+
 # HTML PAGE ROUTES (SERVED VIA PAGES ROUTER, PROTECTED BY AUTHMIDDLEWARE)
-# ==============================================================================
+
 
 from app.core.pages import pages_router
 
