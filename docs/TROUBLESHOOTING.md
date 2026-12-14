@@ -71,7 +71,7 @@ Use this guide to quickly diagnose startup, database, authentication, Gemini AI,
 | `403 CSRF_ERROR` (`Invalid or missing CSRF token`) | `POST`, `PUT`, `PATCH`, or `DELETE` request included cookies without a matching `X-CSRF-Token` header | Copy the `csrf_token` cookie value into `-H "X-CSRF-Token: <value>"`, or authenticate via `Authorization: Bearer <JWT>` without cookies |
 | `429 ACCOUNT_LOCKED` (`Retry-After: 900`) | 5 consecutive failed sign-in attempts triggered temporary lockout | Wait `15` minutes before attempting to sign in again |
 | Browser console CORS error on `fetch()` | Frontend origin is missing from `ALLOWED_ORIGINS` | Add the exact scheme, host, and port (e.g., `http://127.0.0.1:8000`) to `ALLOWED_ORIGINS` in `backend/.env` |
-| `/docs` returns `404` or renders unstyled | `ENV` is not set to `dev`, or `https://cdn.jsdelivr.net` is unreachable | Set `ENV=dev` in `backend/.env` and restart Uvicorn; ensure internet access to `cdn.jsdelivr.net` for Swagger UI assets |
+| `/docs` or `/redoc` returns `404` or renders blank | `ENV` is not set to `dev`, or `https://cdn.jsdelivr.net` is unreachable | Set `ENV=dev` in `backend/.env` and restart Uvicorn; ensure internet access to `cdn.jsdelivr.net` for Swagger UI and ReDoc assets |
 
 ---
 

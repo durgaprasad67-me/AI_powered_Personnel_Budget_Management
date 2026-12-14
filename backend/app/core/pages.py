@@ -1,7 +1,9 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
+
+from app.core.config import get_settings
 
 pages_router = APIRouter(include_in_schema=False)
 
@@ -49,8 +51,10 @@ def _make_page_endpoint(filename: str):
     return endpoint
 
 
-def _make_alias_endpoint(target_path: str):
+def _make_alias_endpoint(target_path: str, *, dev_only: bool = False):
     async def alias_endpoint(request: Request):
+        if dev_only and get_settings().environment.lower() != "dev":
+            raise HTTPException(status_code=404, detail="Not Found")
         query = request.url.query
         target = f"{target_path}?{query}" if query else target_path
         return RedirectResponse(url=target, status_code=303)
@@ -95,4 +99,11 @@ pages_router.add_api_route(
     logout,
     methods=["GET", "POST"],
     name="logout_page",
+)
+
+pages_router.add_api_route(
+    "/redocs",
+    _make_alias_endpoint("/redoc", dev_only=True),
+    methods=["GET"],
+    name="alias_redocs",
 )

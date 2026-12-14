@@ -2,7 +2,7 @@
 
 FinSight AI provides a unified REST API exposing **56 operations across 41 paths** under `/api/auth` and `/api/v1`. Every protected route enforces session authentication, CSRF verification, and rate limiting.
 
-> **Interactive Testing:** When running locally with `ENV=dev`, open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** to test all endpoints interactively in Swagger UI.
+> **Interactive Testing & Reference:** When running locally with `ENV=dev`, open **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** for Swagger UI or **[http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)** for ReDoc.
 
 ---
 

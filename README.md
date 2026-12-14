@@ -136,6 +136,7 @@ Once Uvicorn prints `Uvicorn running on http://127.0.0.1:8000`, open:
 - `http://127.0.0.1:8000/` for the FinSight AI landing page (automatically redirects to `/dashboard` when signed in)
 - `http://127.0.0.1:8000/login` for the Sign In page (`/signup` for registration)
 - `http://127.0.0.1:8000/docs` for Swagger UI (available when `ENV=dev`)
+- `http://127.0.0.1:8000/redoc` for ReDoc API reference (available when `ENV=dev`)
 
 ## Redis caching (what was implemented)
 

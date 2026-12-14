@@ -149,7 +149,7 @@ def is_path_allowlisted(path: str, environment: str) -> bool:
 
     # Docs only if ENV=dev
     if environment.lower() == "dev":
-        if clean in ("/docs", "/redoc", "/openapi.json"):
+        if clean in ("/docs", "/redoc", "/redocs", "/openapi.json"):
             return True
 
     return False
@@ -259,21 +259,27 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "/docs/oauth2-redirect",
             "/redoc",
         )
+        script_src = "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com"
         style_src = "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"
+        font_src = "font-src 'self' https://fonts.gstatic.com"
         img_src = "img-src 'self' data: https://cdn.jsdelivr.net"
+        connect_src = "connect-src 'self'"
         worker_directive = ""
         if is_dev_docs:
+            script_src += " blob:"
             style_src += " https://cdn.jsdelivr.net"
+            font_src += " data:"
             img_src += " https://fastapi.tiangolo.com"
+            connect_src += " blob:"
             worker_directive = " worker-src 'self' blob:;"
 
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+            f"{script_src}; "
             f"{style_src}; "
-            "font-src 'self' https://fonts.gstatic.com; "
+            f"{font_src}; "
             f"{img_src}; "
-            f"connect-src 'self';{worker_directive}"
+            f"{connect_src};{worker_directive}"
         )
 
         # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses

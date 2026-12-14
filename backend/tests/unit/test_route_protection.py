@@ -156,8 +156,15 @@ def test_allowlisted_endpoints_accessible_without_session(fresh_client):
 
 def test_docs_accessible_in_dev_blocked_in_prod(fresh_client, monkeypatch):
     client, _, _ = fresh_client
-    # In dev, /docs is allowlisted
+    # In dev, /docs, /redoc, and /redocs alias are allowlisted
     assert client.get("/docs").status_code in (200, 307)
+    redoc_res = client.get("/redoc")
+    assert redoc_res.status_code == 200
+    assert "redoc.standalone.js" in redoc_res.text
+
+    redocs_res = client.get("/redocs", follow_redirects=False)
+    assert redocs_res.status_code == 303
+    assert redocs_res.headers["location"] == "/redoc"
 
 
 # ==============================================================================
@@ -384,6 +391,16 @@ def test_dev_docs_csp_allows_swagger_stylesheet(fresh_client):
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net"
         in docs_csp
     )
+
+    redoc_res = client.get("/redoc")
+    assert redoc_res.status_code == 200
+    redoc_csp = redoc_res.headers.get("content-security-policy", "")
+    assert "worker-src 'self' blob:;" in redoc_csp
+    assert (
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com blob:;"
+        in redoc_csp
+    )
+    assert "font-src 'self' https://fonts.gstatic.com data:;" in redoc_csp
 
     login_res = client.get("/login")
     login_csp = login_res.headers.get("content-security-policy", "")
