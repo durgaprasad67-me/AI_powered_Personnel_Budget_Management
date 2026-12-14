@@ -30,7 +30,7 @@
 }
 .field select option,
 .toolbar select option { padding: 10px; color: #0f172a; background: #fff; }
-.toolbar select { min-width: 160px; }
+.toolbar select { min-width: 0; width: 100%; }
 .field select { width: 100%; }
 .field input[type="text"] {
   width: 100%;
@@ -52,7 +52,7 @@
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; color: var(--muted); font-size: 12px; }
 .pagination div { display: flex; gap: 8px; }
 .field [hidden] { display: none; }
-.confirm-modal { z-index: 50; }
+.confirm-modal { z-index: 205; }
 .confirm-card { width: 100%; max-width: 420px; min-width: 0; padding: 30px; text-align: center; }
 .confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; background: #fff1f2; color: #e11d48; font: 800 24px Manrope, sans-serif; }
 .confirm-card h2 { margin: 0; color: #0f172a; }
@@ -101,7 +101,9 @@
 
 .period-toggle {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
   background: #f1f5f9;
   border: 1px solid #d8e1eb;
   border-radius: 11px;
@@ -110,6 +112,8 @@
 }
 
 .period-btn {
+  flex: 1 1 auto;
+  text-align: center;
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
@@ -201,6 +205,8 @@
   }
   .row-actions {
     flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
   }
 }
 

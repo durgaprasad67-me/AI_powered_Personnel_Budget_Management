@@ -209,11 +209,16 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+      max-width: 100%;
       min-height: 46px;
       padding: 11px 22px;
       border-radius: var(--radius-sm);
       font-weight: 600;
       font-size: 0.95rem;
+      line-height: 1.35;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
       border: 1.5px solid transparent;
       transition:
         background-color var(--transition-fast),
@@ -413,6 +418,17 @@
       align-items: center;
     }
 
+    .hero-copy,
+    .hero-visual,
+    .overview-copy,
+    .overview-highlights,
+    .mission-box,
+    .values-list,
+    .user-card > div,
+    .support-copy {
+      min-width: 0;
+    }
+
     /* One animated moment on page load */
     @keyframes heroReveal {
       from {
@@ -487,6 +503,8 @@
 
     /* App-in-action preview card */
     .app-preview {
+      min-width: 0;
+      max-width: 100%;
       background: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
@@ -496,8 +514,10 @@
 
     .app-preview-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 13px 18px;
       background: var(--color-navy);
       color: #E2E8F0;
@@ -646,10 +666,12 @@
 
     .rag-query {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       font-size: 0.8125rem;
       color: #CBD5E1;
+      overflow-wrap: anywhere;
     }
 
     .rag-chip {

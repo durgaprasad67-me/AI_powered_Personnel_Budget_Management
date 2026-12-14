@@ -897,6 +897,17 @@ body[data-page="Analytics"] {
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart-card {
+    min-height: auto;
+    min-width: 0;
+  }
+  .chart-card:has(#cashflowChart),
+  .chart-card:has(#allTypesChart) {
+    min-height: 0;
+  }
 }
 
 @media (max-width: 768px) {
@@ -940,6 +951,9 @@ body[data-page="Analytics"] {
 }
 
 @media (max-width: 640px) {
+  .stat-subtext {
+    white-space: normal;
+  }
   .analytics-table th,
   .analytics-table td {
     padding: 10px 10px;
@@ -965,6 +979,14 @@ body[data-page="Analytics"] {
 }
 
 @media (max-width: 480px) {
+  .category-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .category-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
   .period-picker-wrap {
     gap: 6px;
   }

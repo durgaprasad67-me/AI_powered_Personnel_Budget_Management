@@ -1,9 +1,10 @@
 .report-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .report-card h2, .report-card p { margin: 0; }
 .report-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #ecfdf5; color: #059669; font-size: 23px; }
-.report-period, .report-download { display: flex; align-items: center; gap: 8px; }
+.report-period, .report-download { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .report-period [hidden] { display: none !important; }
-.report-download select { flex: 1; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #ffffff; color: var(--ink); }
+.report-download .field-pair { flex: 1 1 160px; min-width: 0; }
+.report-download select { width: 100%; min-width: 0; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #ffffff; color: var(--ink); }
 .report-preview { grid-column: 1 / -1; }
 .report-preview .card-header { margin-bottom: 10px; }
 .report-preview .card-header h2 { margin: 0 0 4px; }
@@ -51,6 +52,12 @@
   .report-preview .card-header {
     flex-wrap: wrap;
     gap: 10px;
+  }
+  .report-preview strong {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 16px;
   }
 }
 

@@ -67,6 +67,8 @@ svg {
 
 html,
 body {
+  overflow-x: clip;
+  max-width: 100%;
   overflow-wrap: break-word;
 }
 
@@ -326,6 +328,7 @@ body.sidebar-open .sidebar-backdrop {
   min-height: 100vh;
   min-height: 100dvh;
   min-width: 0;
+  max-width: 100%;
 }
 
 /* Sticky Header / Topbar */
@@ -393,7 +396,7 @@ body.sidebar-open .sidebar-backdrop {
 .notification-modal {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 210;
   display: grid;
   place-items: center;
   padding: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
@@ -823,6 +826,7 @@ body.sidebar-open .sidebar-backdrop {
   background: var(--bg);
   border-top: 1px solid var(--line);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -1339,7 +1343,6 @@ body.sidebar-open .sidebar-backdrop {
   font: 800 clamp(19px, 1.8vw, 25px) Manrope, sans-serif;
   letter-spacing: -0.7px;
   margin: 10px 0 7px;
-  white-space: nowrap;
   overflow-wrap: anywhere;
 }
 
@@ -1364,7 +1367,14 @@ body.sidebar-open .sidebar-backdrop {
 /* Charts Section */
 .charts-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); /* Ratio layout for charts */
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); /* Ratio layout for charts */
+  gap: 17px;
+  margin-bottom: 17px;
+}
+
+.lower-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 17px;
   margin-bottom: 17px;
 }
@@ -1380,6 +1390,7 @@ body.sidebar-open .sidebar-backdrop {
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
@@ -1906,8 +1917,11 @@ body.sidebar-open .sidebar-backdrop {
     padding: 0 23px;
   }
   .kpis {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .charts-grid {
+    grid-template-columns: 1fr;
   }
   .lower-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2212,8 +2226,8 @@ body { font-size: 14px; line-height: 1.5; }
 .kpi-head { font-size: 11.5px; }
 .kpi-value { font-size: clamp(19px, 1.8vw, 26px); margin: 12px 0 8px; }
 .kpi-foot { font-size: 11px; }
-.charts-grid, .lower-grid { gap: 24px; margin: 8px 0 32px; }
-.charts-grid > .card, .lower-grid > .card { margin: 8px; }
+.charts-grid, .lower-grid { gap: 20px; margin: 8px 0 28px; }
+.charts-grid > .card, .lower-grid > .card { margin: 0; }
 .card { padding: 23px; border-radius: 17px; }
 .card-title { font-size: 16px; }
 .card-subtitle { font-size: 12px; }
@@ -2388,7 +2402,7 @@ button, a, select { -webkit-tap-highlight-color: transparent; }
 
 .transaction {
   padding: 13px 10px;
-  margin: 0 -10px;
+  margin: 0;
   border-bottom-color: #f1f5f9;
   border-radius: 10px;
   transition: background 0.18s ease;
@@ -2548,9 +2562,21 @@ button, a, select { -webkit-tap-highlight-color: transparent; }
     align-items: center;
     gap: 8px;
   }
-  .profile-dropdown-footer button {
+  .legend {
+    grid-template-columns: 1fr;
+  }
+  .legend-row span {
+    overflow-wrap: anywhere;
+  }
+  .profile-dropdown-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .profile-dropdown-footer button,
+  .profile-dropdown-footer a {
     width: 100%;
     min-height: 44px;
+    justify-content: center;
   }
   .toast {
     left: max(12px, env(safe-area-inset-left, 0px));

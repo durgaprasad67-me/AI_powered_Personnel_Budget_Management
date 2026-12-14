@@ -25,7 +25,7 @@
 
 /* Delete Financial Goal Confirmation Modal */
 .confirm-modal {
-  z-index: 80;
+  z-index: 215;
 }
 
 .confirm-card {
@@ -78,8 +78,10 @@
 
 .confirm-goal-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
 }
 
 .confirm-goal-row span {
@@ -89,6 +91,8 @@
 .confirm-goal-row strong {
   color: #1e293b;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .confirm-actions {

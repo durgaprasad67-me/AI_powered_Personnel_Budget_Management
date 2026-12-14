@@ -480,8 +480,10 @@ body:has(.auth-container) {
 
 .form-options-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-top: -4px;
   margin-bottom: 22px;
   font-size: 13px;

@@ -309,3 +309,18 @@ def test_all_protected_pages_have_anti_flash_auth_guard():
         assert "auth-guard-style" not in content, (
             f"Public page {filename} must not have auth-guard-style"
         )
+
+
+def test_responsive_css_guards_prevent_overflow_and_modal_overlap(client):
+    app_css = client.get("/static/css/app.css").text
+    assert "overflow-x: clip;" in app_css
+    assert ".modal { position: fixed; inset: 0; z-index: 200;" in app_css
+    assert ".card-header { display: flex; flex-wrap: wrap;" in app_css
+
+    dash_css = client.get("/static/css/dashboard.css").text
+    assert ".lower-grid {\n  display: grid;" in dash_css
+    assert "grid-template-columns: repeat(3, minmax(0, 1fr));" in dash_css
+    assert "overflow-x: clip;" in dash_css
+
+    reports_css = client.get("/static/css/reports-page.css").text
+    assert ".report-download .field-pair" in reports_css

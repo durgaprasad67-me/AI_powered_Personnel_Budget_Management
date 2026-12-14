@@ -74,6 +74,7 @@
 /* Form Actions Button Row with Space Around */
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -338,12 +339,25 @@
   height: 12px;
 }
 
+@media (max-width: 1024px) {
+  .insight-form-card,
+  .result-card {
+    height: auto;
+    max-height: none;
+    min-height: 320px;
+  }
+  .result-card .empty,
+  .result-card .loading {
+    min-height: 260px;
+  }
+}
+
 @media (max-width: 768px) {
   .insight-form-card,
   .result-card {
     height: auto;
     max-height: none;
-    min-height: 360px;
+    min-height: 300px;
   }
   .check {
     min-height: 44px;
