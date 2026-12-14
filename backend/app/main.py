@@ -45,15 +45,19 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    database = get_database()
-    await database.command("ping")
-    await ensure_indexes(database)
-    await init_redis()
     try:
+        database = get_database()
+        await database.command("ping")
+        await ensure_indexes(database)
+        await init_redis()
+
         yield
+
     finally:
-        await close_redis()
-        await close_database()
+        try:
+            await close_redis()
+        finally:
+            await close_database()
 
 
 # Docs only accessible if ENV=dev
@@ -76,7 +80,6 @@ app = FastAPI(
 limiter = Limiter(key_func=get_remote_address, default_limits=["300/minute"])
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
 
 
 # MIDDLEWARE STACK CONFIGURATION
@@ -236,7 +239,6 @@ app.include_router(auth_router, prefix="/api/auth")
 app.include_router(api_router)
 
 
-
 # STATIC ASSET MOUNTS (CSS, JS, IMAGES, ICONS, FONTS UNDER /static ONLY)
 
 
@@ -281,7 +283,6 @@ if STATIC_JS_DIR.exists():
 
 if STATIC_ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=STATIC_ASSETS_DIR), name="assets")
-
 
 
 # HTML PAGE ROUTES (SERVED VIA PAGES ROUTER, PROTECTED BY AUTHMIDDLEWARE)

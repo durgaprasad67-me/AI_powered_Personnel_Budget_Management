@@ -8,7 +8,7 @@ def test_home_endpoint_redirects_authenticated_user_to_dashboard(client):
     assert response.headers["location"] == "/dashboard"
 
 
-def test_home_endpoint_returns_login_page_unauthenticated(overrides):
+def test_home_endpoint_returns_landing_page_unauthenticated(overrides):
     from app.api.deps import get_current_user
     from fastapi.testclient import TestClient
 
@@ -18,7 +18,8 @@ def test_home_endpoint_returns_login_page_unauthenticated(overrides):
         response = client.get("/", follow_redirects=False)
         assert response.status_code == 200
         assert "text/html" in response.headers.get("content-type", "")
-        assert "Sign In" in response.text
+        assert "FinSight AI" in response.text
+        assert 'href="login.html"' in response.text
     finally:
         if saved:
             app.dependency_overrides[get_current_user] = saved

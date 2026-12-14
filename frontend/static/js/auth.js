@@ -710,8 +710,8 @@ function initRegisterForm(form) {
         sessionStorage.setItem("auth_prefill_identifier", email || username);
         sessionStorage.setItem("auth_success_banner", "Account created successfully! Please sign in.");
 
-        // Redirect to /?registered=1
-        window.location.href = "/?registered=1";
+        // Redirect to /login?registered=1
+        window.location.href = "/login?registered=1";
       }
     } catch (err) {
       const field = err.field;
@@ -880,7 +880,7 @@ function initForgotPasswordForm(form) {
       if (result && result.success !== false) {
         sessionStorage.setItem("auth_prefill_identifier", identifier);
         sessionStorage.setItem("auth_success_banner", "Password reset successfully! Please sign in with your new password.");
-        window.location.href = "/?reset=1";
+        window.location.href = "/login?reset=1";
       }
     } catch (err) {
       const field = err.field;

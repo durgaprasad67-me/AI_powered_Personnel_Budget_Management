@@ -13,11 +13,14 @@ def client():
     return TestClient(app, base_url="http://localhost:8000")
 
 
-def test_login_and_register_pages_serve_200(client):
+def test_landing_login_and_register_pages_serve_200(client):
     res_root = client.get("/")
     assert res_root.status_code == 200
     assert "text/html" in res_root.headers.get("content-type", "")
-    assert "Sign In | FinSight AI" in res_root.text
+    assert "FinSight AI" in res_root.text
+    assert 'href="login.html"' in res_root.text
+    assert "mailto:thenepallidurgaprasad@gmail.com" in res_root.text
+    assert 'aria-expanded="false"' in res_root.text
 
     res_login = client.get("/login")
     assert res_login.status_code == 200
@@ -192,7 +195,7 @@ def test_static_assets_served_correctly(client):
     # Direct HTML access is blocked (redirects 303 to Sign In)
     res_html = client.get("/frontend/html/dashboard.html", follow_redirects=False)
     assert res_html.status_code == 303
-    assert "/?next=" in res_html.headers.get("location", "")
+    assert "/login?next=" in res_html.headers.get("location", "")
 
 
 def test_all_workspace_pages_have_dynamic_user_name_attributes():

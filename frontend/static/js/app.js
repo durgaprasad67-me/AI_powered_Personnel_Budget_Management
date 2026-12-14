@@ -115,7 +115,7 @@ window.FinSight = {
         try {
           sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
         } catch (_) {}
-        window.location.replace(`/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       }
       return null;
     }
@@ -668,7 +668,7 @@ function renderShell() {
         localStorage.removeItem("finsight_user_id");
         sessionStorage.clear();
         sessionStorage.setItem("auth_success_banner", "You have been logged out successfully.");
-        window.location.href = "/?logged_out=1";
+        window.location.href = "/login?logged_out=1";
       });
     }
   }
@@ -801,7 +801,7 @@ if (typeof window !== "undefined") {
                 try {
                   sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
                 } catch (_) {}
-                window.location.replace(`/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+                window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
               }
             }
           })

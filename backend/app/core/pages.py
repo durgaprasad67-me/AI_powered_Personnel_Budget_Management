@@ -9,7 +9,8 @@ HTML_DIR = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "
 
 # Real file names from frontend/html/
 PUBLIC_PAGES = {
-    "/": "login.html",
+    "/": "index.html",
+    "/login": "login.html",
     "/signup": "register.html",
     "/forgot-password": "forgot-password.html",
 }
@@ -27,10 +28,10 @@ PROTECTED_PAGES = {
 
 # Aliases preserving query string
 ALIASES = {
-    "/login": "/",
-    "/signin": "/",
+    "/index.html": "/",
+    "/signin": "/login",
     "/register": "/signup",
-    "/login.html": "/",
+    "/login.html": "/login",
     "/register.html": "/signup",
 }
 

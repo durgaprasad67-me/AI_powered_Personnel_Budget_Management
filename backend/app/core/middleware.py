@@ -88,6 +88,7 @@ def sanitize_next_path(path: str | None, default: str = "/dashboard") -> str:
 
 PUBLIC_EXACT = {
     "/",
+    "/index.html",
     "/signup",
     "/login",
     "/signin",
@@ -322,6 +323,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             and norm_path
             in (
                 "/",
+                "/index.html",
                 "/signup",
                 "/login",
                 "/signin",
@@ -362,7 +364,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 norm_path + (f"?{request.url.query}" if request.url.query else "")
             )
             quoted_target = urllib.parse.quote(target_path, safe="/?&=_-")
-            response = RedirectResponse(url=f"/?next={quoted_target}", status_code=303)
+            response = RedirectResponse(
+                url=f"/login?next={quoted_target}", status_code=303
+            )
             clear_auth_cookies(response)
             return response
 

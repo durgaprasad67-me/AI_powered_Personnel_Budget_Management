@@ -40,7 +40,7 @@
 
     if (!isAuthPage) {
       const nextParam = encodeURIComponent(window.location.pathname + window.location.search);
-      window.location.replace(`/?next=${nextParam}`);
+      window.location.replace(`/login?next=${nextParam}`);
     }
   }
 
@@ -331,7 +331,7 @@
     })
       .catch(() => {})
       .finally(() => {
-        window.location.href = "/?expired=1";
+        window.location.href = "/login?expired=1";
       });
   }
 
@@ -597,7 +597,7 @@
                 sessionStorage.clear();
                 sessionStorage.setItem("auth_success_banner", "Your account and all associated data have been permanently deleted.");
               } catch (_) {}
-              window.location.href = "/?account_deleted=1";
+              window.location.href = "/login?account_deleted=1";
               return;
             } else {
               const errData = await res.json().catch(() => ({}));

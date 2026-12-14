@@ -18,6 +18,7 @@ A personal finance web app I built for tracking money across accounts, watching 
 
 ## What it does
 
+- **Landing page (`/`):** Self-contained responsive home page (`frontend/html/index.html`) with product overview, features, 4-step workflow, target user groups, mission & values, FAQ accordion, email support, and direct Sign In navigation (`/login`).
 - Tracks eight transaction types across cash inflows, expenses, investments, and loans, with search and date filters.
 - Lets you set category or overall outflow budgets with alerts as spending passes thresholds, alongside long-term savings goals.
 - Imports transactions from CSV, Excel, PDF, DOCX, and TXT files with duplicate detection, and exports monthly or yearly reports.
@@ -132,7 +133,8 @@ This command is the same in every shell.
 
 Once Uvicorn prints `Uvicorn running on http://127.0.0.1:8000`, open:
 
-- `http://127.0.0.1:8000/` for the app
+- `http://127.0.0.1:8000/` for the FinSight AI landing page (automatically redirects to `/dashboard` when signed in)
+- `http://127.0.0.1:8000/login` for the Sign In page (`/signup` for registration)
 - `http://127.0.0.1:8000/docs` for Swagger UI (available when `ENV=dev`)
 
 ## Redis caching (what was implemented)
@@ -146,6 +148,7 @@ FinSight AI uses an optional, fail-open **2-tier Redis cache** (`backend/app/cor
 
 ## Documentation
 
+- [Frontend overview](frontend/README.md)
 - [Setup and tests](docs/SETUP.md)
 - [How it works](docs/HOW-IT-WORKS.md)
 - [API reference](docs/API.md)

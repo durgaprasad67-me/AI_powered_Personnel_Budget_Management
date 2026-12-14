@@ -98,7 +98,7 @@ def test_unauthenticated_api_returns_401_json(fresh_client):
 
 def test_unauthenticated_html_returns_303_redirect_to_login(fresh_client):
     client, _, _ = fresh_client
-    # All protected pages redirect 303 to /?next=<path> and delete stale cookies
+    # All protected pages redirect 303 to /login?next=<path> and delete stale cookies
     from app.core.pages import PROTECTED_PAGES
 
     client.cookies.set("access_token", "stale_or_invalid_token")
@@ -107,7 +107,7 @@ def test_unauthenticated_html_returns_303_redirect_to_login(fresh_client):
     for page_path in PROTECTED_PAGES:
         res = client.get(page_path, follow_redirects=False)
         assert res.status_code == 303, f"{page_path} did not return 303"
-        assert res.headers["location"] == f"/?next={page_path}", (
+        assert res.headers["location"] == f"/login?next={page_path}", (
             f"{page_path} wrong location: {res.headers.get('location')}"
         )
         set_cookies = " ".join(res.headers.get_list("set-cookie"))
@@ -116,22 +116,27 @@ def test_unauthenticated_html_returns_303_redirect_to_login(fresh_client):
         assert "csrf_token" in set_cookies
 
 
-def test_root_route_serves_login_page_when_unauthenticated(fresh_client):
+def test_root_route_serves_landing_page_when_unauthenticated(fresh_client):
     client, _, _ = fresh_client
     res = client.get("/", follow_redirects=False)
     assert res.status_code == 200
-    assert "Sign In" in res.text or "<form" in res.text
+    assert "FinSight AI" in res.text
+    assert 'href="login.html"' in res.text
 
 
-def test_login_alias_redirects_to_root(fresh_client):
+def test_login_route_serves_login_page_and_aliases_redirect(fresh_client):
     client, _, _ = fresh_client
     res = client.get("/login", follow_redirects=False)
-    assert res.status_code == 303
-    assert res.headers["location"] == "/"
+    assert res.status_code == 200
+    assert "Sign In | FinSight AI" in res.text
 
-    res_next = client.get("/login?next=/logs", follow_redirects=False)
+    res_alias = client.get("/login.html", follow_redirects=False)
+    assert res_alias.status_code == 303
+    assert res_alias.headers["location"] == "/login"
+
+    res_next = client.get("/login.html?next=/logs", follow_redirects=False)
     assert res_next.status_code == 303
-    assert res_next.headers["location"] == "/?next=/logs"
+    assert res_next.headers["location"] == "/login?next=/logs"
 
 
 def test_allowlisted_endpoints_accessible_without_session(fresh_client):
@@ -165,24 +170,24 @@ def test_no_static_mount_serves_html_files(fresh_client):
     # HTML files cannot be fetched directly from static mounts - redirect 303, never 200
     res1 = client.get("/assets/login.html", follow_redirects=False)
     assert res1.status_code == 303
-    assert res1.headers["location"] == "/?next=/assets/login.html"
+    assert res1.headers["location"] == "/login?next=/assets/login.html"
 
     res2 = client.get("/css/dashboard.html", follow_redirects=False)
     assert res2.status_code == 303
-    assert res2.headers["location"] == "/?next=/css/dashboard.html"
+    assert res2.headers["location"] == "/login?next=/css/dashboard.html"
 
     res3 = client.get("/static/dashboard.html", follow_redirects=False)
     assert res3.status_code == 303
-    assert res3.headers["location"] == "/?next=/static/dashboard.html"
+    assert res3.headers["location"] == "/login?next=/static/dashboard.html"
 
     # Uppercase and double-slash normalization prevents bypass
     res_upper = client.get("/static/INDEX.HTML", follow_redirects=False)
     assert res_upper.status_code == 303
-    assert res_upper.headers["location"] == "/?next=/static/index.html"
+    assert res_upper.headers["location"] == "/login?next=/static/index.html"
 
     res_double = client.get("/static//index.html", follow_redirects=False)
     assert res_double.status_code == 303
-    assert res_double.headers["location"] == "/?next=/static/index.html"
+    assert res_double.headers["location"] == "/login?next=/static/index.html"
 
 
 def test_direct_data_file_access_blocked_without_auth(fresh_client):
@@ -355,7 +360,7 @@ def test_authenticated_protected_pages_send_no_store_and_logout_back_button(
     # 3. Simulate pressing Back button after logout: request to /dashboard must redirect 303 to Sign In
     res_back = client.get("/dashboard", follow_redirects=False)
     assert res_back.status_code == 303
-    assert res_back.headers.get("location") == "/?next=/dashboard"
+    assert res_back.headers.get("location") == "/login?next=/dashboard"
 
 
 # ==============================================================================
