@@ -10,15 +10,16 @@ A personal finance web app I built for tracking money across accounts, watching 
 
 - [What it does](#what-it-does)
 - [How it fits together](#how-it-fits-together)
+- [Project structure](#project-structure)
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
+- [Redis caching (what was implemented)](#redis-caching-what-was-implemented)
 - [Documentation](#documentation)
-- [What is not finished yet](#what-is-not-finished-yet)
 - [Author](#author)
 
 ## What it does
 
-- **Landing page (`/`):** Self-contained responsive home page (`frontend/html/index.html`) with product overview, features, 4-step workflow, target user groups, mission & values, FAQ accordion, email support, and direct Sign In navigation (`/login`).
+- **Landing page (`/`):** Responsive home page (`frontend/html/index.html`, styled by `frontend/static/css/index.css` with interactions in `frontend/static/js/index.js`) featuring product overview, features, 4-step workflow, target user groups, mission & values, FAQ accordion, email support, and direct Sign In navigation (`/login`).
 - Tracks eight transaction types across cash inflows, expenses, investments, and loans, with search and date filters.
 - Lets you set category or overall outflow budgets with alerts as spending passes thresholds, alongside long-term savings goals.
 - Imports transactions from CSV, Excel, PDF, DOCX, and TXT files with duplicate detection, and exports monthly or yearly reports.
@@ -33,8 +34,34 @@ A personal finance web app I built for tracking money across accounts, watching 
 
 The browser talks to the FastAPI backend over HTTP and REST. Every request passes through the middleware for rate limiting, auth, and CSRF before it reaches the API routes. The routes call services that read and write MongoDB Atlas, search document vectors in ChromaDB, ask Gemini for answers, and optionally cache RAG answers in Redis. The backend is packaged as a Docker image and checked by GitHub Actions. The full route list and the sign-in flow are in the [API reference](docs/API.md).
 
+## Project structure
+
+```text
+FinSight AI/
+├── .github/workflows/ci.yml      # Automated tests, Ruff, import-linter & Docker build
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/endpoints/     # REST routes (auth, transactions, budgets, goals, imports, rag, reports, dashboard, health)
+│   │   ├── core/                 # Config, security (Argon2id/JWT), middleware (auth/CSRF/CSP), page routes & Redis RAG cache
+│   │   ├── domain/               # Pure-Python financial & date rules (isolated from DB/HTTP/AI)
+│   │   ├── schemas/              # Pydantic v2 request/response models
+│   │   ├── services/             # Business logic, analytics, file importing/parsers & RAG pipeline
+│   │   ├── repositories/         # User-scoped MongoDB queries & aggregations
+│   │   ├── db/                   # AsyncMongoClient connection, collections & startup indexes
+│   │   ├── integrations/         # Multi-key Gemini pool, LLM/embedding wrappers & ChromaDB vector store
+│   │   └── main.py               # FastAPI entrypoint, middleware stack, static mounts & lifespan hooks
+│   ├── scripts/                  # Seed, migration, reindexing & verification scripts
+│   └── tests/                    # Unit, API, fixture, live Gemini & Redis audit test suites
+├── frontend/
+│   ├── html/                     # Public & workspace HTML pages
+│   └── static/                   # CSS stylesheets, modular JS clients & image/icon assets
+├── data/                         # Sample CSV, Excel, PDF, DOCX, TXT & JSON datasets
+├── deployment/                   # Docker Compose setup (backend + internal Redis 7)
+└── docs/                         # Architecture, API, setup, testing, deployment & user guides
+```
+
 ## Tech stack
- ----------------------------------------------------------------------------------------------------------
+
 | Layer          | Technology                                    | Used for                                |
 |----------------|-----------------------------------------------|-----------------------------------------|
 | Language       | Python 3.11                                   | Backend runtime                         |
@@ -47,7 +74,6 @@ The browser talks to the FastAPI backend over HTTP and REST. Every request passe
 | Cache          | Redis (Upstash / local, optional)             | 2-tier RAG cache (exact + semantic)     |
 | Frontend       | Vanilla HTML, CSS, JavaScript                 | Browser interface                       |
 | Containers     | Docker                                        | Packaging the backend                   |
-------------------------------------------------------------------------------------------------------------
 ## Quick start
 
 ### Before you start
@@ -104,7 +130,7 @@ cp .env.example .env
 ### 3. Fill in `backend/.env`
 
 Open `backend/.env` and set these values:
- ----------------------------------------------------------------
+
 | Variable           | What to put there                        |
 |--------------------|------------------------------------------|
 | `MONGO_USER`       | Your MongoDB Atlas database username     |
@@ -112,7 +138,6 @@ Open `backend/.env` and set these values:
 | `MONGO_CLUSTER`    | Your Atlas cluster address               |
 | `GEMINI_API_KEY_1` | Your Gemini API key                      |
 | `JWT_SECRET`       | A random secret, 32 characters or longer |
-----------------------------------------------------------------
 
 If you want Redis caching enabled (for example with Upstash Redis), also set:
 
@@ -150,10 +175,14 @@ FinSight AI uses an optional, fail-open **2-tier Redis cache** (`backend/app/cor
 ## Documentation
 
 - [Frontend overview](frontend/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data & AI pipeline](docs/DATA-AND-AI.md)
 - [Setup and tests](docs/SETUP.md)
+- [Testing guide](docs/TESTING.md)
 - [How it works](docs/HOW-IT-WORKS.md)
 - [API reference](docs/API.md)
 - [Deployment and CI](docs/DEPLOYMENT.md)
+- [User guide](docs/USER-GUIDE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 

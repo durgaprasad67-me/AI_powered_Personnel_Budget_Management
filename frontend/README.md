@@ -14,7 +14,7 @@ Vanilla HTML, CSS, and JavaScript frontend served by the FastAPI application (`b
 
 ## Landing Page (`html/index.html`)
 
-`frontend/html/index.html` is a single self-contained HTML file with embedded CSS and vanilla JavaScript (no build step or framework dependencies):
+`frontend/html/index.html` uses dedicated external assets (`static/css/index.css` and `static/js/index.js`) with no build step or framework dependencies:
 
 - **Design system:** CSS custom properties aligned with FinSight AI's navy/blue/teal palette, using `Manrope` (headings) and `DM Sans` (body) with system font fallbacks.
 - **Sections:** Sticky header with mobile dropdown menu, animated Hero preview, Overview, 6 Features, 4-step How to Use guide, 4 Target User groups, About Us (mission + 3 values), 6-item FAQ accordion, Email Support (`mailto:thenepallidurgaprasad@gmail.com`), and Footer with auto-updating year plus Privacy Policy and Terms modals.
