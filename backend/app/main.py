@@ -249,7 +249,8 @@ STATIC_CSS_DIR = STATIC_DIR / "css"
 STATIC_JS_DIR = STATIC_DIR / "js"
 
 import mimetypes
-#Multipurpose Internet Mail Extensions.
+
+# Multipurpose Internet Mail Extensions.
 # It helps determine the content type associated with file extensions.
 mimetypes.init()
 mimetypes.add_type("text/css", ".css")

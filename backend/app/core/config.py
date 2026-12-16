@@ -9,8 +9,8 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 class Settings(BaseSettings):
     mongo_user: str | None = None
     mongo_password: SecretStr | None = Field(
-    default=None,
-    repr=False,
+        default=None,
+        repr=False,
     )
     mongo_cluster: str | None = None
     database_name: str = "finsight_db"
@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     # Auth & Security settings
     environment: str = Field(default="dev", alias="ENV")
     jwt_secret: str = Field(default="", repr=False)
-    jwt_algorithm: str = "HS256" # Hash-based Message Authentication Code
+    jwt_algorithm: str = "HS256"  # Hash-based Message Authentication Code
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     remember_me_days: int = 30
@@ -81,7 +81,6 @@ class Settings(BaseSettings):
     trusted_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "localhost",
-
             "127.0.0.1",
             "testserver",
             "test",
