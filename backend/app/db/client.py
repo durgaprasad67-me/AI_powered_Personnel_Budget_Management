@@ -1,5 +1,5 @@
 from functools import lru_cache
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus # Encodes special characters in username/password for URL use
 
 from pymongo import AsyncMongoClient
 
