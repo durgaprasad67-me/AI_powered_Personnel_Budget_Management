@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0A1F44">
+
+  <!-- SEO Basics -->
+  <title>FinSight AI — Personal finance tracking, budgets, and AI document insights</title>
+  <meta name="description"
+    content="FinSight AI helps you track eight transaction types, manage monthly budgets and savings goals, import financial files, and get plain-language AI answers grounded in your own data.">
+
+  <!-- Favicon (reuses existing app icon when served, safe fallback otherwise) -->
+  <link rel="icon" type="image/png" href="/static/assets/icons/dashboard_icon.png">
+
+  <!-- Google Fonts: Manrope (headings) & DM Sans (body) with system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Manrope:wght@600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Landing Page Stylesheet -->
+  <link rel="stylesheet" href="/static/css/index.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- 1. STICKY HEADER  -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="FinSight AI home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"></path>
+            <path d="m19 9-5 5-4-4-3 3"></path>
+          </svg>
+        </span>
+        <span class="brand-text">FinSight <span>AI</span></span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="#overview">Overview</a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#how-to-use">How to use</a>
+        <a class="nav-link" href="#target-users">Who it's for</a>
+        <a class="nav-link" href="#about">About us</a>
+        <a class="nav-link" href="#faqs">FAQs</a>
+        <a class="nav-link" href="#support">Support</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn--primary btn--sm header-login-desktop" href="login.html">Log in</a>
+        <button type="button" id="menuToggleBtn" class="menu-toggle" aria-expanded="false" aria-controls="mobileMenu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile dropdown navigation -->
+    <div id="mobileMenu" class="mobile-menu" hidden>
+      <div class="mobile-menu-inner">
+        <nav class="mobile-nav-list" aria-label="Mobile navigation">
+          <a class="nav-link" href="#overview">Overview</a>
+          <a class="nav-link" href="#features">Features</a>
+          <a class="nav-link" href="#how-to-use">How to use</a>
+          <a class="nav-link" href="#target-users">Who it's for</a>
+          <a class="nav-link" href="#about">About us</a>
+          <a class="nav-link" href="#faqs">FAQs</a>
+          <a class="nav-link" href="#support">Support</a>
+          <a class="btn btn--primary mobile-nav-cta" href="login.html">Log in</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- 2. HERO SECTION -->
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">Personal finance &amp; document intelligence</span>
+          <h1>Understand every transaction, budget, and financial document in seconds.</h1>
+          <p class="hero-description">
+            FinSight AI combines an eight-type money ledger, monthly budget alerts, statement imports, and
+            document-grounded AI answers inside one private workspace.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="login.html">Log in to start</a>
+            <a class="btn btn--secondary" href="#how-to-use">See how it works</a>
+          </div>
+          <div class="hero-trust" aria-label="Key product highlights">
+            <span class="hero-trust-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              CSV, Excel, PDF, DOCX &amp; TXT imports
+            </span>
+            <span class="hero-trust-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              Grounded Gemini + ChromaDB RAG
+            </span>
+          </div>
+        </div>
+
+        <!-- Visual showing FinSight AI in action -->
+        <div class="hero-visual" aria-label="Preview of FinSight AI dashboard and AI assistant">
+          <div class="app-preview">
+            <div class="app-preview-bar">
+              <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span>FinSight AI Workspace</span>
+              <span class="preview-badge">Live Insights</span>
+            </div>
+            <div class="app-preview-body">
+              <div class="preview-kpis">
+                <div class="kpi-tile">
+                  <div class="kpi-label">Monthly inflow</div>
+                  <div class="kpi-value">₹94,500</div>
+                  <div class="kpi-meta">+8.4% vs last month</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-label">Budget used</div>
+                  <div class="kpi-value">68%</div>
+                  <div class="kpi-meta kpi-meta--warn">Dining alert at 80%</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-label">Savings goal</div>
+                  <div class="kpi-value">₹2.4L</div>
+                  <div class="kpi-meta">75% of emergency fund</div>
+                </div>
+              </div>
+
+              <div class="preview-chart-card">
+                <div class="preview-chart-head">
+                  <span>6-month cashflow &amp; expenses</span>
+                  <span class="preview-chart-sub">Auto-categorized across 8 types</span>
+                </div>
+                <div class="mini-bars" role="img" aria-label="Monthly bar chart comparing recent spending and savings">
+                  <div class="mini-bar-col">
+                    <div class="mini-bar"></div>
+                    <span class="mini-bar-label">Jul</span>
+                  </div>
+                  <div class="mini-bar-col">
+                    <div class="mini-bar"></div>
+                    <span class="mini-bar-label">Aug</span>
+                  </div>
+                  <div class="mini-bar-col">
+                    <div class="mini-bar mini-bar--accent"></div>
+                    <span class="mini-bar-label">Sep</span>
+                  </div>
+                  <div class="mini-bar-col">
+                    <div class="mini-bar"></div>
+                    <span class="mini-bar-label">Oct</span>
+                  </div>
+                  <div class="mini-bar-col">
+                    <div class="mini-bar mini-bar--accent"></div>
+                    <span class="mini-bar-label">Nov</span>
+                  </div>
+                  <div class="mini-bar-col">
+                    <div class="mini-bar"></div>
+                    <span class="mini-bar-label">Dec</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preview-rag-box">
+                <div class="rag-query">
+                  <span class="rag-chip">AI RAG</span>
+                  <span>"How much did I spend on utilities and groceries in Q4?"</span>
+                </div>
+                <div class="rag-answer">
+                  You spent <strong>₹18,420</strong> across 14 verified entries (₹12,180 groceries, ₹6,240 utilities),
+                  staying <strong>₹2,580 below</strong> your Q4 cap.
+                </div>
+                <div class="rag-sources">
+                  <span class="rag-source-pill">Source: Oct–Dec Ledger</span>
+                  <span class="rag-source-pill">Source: statement_q4.pdf</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. OVERVIEW SECTION (2 SHORT PARAGRAPHS) -->
+    <section id="overview" class="section">
+      <div class="container">
+        <div class="overview-card">
+          <div class="overview-copy">
+            <span class="eyebrow">Overview</span>
+            <h2>One workspace for daily money tracking and document-backed answers</h2>
+            <p>
+              FinSight AI is a personal finance and spending intelligence platform designed to replace scattered
+              spreadsheets and dense bank PDFs. It helps you record eight types of financial activity across cash
+              inflows, everyday expenses, investments, and loans while keeping category budgets and long-term savings
+              goals visible at a glance.
+            </p>
+            <p>
+              Instead of manually digging through statements, you can upload CSV, Excel, PDF, DOCX, or TXT files with
+              built-in duplicate checks and ask plain-language questions about your numbers. FinSight AI pairs
+              structured database totals with vector retrieval over your uploaded files so every answer stays grounded
+              in your real records.
+            </p>
+          </div>
+
+          <div class="overview-highlights" aria-label="Platform architecture highlights">
+            <div class="highlight-row">
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <path d="M3 9h18"></path>
+                  <path d="M9 21V9"></path>
+                </svg>
+              </span>
+              <div>
+                <strong>Structured ledger + analytics</strong>
+                <span>Filter by date, category, or flow type and export clean monthly reports.</span>
+              </div>
+            </div>
+            <div class="highlight-row">
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </span>
+              <div>
+                <strong>Unified RAG assistant</strong>
+                <span>Search transactions and uploaded documents together through Gemini and ChromaDB.</span>
+              </div>
+            </div>
+            <div class="highlight-row">
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </span>
+              <div>
+                <strong>Private by design</strong>
+                <span>Per-user data isolation, HttpOnly session cookies, and CSRF protection.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FEATURES SECTION (6 FEATURES) -->
+    <section id="features" class="section section--alt">
+      <div class="container">
+        <div class="section-header section-header--center">
+          <span class="eyebrow">Features</span>
+          <h2>Everything you need to track, analyze, and ask</h2>
+          <p class="section-lead">
+            Six focused tools built to turn raw statements and daily expenses into clear decisions.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+            </div>
+            <h3>Eight-type transaction ledger</h3>
+            <p>Track cash inflows, expenses, investments, and loans with instant keyword search and date filters.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </div>
+            <h3>Smart budgets &amp; threshold alerts</h3>
+            <p>Set category or overall monthly spending limits and receive alerts as spending nears your threshold.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="6"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+              </svg>
+            </div>
+            <h3>Long-term savings goals</h3>
+            <p>Monitor target amounts, deadlines, and ongoing progress toward emergency funds or major purchases.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <h3>Multi-format statement imports</h3>
+            <p>Upload CSV, Excel, PDF, DOCX, and TXT records with schema validation and automatic duplicate detection.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h3>Document-grounded AI insights</h3>
+            <p>Ask natural-language questions about spending trends or uploaded files and get answers backed by your
+              records.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <h3>Fast cached answers &amp; reports</h3>
+            <p>Enjoy rapid repeat answers with a 2-tier Redis cache and export clean monthly or yearly financial
+              reports.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. HOW TO USE SECTION (4 NUMBERED STEPS) -->
+    <section id="how-to-use" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">How to use</span>
+          <h2>Get clear answers in four simple steps</h2>
+          <p class="section-lead">
+            Go from raw bank files to budgets, visual analytics, and AI summaries in minutes.
+          </p>
+        </div>
+
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-number">1</span>
+            <h3>Log in</h3>
+            <p>Sign in to your FinSight AI account or create a free profile to open your private dashboard.</p>
+          </li>
+
+          <li class="step-card">
+            <span class="step-number">2</span>
+            <h3>Upload</h3>
+            <p>Import bank statements or spreadsheets in CSV, Excel, PDF, DOCX, or TXT, or log entries manually.</p>
+          </li>
+
+          <li class="step-card">
+            <span class="step-number">3</span>
+            <h3>Choose an option</h3>
+            <p>Set monthly budgets and savings goals, explore category analytics, or ask the AI assistant a question.
+            </p>
+          </li>
+
+          <li class="step-card">
+            <span class="step-number">4</span>
+            <h3>Review and copy</h3>
+            <p>Inspect grounded summaries, verify cited figures, and copy insights or export monthly and yearly
+              reports.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 6. TARGET USERS SECTION (4 GROUPS) -->
+
+    <section id="target-users" class="section section--alt">
+      <div class="container">
+        <div class="section-header section-header--center">
+          <span class="eyebrow">Target users</span>
+          <h2>Built for anyone who wants calm, clear finances</h2>
+          <p class="section-lead">
+            Designed around accessibility, speed, and transparency for four core groups.
+          </p>
+        </div>
+
+        <div class="users-grid">
+          <article class="user-card">
+            <span class="user-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>Students</h3>
+              <p>Manage monthly allowances, shared living expenses, and semester savings goals without complex
+                spreadsheets.</p>
+            </div>
+          </article>
+
+          <article class="user-card">
+            <span class="user-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </span>
+            <div>
+              <h3>Low-vision users</h3>
+              <p>Get simple AI summaries instead of reading crowded bank statements, with high-contrast text and full
+                keyboard support.</p>
+            </div>
+          </article>
+
+          <article class="user-card">
+            <span class="user-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>Professionals</h3>
+              <p>Reconcile multi-account spending, track investments and loans, and prepare yearly summaries in
+                minutes.</p>
+            </div>
+          </article>
+
+          <article class="user-card">
+            <span class="user-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </span>
+            <div>
+              <h3>Developers</h3>
+              <p>Explore a clean FastAPI backend with smart AI document search, reliable answer caching, and built-in
+                login security.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. ABOUT US SECTION (MISSION + 3 VALUES) -->
+    <section id="about" class="section">
+      <div class="container about-layout">
+        <div class="mission-box">
+          <span class="eyebrow">About us</span>
+          <h2>Our mission is to make personal finance legible and private</h2>
+          <p>
+            Financial clarity should not require accounting jargon or handing your records to opaque third parties. We
+            built FinSight AI to pair clean everyday budgeting with explainable AI retrieval so every number you read
+            can be traced back to your own transactions and documents.
+          </p>
+        </div>
+
+        <div class="values-list" aria-label="Our core values">
+          <article class="value-card">
+            <h3><span class="value-dot" aria-hidden="true"></span>Clarity over clutter</h3>
+            <p>Simple sentence-case interfaces, readable charts, and direct answers replace noisy dashboards and
+              guesswork.</p>
+          </article>
+
+          <article class="value-card">
+            <h3><span class="value-dot" aria-hidden="true"></span>Grounded accuracy</h3>
+            <p>AI responses stay anchored to your verified ledger totals and uploaded document chunks instead of
+              inventing figures.</p>
+          </article>
+
+          <article class="value-card">
+            <h3><span class="value-dot" aria-hidden="true"></span>Privacy by default</h3>
+            <p>Strict per-user scoping, HttpOnly JWT cookies, CSRF checks, and complete cache and account deletion
+              keep you in control.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FAQS SECTION (6 QUESTIONS IN SMOOTH ACCORDION) -->
+    <section id="faqs" class="section section--alt">
+      <div class="container">
+        <div class="section-header section-header--center">
+          <span class="eyebrow">FAQs</span>
+          <h2>Common questions, answered clearly</h2>
+          <p class="section-lead">
+            Everything you need to know about getting started, supported files, and security.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <article class="faq-item">
+            <h3>
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-1"
+                id="faq-btn-1">
+                <span>What is FinSight AI?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-1" role="region" aria-labelledby="faq-btn-1">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  FinSight AI is a personal finance and spending intelligence web application. It lets you track eight
+                  transaction types, set monthly budgets and savings goals, import financial files, and ask
+                  natural-language questions over your spending and uploaded documents.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <h3>
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2"
+                id="faq-btn-2">
+                <span>Do I need an account to use FinSight AI?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-2" role="region" aria-labelledby="faq-btn-2">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  Yes. An account keeps your transactions, budgets, goals, and uploaded documents isolated in your own
+                  private workspace. You can sign in from the Log in page or create a new account in under a minute.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <h3>
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3"
+                id="faq-btn-3">
+                <span>Which file types are supported for upload and import?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-3" role="region" aria-labelledby="faq-btn-3">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  You can import transactions and index financial documents from CSV, Excel (.xlsx and .xls), PDF,
+                  Word (.docx), and plain-text (.txt) files, with automatic validation and duplicate detection before
+                  saving.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <h3>
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4"
+                id="faq-btn-4">
+                <span>How accurate are the AI spending and document answers?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-4" role="region" aria-labelledby="faq-btn-4">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  Answers are grounded directly in your recorded database figures and retrieved ChromaDB document
+                  chunks using Google Gemini, and semantic cache matching verifies timeframes, currencies, and numeric
+                  intent so stale or mismatched answers are never reused.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <h3>
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5"
+                id="faq-btn-5">
+                <span>How is my financial data kept safe?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-5" role="region" aria-labelledby="faq-btn-5">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  All API and workspace routes enforce default-deny authentication via HttpOnly JWT session cookies,
+                  CSRF token verification on mutating requests, strict per-user database and vector scoping, and
+                  instant data plus cache wipe if you delete your account.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <h3>
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-6"
+                id="faq-btn-6">
+                <span>How can I get help or report a problem?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-6" role="region" aria-labelledby="faq-btn-6">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  You can reach our support inbox anytime using the email button in the Support section below at
+                  thenepallidurgaprasad@gmail.com, and we will follow up directly.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. EMAIL SUPPORT SECTION -->
+    \ <section id="support" class="section">
+      <div class="container">
+        <div class="support-banner">
+          <div class="support-copy">
+            <h2>Need help getting started or importing a file?</h2>
+            <p>
+              Have a question about statement formats, budget alerts, or your account? Send an email directly to our
+              support inbox.
+            </p>
+          </div>
+          <div class="support-actions">
+            <a class="btn btn--light"
+              href="mailto:thenepallidurgaprasad@gmail.com?subject=FinSight%20AI%20Support%20Request">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+              <span>thenepallidurgaprasad@gmail.com</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 10. FOOTER  -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-text">FinSight <span>AI</span></span>
+        <p class="footer-copy">
+          &copy; <span id="currentYear">2026</span> FinSight AI. All rights reserved.
+        </p>
+      </div>
+
+      <nav class="footer-links" aria-label="Footer links">
+        <button type="button" class="footer-link" data-dialog="privacyDialog">Privacy Policy</button>
+        <button type="button" class="footer-link" data-dialog="termsDialog">Terms</button>
+        <a class="footer-link" href="login.html">Log in</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Accessible Policy Modals -->
+  <dialog id="privacyDialog" class="policy-dialog" aria-labelledby="privacyTitle">
+    <div class="dialog-head">
+      <h3 id="privacyTitle">Privacy Policy</h3>
+      <button type="button" class="dialog-close" data-close-dialog aria-label="Close Privacy Policy">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p>
+        FinSight AI stores your account details, transactions, budgets, savings goals, and uploaded documents strictly
+        scoped to your authenticated user ID.
+      </p>
+      <p>
+        Authentication uses HttpOnly JWT session cookies, CSRF validation on state-changing actions, and per-user
+        vector and Redis cache namespaces. Deleting your account removes your database records, vector entries, and
+        cached answers.
+      </p>
+    </div>
+  </dialog>
+
+  <dialog id="termsDialog" class="policy-dialog" aria-labelledby="termsTitle">
+    <div class="dialog-head">
+      <h3 id="termsTitle">Terms of Use</h3>
+      <button type="button" class="dialog-close" data-close-dialog aria-label="Close Terms of Use">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p>
+        FinSight AI provides personal finance tracking, document parsing, and AI-assisted insights for informational
+        and organizational purposes only; it does not constitute certified financial, tax, or legal advice.
+      </p>
+      <p>
+        You are responsible for safeguarding your login credentials and reviewing imported transactions or
+        AI-generated summaries before making financial decisions.
+      </p>
+    </div>
+  </dialog>
+
+
+  <!-- Landing Page Script -->
+  <script src="/static/js/index.js"></script>
+</body>
+
+</html>

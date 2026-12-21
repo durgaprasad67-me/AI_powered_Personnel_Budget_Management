@@ -10,18 +10,22 @@ A personal finance web app I built for tracking money across accounts, watching 
 
 - [What it does](#what-it-does)
 - [How it fits together](#how-it-fits-together)
+- [Project structure](#project-structure)
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
+- [Redis caching (what was implemented)](#redis-caching-what-was-implemented)
 - [Documentation](#documentation)
-- [What is not finished yet](#what-is-not-finished-yet)
 - [Author](#author)
 
 ## What it does
 
+- **Landing page (`/`):** Responsive home page (`frontend/html/index.html`, styled by `frontend/static/css/index.css` with interactions in `frontend/static/js/index.js`) featuring product overview, features, 4-step workflow, target user groups, mission & values, FAQ accordion, email support, and direct Sign In navigation (`/login`).
 - Tracks eight transaction types across cash inflows, expenses, investments, and loans, with search and date filters.
 - Lets you set category or overall outflow budgets with alerts as spending passes thresholds, alongside long-term savings goals.
 - Imports transactions from CSV, Excel, PDF, DOCX, and TXT files with duplicate detection, and exports monthly or yearly reports.
 - Answers natural-language spending questions on `/insights` (`mode: "insights"`) and document-grounded questions over uploaded files through the unified RAG API (`POST /api/v1/ai/rag/ask`).
+- Enforces two-role access control (`user` and `admin`) backed by MongoDB `role`, with an admin console at `/admin` (aggregate system counts, user list, **Make admin / Remove admin**, enable/disable, force logout, and RAG cache clear with confirmation) while keeping every user's financial data private.
+- Caps active sessions at `3` per user (`MAX_ACTIVE_SESSIONS_PER_USER`), revokes the previous browser session cookie on re-login, and deletes expired sessions automatically via a MongoDB TTL index.
 - Caches single-turn RAG and Insights answers in Redis (local or Upstash `rediss://`) using a 2-tier exact + semantic cache, invalidates per user when financial data changes, and falls back cleanly if Redis is off or unavailable.
 
 ## How it fits together
@@ -32,8 +36,34 @@ A personal finance web app I built for tracking money across accounts, watching 
 
 The browser talks to the FastAPI backend over HTTP and REST. Every request passes through the middleware for rate limiting, auth, and CSRF before it reaches the API routes. The routes call services that read and write MongoDB Atlas, search document vectors in ChromaDB, ask Gemini for answers, and optionally cache RAG answers in Redis. The backend is packaged as a Docker image and checked by GitHub Actions. The full route list and the sign-in flow are in the [API reference](docs/API.md).
 
+## Project structure
+
+```text
+FinSight AI/
+├── .github/workflows/ci.yml      # Automated tests, Ruff, import-linter & Docker build
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/endpoints/     # REST routes (auth, admin, transactions, budgets, goals, imports, rag, reports, dashboard, health)
+│   │   ├── core/                 # Config, security (Argon2id/JWT), middleware (auth/CSRF/CSP), page routes & Redis RAG cache
+│   │   ├── domain/               # Pure-Python financial & date rules (isolated from DB/HTTP/AI)
+│   │   ├── schemas/              # Pydantic v2 request/response models
+│   │   ├── services/             # Business logic, analytics, file importing/parsers & RAG pipeline
+│   │   ├── repositories/         # User-scoped MongoDB queries & aggregations
+│   │   ├── db/                   # AsyncMongoClient connection, collections & startup indexes
+│   │   ├── integrations/         # Multi-key Gemini pool, LLM/embedding wrappers & ChromaDB vector store
+│   │   └── main.py               # FastAPI entrypoint, middleware stack, static mounts & lifespan hooks
+│   ├── scripts/                  # Seed, migration, reindexing & verification scripts
+│   └── tests/                    # Unit, API, fixture, live Gemini & Redis audit test suites
+├── frontend/
+│   ├── html/                     # Public & workspace HTML pages
+│   └── static/                   # CSS stylesheets, modular JS clients & image/icon assets
+├── data/                         # Sample CSV, Excel, PDF, DOCX, TXT & JSON datasets
+├── deployment/                   # Docker Compose setup (backend + internal Redis 7)
+└── docs/                         # Architecture, API, setup, testing, deployment & user guides
+```
+
 ## Tech stack
- ----------------------------------------------------------------------------------------------------------
+
 | Layer          | Technology                                    | Used for                                |
 |----------------|-----------------------------------------------|-----------------------------------------|
 | Language       | Python 3.11                                   | Backend runtime                         |
@@ -46,7 +76,6 @@ The browser talks to the FastAPI backend over HTTP and REST. Every request passe
 | Cache          | Redis (Upstash / local, optional)             | 2-tier RAG cache (exact + semantic)     |
 | Frontend       | Vanilla HTML, CSS, JavaScript                 | Browser interface                       |
 | Containers     | Docker                                        | Packaging the backend                   |
-------------------------------------------------------------------------------------------------------------
 ## Quick start
 
 ### Before you start
@@ -103,7 +132,7 @@ cp .env.example .env
 ### 3. Fill in `backend/.env`
 
 Open `backend/.env` and set these values:
- ----------------------------------------------------------------
+
 | Variable           | What to put there                        |
 |--------------------|------------------------------------------|
 | `MONGO_USER`       | Your MongoDB Atlas database username     |
@@ -111,7 +140,12 @@ Open `backend/.env` and set these values:
 | `MONGO_CLUSTER`    | Your Atlas cluster address               |
 | `GEMINI_API_KEY_1` | Your Gemini API key                      |
 | `JWT_SECRET`       | A random secret, 32 characters or longer |
-----------------------------------------------------------------
+
+To promote an existing user to `admin` (public signup always creates `role="user"`):
+
+```powershell
+python backend/scripts/set_admin.py <email>
+```
 
 If you want Redis caching enabled (for example with Upstash Redis), also set:
 
@@ -132,8 +166,10 @@ This command is the same in every shell.
 
 Once Uvicorn prints `Uvicorn running on http://127.0.0.1:8000`, open:
 
-- `http://127.0.0.1:8000/` for the app
+- `http://127.0.0.1:8000/` for the FinSight AI landing page (automatically redirects to `/dashboard` when signed in)
+- `http://127.0.0.1:8000/login` for the Sign In page (`/signup` for registration)
 - `http://127.0.0.1:8000/docs` for Swagger UI (available when `ENV=dev`)
+- `http://127.0.0.1:8000/redoc` for ReDoc API reference (available when `ENV=dev`)
 
 ## Redis caching (what was implemented)
 
@@ -146,10 +182,15 @@ FinSight AI uses an optional, fail-open **2-tier Redis cache** (`backend/app/cor
 
 ## Documentation
 
+- [Frontend overview](frontend/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data & AI pipeline](docs/DATA-AND-AI.md)
 - [Setup and tests](docs/SETUP.md)
+- [Testing guide](docs/TESTING.md)
 - [How it works](docs/HOW-IT-WORKS.md)
 - [API reference](docs/API.md)
 - [Deployment and CI](docs/DEPLOYMENT.md)
+- [User guide](docs/USER-GUIDE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 

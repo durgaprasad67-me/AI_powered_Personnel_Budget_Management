@@ -974,7 +974,7 @@ async function fetchDashboard(month) {
     if (window.FinSightApi && typeof window.FinSightApi.handleUnauthorized === "function") {
       window.FinSightApi.handleUnauthorized();
     } else {
-      window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
     }
     return null;
   }
@@ -1141,6 +1141,7 @@ function navigateToPage(page) {
     Analytics: "/analytics",
     Reports: "/reports",
     "Import data": "/imports",
+    Admin: "/admin",
     Overview: "/dashboard",
   };
 
@@ -1484,9 +1485,10 @@ function initializeLogout() {
     localStorage.removeItem("finsight_user_name");
     localStorage.removeItem("finsight_user_email");
     localStorage.removeItem("finsight_user_id");
+    localStorage.removeItem("finsight_user_role");
     sessionStorage.clear();
     sessionStorage.setItem("auth_success_banner", "You have been logged out successfully.");
-    window.location.href = "/?logged_out=1";
+    window.location.href = "/login?logged_out=1";
   });
 }
 

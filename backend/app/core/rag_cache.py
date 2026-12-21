@@ -748,3 +748,47 @@ async def delete_user_cache(user_id: str) -> None:
     except Exception as exc:
         _trip_circuit(exc)
         logger.warning("Redis cache deletion failed open (%s).", type(exc).__name__)
+
+
+async def get_cache_status() -> dict[str, bool]:
+    """Return Redis cache enablement and connectivity status."""
+    enabled = bool(get_settings().redis_enabled)
+    if not enabled:
+        return {"redis_enabled": False, "connected": False}
+    client = await _ensure_client()
+    if client is None:
+        return {"redis_enabled": True, "connected": False}
+    try:
+        await client.ping()
+        return {"redis_enabled": True, "connected": True}
+    except Exception as exc:
+        _trip_circuit(exc)
+        return {"redis_enabled": True, "connected": False}
+
+
+async def clear_all_cache() -> dict[str, Any]:
+    """Delete all FinSight RAG cache keys (`rag:*`, `rag_sem:*`, `ver:*`), failing open."""
+    enabled = bool(get_settings().redis_enabled)
+    if not enabled:
+        return {"redis_enabled": False, "connected": False, "keys_deleted": 0}
+    client = await _ensure_client()
+    if client is None:
+        return {"redis_enabled": True, "connected": False, "keys_deleted": 0}
+    deleted = 0
+    try:
+        for pattern in ("rag:*", "rag_sem:*", "ver:*"):
+            batch: list[str] = []
+            async for key in client.scan_iter(match=pattern):
+                batch.append(key)
+                if len(batch) >= 100:
+                    await client.delete(*batch)
+                    deleted += len(batch)
+                    batch.clear()
+            if batch:
+                await client.delete(*batch)
+                deleted += len(batch)
+        return {"redis_enabled": True, "connected": True, "keys_deleted": deleted}
+    except Exception as exc:
+        _trip_circuit(exc)
+        logger.warning("Redis global cache clear failed (%s).", type(exc).__name__)
+        return {"redis_enabled": True, "connected": False, "keys_deleted": deleted}

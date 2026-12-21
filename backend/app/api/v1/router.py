@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import require_auth
 from app.api.v1.endpoints import (
+    admin,
     auth,
     budgets,
     dashboard,
@@ -28,3 +29,4 @@ api_router.include_router(goals.router, dependencies=auth_dep)
 api_router.include_router(imports_router, dependencies=auth_dep)
 api_router.include_router(rag.router, dependencies=auth_dep)
 api_router.include_router(reports.router, dependencies=auth_dep)
+api_router.include_router(admin.router)

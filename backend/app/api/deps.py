@@ -238,3 +238,27 @@ async def get_current_user(
         )
 
     return user
+
+
+def require_roles(*allowed_roles: str):
+    """Dependency factory enforcing role-based access control using fresh DB state."""
+    normalized_roles = {r.strip().lower() for r in allowed_roles if r and r.strip()}
+
+    async def _check_role(
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        role = str(current_user.get("role") or "user").strip().lower()
+        if role not in normalized_roles:
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "success": False,
+                    "error": {
+                        "code": "FORBIDDEN",
+                        "message": "You do not have permission to perform this action.",
+                    },
+                },
+            )
+        return current_user
+
+    return _check_role

@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -9,6 +9,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+UserRole = Literal["user", "admin"]
 
 RESERVED_USERNAMES = {
     "admin",
@@ -258,6 +260,7 @@ class UserPublic(BaseModel):
     id: str
     username: str
     email: str
+    role: UserRole = "user"
     created_at: datetime | None = None
     last_login_at: datetime | None = None
     is_active: bool = True
@@ -271,6 +274,7 @@ class UserInDB(BaseModel):
     username_lower: str
     email: str
     password_hash: str
+    role: UserRole = "user"
     is_active: bool = True
     failed_login_attempts: int = 0
     locked_until: datetime | None = None
@@ -344,6 +348,7 @@ class LoginRequest(BaseModel):
 class UserMeInfo(BaseModel):
     username: str
     email: str
+    role: UserRole = "user"
     created_at: str | None = None
     last_login_at: str | None = None
     seconds_remaining: int | None = None
@@ -356,6 +361,38 @@ class UserMeInfo(BaseModel):
 class UserMeResponse(BaseModel):
     success: bool = True
     user: UserMeInfo
+
+
+class AdminRoleUpdateRequest(BaseModel):
+    role: UserRole
+
+
+class AdminStatusUpdateRequest(BaseModel):
+    is_active: bool
+
+
+class AdminUserItem(BaseModel):
+    id: str
+    username: str
+    email: str
+    role: UserRole = "user"
+    is_active: bool = True
+    created_at: str | None = None
+    last_login_at: str | None = None
+    active_sessions: int = 0
+
+
+class AdminUserListResponse(BaseModel):
+    success: bool = True
+    users: list[AdminUserItem]
+    total: int
+    skip: int
+    limit: int
+
+
+class AdminSystemStatsResponse(BaseModel):
+    success: bool = True
+    stats: dict[str, Any]
 
 
 class ResetPasswordRequest(BaseModel):

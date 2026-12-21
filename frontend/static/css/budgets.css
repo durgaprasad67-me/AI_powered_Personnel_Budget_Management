@@ -37,7 +37,7 @@
 .budget-warning-modal {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 220;
   display: grid;
   place-items: center;
   padding: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
@@ -84,7 +84,7 @@
 
 /* Delete Budget Confirmation Modal */
 .confirm-modal {
-  z-index: 80;
+  z-index: 215;
 }
 
 .confirm-card {
@@ -137,8 +137,10 @@
 
 .confirm-budget-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
 }
 
 .confirm-budget-row span {
@@ -148,6 +150,8 @@
 .confirm-budget-row strong {
   color: #1e293b;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .confirm-actions {

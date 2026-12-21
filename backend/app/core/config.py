@@ -8,7 +8,10 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 class Settings(BaseSettings):
     mongo_user: str | None = None
-    mongo_password: str | None = None
+    mongo_password: SecretStr | None = Field(
+        default=None,
+        repr=False,
+    )
     mongo_cluster: str | None = None
     database_name: str = "finsight_db"
     gemini_api_keys: Annotated[list[SecretStr], NoDecode] = Field(
@@ -62,11 +65,12 @@ class Settings(BaseSettings):
 
     # Auth & Security settings
     environment: str = Field(default="dev", alias="ENV")
-    jwt_secret: str = Field(default="")
-    jwt_algorithm: str = "HS256"
+    jwt_secret: str = Field(default="", repr=False)
+    jwt_algorithm: str = "HS256"  # Hash-based Message Authentication Code
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     remember_me_days: int = 30
+    max_active_sessions_per_user: int = Field(default=3, ge=1)
     cookie_secure: bool = False
     allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [

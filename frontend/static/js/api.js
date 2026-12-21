@@ -40,7 +40,7 @@
 
     if (!isAuthPage) {
       const nextParam = encodeURIComponent(window.location.pathname + window.location.search);
-      window.location.replace(`/?next=${nextParam}`);
+      window.location.replace(`/login?next=${nextParam}`);
     }
   }
 
@@ -180,15 +180,47 @@
     }
   }
 
+  let _currentUserRole = null;
+
+  function syncAdminNavVisibility(roleOverride) {
+    if (typeof roleOverride === "string") {
+      _currentUserRole = roleOverride.trim().toLowerCase() === "admin" ? "admin" : "user";
+    }
+    const isAdmin = _currentUserRole === "admin";
+    const navEl = document.querySelector(".sidebar .nav");
+    let adminLink = document.getElementById("adminNavLink") || navEl?.querySelector('a[href="/admin"]');
+    if (navEl && !adminLink) {
+      adminLink = document.createElement("a");
+      adminLink.id = "adminNavLink";
+      adminLink.href = "/admin";
+      adminLink.dataset.page = "Admin";
+      if ((document.body?.dataset?.page || "").toLowerCase() === "admin") {
+        adminLink.classList.add("active");
+      }
+      adminLink.hidden = true;
+      adminLink.innerHTML = `<i data-lucide="shield-check"></i> Admin`;
+      navEl.appendChild(adminLink);
+      if (window.lucide) window.lucide.createIcons();
+    }
+    if (adminLink) {
+      adminLink.hidden = !isAdmin;
+      adminLink.style.display = isAdmin ? "" : "none";
+    }
+  }
+
   function renderUserProfileData(user) {
     if (!user) return;
     const username = user.username || user.email || "Personal account";
     const email = user.email || "—";
+    const role = user.role === "admin" ? "admin" : "user";
 
     try {
       localStorage.setItem("finsight_user_name", username);
       if (user.email) localStorage.setItem("finsight_user_email", user.email);
+      localStorage.setItem("finsight_user_role", role);
     } catch (_) {}
+
+    syncAdminNavVisibility(role);
 
     document.querySelectorAll("[data-user-name]").forEach((el) => {
       el.textContent = username;
@@ -331,7 +363,7 @@
     })
       .catch(() => {})
       .finally(() => {
-        window.location.href = "/?expired=1";
+        window.location.href = "/login?expired=1";
       });
   }
 
@@ -597,7 +629,7 @@
                 sessionStorage.clear();
                 sessionStorage.setItem("auth_success_banner", "Your account and all associated data have been permanently deleted.");
               } catch (_) {}
-              window.location.href = "/?account_deleted=1";
+              window.location.href = "/login?account_deleted=1";
               return;
             } else {
               const errData = await res.json().catch(() => ({}));
@@ -790,7 +822,8 @@
     delete: (url, opts) => apiRequest(url, { ...opts, method: "DELETE" }),
     getCookie,
     handleUnauthorized,
-    syncUserProfile
+    syncUserProfile,
+    syncAdminNavVisibility,
   };
 
   if (typeof module !== "undefined" && module.exports) {

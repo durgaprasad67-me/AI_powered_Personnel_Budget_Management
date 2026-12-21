@@ -13,11 +13,14 @@ def client():
     return TestClient(app, base_url="http://localhost:8000")
 
 
-def test_login_and_register_pages_serve_200(client):
+def test_landing_login_and_register_pages_serve_200(client):
     res_root = client.get("/")
     assert res_root.status_code == 200
     assert "text/html" in res_root.headers.get("content-type", "")
-    assert "Sign In | FinSight AI" in res_root.text
+    assert "FinSight AI" in res_root.text
+    assert 'href="login.html"' in res_root.text
+    assert "mailto:thenepallidurgaprasad@gmail.com" in res_root.text
+    assert 'aria-expanded="false"' in res_root.text
 
     res_login = client.get("/login")
     assert res_login.status_code == 200
@@ -69,7 +72,7 @@ def test_login_page_matches_all_ui_requirements(client):
     # 8. Script references for api.js, validators.js, and auth.js
     assert 'src="/static/js/api.js"' in content
     assert 'src="/static/js/validators.js"' in content
-    assert 'src="/static/js/auth.js"' in content
+    assert 'src="/static/js/auth.js' in content
 
 
 def test_register_page_matches_all_ui_requirements(client):
@@ -192,7 +195,7 @@ def test_static_assets_served_correctly(client):
     # Direct HTML access is blocked (redirects 303 to Sign In)
     res_html = client.get("/frontend/html/dashboard.html", follow_redirects=False)
     assert res_html.status_code == 303
-    assert "/?next=" in res_html.headers.get("location", "")
+    assert "/login?next=" in res_html.headers.get("location", "")
 
 
 def test_all_workspace_pages_have_dynamic_user_name_attributes():
@@ -306,3 +309,18 @@ def test_all_protected_pages_have_anti_flash_auth_guard():
         assert "auth-guard-style" not in content, (
             f"Public page {filename} must not have auth-guard-style"
         )
+
+
+def test_responsive_css_guards_prevent_overflow_and_modal_overlap(client):
+    app_css = client.get("/static/css/app.css").text
+    assert "overflow-x: clip;" in app_css
+    assert ".modal { position: fixed; inset: 0; z-index: 200;" in app_css
+    assert ".card-header { display: flex; flex-wrap: wrap;" in app_css
+
+    dash_css = client.get("/static/css/dashboard.css").text
+    assert ".lower-grid {\n  display: grid;" in dash_css
+    assert "grid-template-columns: repeat(3, minmax(0, 1fr));" in dash_css
+    assert "overflow-x: clip;" in dash_css
+
+    reports_css = client.get("/static/css/reports-page.css").text
+    assert ".report-download .field-pair" in reports_css

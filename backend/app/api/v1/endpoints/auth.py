@@ -27,7 +27,9 @@ from app.core.security import (
 from app.db.collections import (
     BUDGETS,
     FINANCIAL_GOALS,
+    IMPORT_STAGING,
     IMPORTS,
+    RAG_DOCUMENTS,
     SESSIONS,
     TRANSACTIONS,
 )
@@ -214,13 +216,14 @@ async def register(
     # 3. Hash password using Argon2id
     pwd_hash = hash_password(payload.password)
 
-    # 4. Persist user with safe duplicate key handling
+    # 4. Persist user with safe duplicate key handling (public signup always assigns role='user')
     try:
         new_user = await user_repo.create(
             {
                 "username": payload.username,
                 "email": payload.email,
                 "password_hash": pwd_hash,
+                "role": "user",
             }
         )
     except Exception as exc:
@@ -261,6 +264,7 @@ async def register(
                 "id": str(new_user["id"]),
                 "username": new_user["username"],
                 "email": new_user["email"],
+                "role": new_user.get("role", "user"),
             },
         },
     )
@@ -319,6 +323,19 @@ async def login(
 
     user_id = str(user["id"])
 
+    if not user.get("is_active", True):
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "success": False,
+                "error": {
+                    "code": "USER_INACTIVE",
+                    "message": "Your account has been deactivated. Please contact an administrator.",
+                    "field": "identifier",
+                },
+            },
+        )
+
     # 3. Check account lockout
     locked_until = user.get("locked_until") or user.get("lockout_until")
     if locked_until:
@@ -375,7 +392,43 @@ async def login(
     # 5. Success -> reset failure counters and record login
     await user_repo.record_login_success(user_id)
 
-    # 6. Create session
+    # 6a. If this browser already carries a valid session cookie, revoke it first
+    existing_session_id: str | None = None
+    existing_access = request.cookies.get("access_token")
+    if existing_access:
+        try:
+            existing_payload = verify_access_token(existing_access)
+            candidate_sid = existing_payload.get("sid")
+            if candidate_sid:
+                existing_session = await session_repo.get_by_session_id(
+                    str(candidate_sid)
+                )
+                if existing_session and not existing_session.get("revoked"):
+                    existing_session_id = str(existing_session["session_id"])
+        except Exception:
+            existing_session_id = None
+
+    if not existing_session_id:
+        existing_refresh = request.cookies.get("refresh_token")
+        if existing_refresh:
+            existing_session = await session_repo.get_by_token_hash(
+                hash_refresh_token(existing_refresh)
+            )
+            if existing_session and not existing_session.get("revoked"):
+                existing_session_id = str(existing_session["session_id"])
+
+    if existing_session_id:
+        await session_repo.revoke_session(existing_session_id)
+
+    # 6b. Enforce max active sessions per user (revoke oldest overflow sessions)
+    max_sessions = max(1, int(settings.max_active_sessions_per_user))
+    active_sessions = await session_repo.get_active_sessions_for_user(user_id)
+    keep_existing = max_sessions - 1
+    if len(active_sessions) > keep_existing:
+        for old_session in active_sessions[keep_existing:]:
+            await session_repo.revoke_session(str(old_session["session_id"]))
+
+    # 6c. Create new session
     session_id = uuid.uuid4().hex
     refresh_token = generate_refresh_token()
     refresh_token_hash = hash_refresh_token(refresh_token)
@@ -399,7 +452,12 @@ async def login(
     )
 
     # 7. Generate access token and CSRF token
-    access_token = create_access_token(user_id=user_id, session_id=session_id)
+    user_role = user.get("role", "user")
+    access_token = create_access_token(
+        user_id=user_id,
+        session_id=session_id,
+        role=user_role,
+    )
     csrf_token = generate_csrf_token()
 
     # 8. Set cookies & respond
@@ -412,6 +470,7 @@ async def login(
                 "id": user_id,
                 "username": user["username"],
                 "email": user["email"],
+                "role": user_role,
             },
         },
     )
@@ -557,6 +616,7 @@ async def refresh_token_endpoint(
     new_access_token = create_access_token(
         user_id=session["user_id"],
         session_id=session["session_id"],
+        role=user.get("role", "user"),
     )
     new_csrf_token = generate_csrf_token()
 
@@ -730,6 +790,7 @@ async def get_me(
         "user": {
             "username": current_user["username"],
             "email": current_user["email"],
+            "role": current_user.get("role", "user"),
             "created_at": _format_dt(current_user.get("created_at")),
             "last_login_at": _format_dt(current_user.get("last_login_at")),
             "seconds_remaining": seconds_remaining,
@@ -776,6 +837,19 @@ async def reset_password(
             },
         )
 
+    if user.get("role", "user") == "admin":
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "success": False,
+                "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Admin account passwords cannot be reset via the self-service form.",
+                    "field": "identifier",
+                },
+            },
+        )
+
     # Hash new password with Argon2id
     new_pwd_hash = hash_password(payload.new_password)
     user_id = str(user["id"])
@@ -809,6 +883,45 @@ async def reset_password(
 # ==============================================================================
 
 
+USER_SCOPED_COLLECTIONS = (
+    TRANSACTIONS,
+    BUDGETS,
+    FINANCIAL_GOALS,
+    IMPORTS,
+    IMPORT_STAGING,
+    RAG_DOCUMENTS,
+    SESSIONS,
+    "password_reset_tokens",
+)
+
+
+async def delete_user_and_data(
+    user_id: str,
+    database: Any,
+    user_repo: UserRepository,
+    session_repo: SessionRepository,
+) -> dict[str, Any]:
+    """Delete a user account, its sessions, scoped collection docs, and cache."""
+    clean_uid = str(user_id).strip()
+    deleted_counts: dict[str, int] = {}
+
+    for coll_name in USER_SCOPED_COLLECTIONS:
+        try:
+            res = await database[coll_name].delete_many({"user_id": clean_uid})
+            deleted_counts[coll_name] = int(getattr(res, "deleted_count", 0))
+        except Exception:
+            deleted_counts[coll_name] = 0
+
+    try:
+        await session_repo.revoke_all_for_user(clean_uid)
+    except Exception:
+        pass
+
+    user_deleted = await user_repo.delete(clean_uid)
+    await delete_user_cache(clean_uid)
+    return {"user_deleted": bool(user_deleted), "collections": deleted_counts}
+
+
 @router.delete(
     "/me",
     status_code=status.HTTP_200_OK,
@@ -830,22 +943,24 @@ async def delete_account(
     user_id = str(current_user["id"])
     settings = get_settings()
 
-    # 1. Delete all user-scoped data across collections
-    for coll_name in (TRANSACTIONS, BUDGETS, FINANCIAL_GOALS, IMPORTS, SESSIONS):
-        try:
-            await database[coll_name].delete_many({"user_id": user_id})
-        except Exception:
-            pass
+    # Prevent deleting the last active admin account
+    if str(
+        current_user.get("role") or "user"
+    ).strip().lower() == "admin" and current_user.get("is_active", True):
+        summary = await user_repo.count_users_summary()
+        if summary["active_admin_count"] <= 1:
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={
+                    "success": False,
+                    "error": {
+                        "code": "LAST_ADMIN",
+                        "message": "Cannot delete the last active admin account. Promote another admin first.",
+                    },
+                },
+            )
 
-    # 2. Revoke all active sessions
-    try:
-        await session_repo.revoke_all_for_user(user_id)
-    except Exception:
-        pass
-
-    # 3. Delete user document from users collection
-    await user_repo.delete(user_id)
-    await delete_user_cache(user_id)
+    await delete_user_and_data(user_id, database, user_repo, session_repo)
 
     # 4. Clear all auth cookies
     is_prod = settings.environment.lower() == "production"

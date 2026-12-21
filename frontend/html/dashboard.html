@@ -15,7 +15,7 @@
               sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
             } catch (_) {}
             const next = encodeURIComponent(window.location.pathname + window.location.search);
-            window.location.replace(base + "/?next=" + next);
+            window.location.replace(base + "/login?next=" + next);
             return;
           }
           const style = document.getElementById("auth-guard-style");
@@ -114,6 +114,9 @@
       </a>
       <a href="/imports" data-page="Import data">
         <i data-lucide="upload"></i> Import data
+      </a>
+      <a href="/admin" data-page="Admin" id="adminNavLink" hidden style="display:none">
+        <i data-lucide="shield-check"></i> Admin
       </a>
     </nav>
 
@@ -478,8 +481,8 @@
   <output class="toast" id="toast" aria-live="polite"></output>
 
   <!-- Custom JavaScript -->
-  <script src="/static/js/api.js?v=7" defer></script>
-  <script src="/static/js/dashboard.js?v=9" defer></script>
+  <script src="/static/js/api.js?v=8" defer></script>
+  <script src="/static/js/dashboard.js?v=11" defer></script>
 
 </body>
 
