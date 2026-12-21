@@ -283,6 +283,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
 
         # Cache-Control: no-store on protected pages, HTML responses, redirects and auth responses
+
         is_auth_route = path.startswith("/api/auth") or path.startswith("/api/v1/auth")
         is_html_page = not path.startswith("/api/") and not (
             path.startswith("/static/")
