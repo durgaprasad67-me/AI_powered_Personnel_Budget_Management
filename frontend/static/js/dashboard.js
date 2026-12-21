@@ -1141,6 +1141,7 @@ function navigateToPage(page) {
     Analytics: "/analytics",
     Reports: "/reports",
     "Import data": "/imports",
+    Admin: "/admin",
     Overview: "/dashboard",
   };
 
@@ -1484,6 +1485,7 @@ function initializeLogout() {
     localStorage.removeItem("finsight_user_name");
     localStorage.removeItem("finsight_user_email");
     localStorage.removeItem("finsight_user_id");
+    localStorage.removeItem("finsight_user_role");
     sessionStorage.clear();
     sessionStorage.setItem("auth_success_banner", "You have been logged out successfully.");
     window.location.href = "/login?logged_out=1";

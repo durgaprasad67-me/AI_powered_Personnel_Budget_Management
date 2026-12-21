@@ -308,8 +308,13 @@ function initLoginForm(form) {
   identifierInput.addEventListener("input", () => clearFieldError("identifier"));
   passwordInput.addEventListener("input", () => clearFieldError("password"));
 
+  let isSubmitting = false;
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
     clearAllFieldErrors();
     hideAlert();
 
@@ -332,7 +337,9 @@ function initLoginForm(form) {
       return;
     }
 
+    isSubmitting = true;
     setButtonPending(submitBtn, true);
+    let navigating = false;
 
     try {
       const rememberMe = document.getElementById("rememberMe")?.checked || false;
@@ -366,7 +373,8 @@ function initLoginForm(form) {
           "/insights",
           "/analytics",
           "/reports",
-          "/imports"
+          "/imports",
+          "/admin"
         ];
         const urlParams = new URLSearchParams(window.location.search);
         const rawNext = urlParams.get("next");
@@ -377,6 +385,7 @@ function initLoginForm(form) {
             next = rawNext;
           }
         }
+        navigating = true;
         window.location.href = next;
       }
     } catch (err) {
@@ -403,7 +412,10 @@ function initLoginForm(form) {
         passwordInput.focus();
       }
     } finally {
-      setButtonPending(submitBtn, false);
+      if (!navigating) {
+        isSubmitting = false;
+        setButtonPending(submitBtn, false);
+      }
     }
   });
 }

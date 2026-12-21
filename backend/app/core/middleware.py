@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 
 from app.api.v1.endpoints.auth import clear_auth_cookies
 from app.core.config import get_settings
-from app.core.pages import PROTECTED_PAGES
+from app.core.pages import ADMIN_PAGES, PROTECTED_PAGES
 from app.core.security import generate_csrf_token, verify_access_token
 
 ALLOWED_STATIC_EXTENSIONS = {
@@ -354,6 +354,22 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         # Everything else requires a valid session
         if is_valid:
+            if norm_path in ADMIN_PAGES:
+                role = str((user or {}).get("role") or "user").strip().lower()
+                if role != "admin":
+                    accept = (request.headers.get("accept") or "").lower()
+                    if "text/html" in accept:
+                        return RedirectResponse(url="/dashboard", status_code=303)
+                    return JSONResponse(
+                        status_code=403,
+                        content={
+                            "success": False,
+                            "error": {
+                                "code": "FORBIDDEN",
+                                "message": "Admin access required.",
+                            },
+                        },
+                    )
             return await call_next(request)
 
         # 3. No valid session (Unauthenticated):

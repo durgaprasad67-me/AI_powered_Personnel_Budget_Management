@@ -129,3 +129,28 @@ class SessionRepository:
             }
         ).sort("created_at", -1)
         return [serialize_session(doc) async for doc in cursor]
+
+    async def count_active_sessions(self) -> int:
+        now = datetime.now(timezone.utc)
+        return await self.collection.count_documents(
+            {"revoked": False, "expires_at": {"$gt": now}}
+        )
+
+    async def count_active_sessions_by_user(
+        self, user_ids: list[str] | None = None
+    ) -> dict[str, int]:
+        now = datetime.now(timezone.utc)
+        match_stage: dict[str, Any] = {
+            "revoked": False,
+            "expires_at": {"$gt": now},
+        }
+        if user_ids is not None:
+            if not user_ids:
+                return {}
+            match_stage["user_id"] = {"$in": [str(uid) for uid in user_ids]}
+        pipeline = [
+            {"$match": match_stage},
+            {"$group": {"_id": "$user_id", "count": {"$sum": 1}}},
+        ]
+        cursor = await self.collection.aggregate(pipeline)
+        return {str(doc["_id"]): int(doc["count"]) async for doc in cursor}

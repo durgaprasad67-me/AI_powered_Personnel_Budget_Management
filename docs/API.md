@@ -72,11 +72,13 @@ All endpoints are **protected by default**. Only health checks and public auth r
 
 | Rule | Behavior |
 | :--- | :--- |
-| **Dual Prefixes** | `auth_router` is mounted at both `/api/auth` and `/api/v1/auth` (22 operations total). All other routes live under `/api/v1`. |
+| **Dual Prefixes** | `auth_router` is mounted at both `/api/auth` and `/api/v1/auth`. All other routes live under `/api/v1`. |
+| **RBAC (`user` / `admin`)** | Role is stored on the MongoDB `users` document (`role`, default `"user"`). Public `/register` ignores any supplied `role`. Admin routes require `require_roles("admin")`, reading fresh DB state on every request (`401` if logged out, `403` if not `admin`). Promote an admin with `python backend/scripts/set_admin.py <email>`. |
+| **Session Limits** | Login revokes any active session from the browser's existing cookie before creating a new one, and enforces `MAX_ACTIVE_SESSIONS_PER_USER` (default `3`, revoking oldest overflow sessions). Expired sessions are auto-deleted via the `sessions_expires_at_ttl` index (`expires_at` BSON Date). |
 | **Bearer Option** | Sending `Authorization: Bearer <JWT>` without cookies authenticates directly and bypasses cookie-based CSRF checks. |
 | **Lockout** | Repeated failed login attempts lock the account temporarily (`429 ACCOUNT_LOCKED` with a `Retry-After` header). |
 | **Replay Guard** | Reusing a rotated refresh token on `/refresh` revokes the entire session immediately (`401 REPLAY_DETECTED`). |
-| **Account Wipe** | `DELETE /api/auth/me` (or `POST /api/auth/delete-account`) deletes the user, sessions, transactions, budgets, goals, RAG files, ChromaDB vectors, and Redis keys. |
+| **Account Wipe** | `DELETE /api/auth/me` (or `POST /api/auth/delete-account`) deletes the user, sessions, transactions, budgets, goals, imports, import staging, RAG docs, password reset tokens, and Redis keys (blocked with `400 LAST_ADMIN` if deleting the last active admin). |
 
 ---
 
@@ -229,6 +231,19 @@ All endpoints are **protected by default**. Only health checks and public auth r
 | `POST` | `/api/v1/ai/rag/documents` | Login + CSRF | Form: `file*` (`.pdf`, `.docx`, `.txt`, `.csv`, `.xlsx`, `<= 10 MB`) | `201` `DocumentIndexResponse` · `400–422`, `502`, `503` |
 | `DELETE` | `/api/v1/ai/rag/documents/{doc_id}` | Login + CSRF | Path: `doc_id*` | `204` No Content · `400–404`, `502`, `503` |
 | `POST` | `/api/v1/ai/rag/ask` | Login + CSRF | `question*`, `k?` (`1–10`), `history?`, `source_type?`, `start_date?`, `end_date?` | `200` `RAGAnswerResponse` (`cached`) · `400–422`, `502`, `503` |
+
+### 3.8 Admin (Requires `role: "admin"`)
+
+*(All admin endpoints return `401` if unauthenticated and `403 FORBIDDEN` for non-admin users. Admins never see other users' transactions, budgets, or goals.)*
+
+| Method | Path | Auth | Request | Response & Errors |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/stats` | Admin | None | `200` Aggregate user, session, transaction, budget, goal, import, RAG doc counts & Redis cache status · `401`, `403` |
+| `POST` | `/api/v1/admin/cache/clear` | Admin + CSRF | None | `200` Clears `rag:*`, `rag_sem:*`, `ver:*` Redis keys · `401`, `403` |
+| `GET` | `/api/v1/admin/users` | Admin | Query: `search?`, `role?`, `is_active?`, `skip?`, `limit?` | `200` `AdminUserListResponse` (metadata + active session count, no `password_hash`) · `401`, `403` |
+| `PATCH` | `/api/v1/admin/users/{user_id}/role` | Admin + CSRF | `role*` (`"user"` \| `"admin"`) | `200` Updated user (blocks self-demotion & last active admin) · `400`, `401`, `403`, `404` |
+| `PATCH` | `/api/v1/admin/users/{user_id}/status` | Admin + CSRF | `is_active*` (`bool`) | `200` Updated user; deactivation revokes all sessions (blocks self & last active admin) · `400`, `401`, `403`, `404` |
+| `POST` | `/api/v1/admin/users/{user_id}/logout` | Admin + CSRF | None | `200` Revokes all active sessions for the user · `401`, `403`, `404` |
 
 ---
 

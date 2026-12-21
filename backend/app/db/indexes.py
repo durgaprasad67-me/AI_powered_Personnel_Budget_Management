@@ -41,6 +41,17 @@ async def ensure_indexes(database) -> None:
         unique=True,
         name="users_username_lower_unique",
     )
+    try:
+        await users.update_many(
+            {"role": {"$exists": False}},
+            {"$set": {"role": "user"}},
+        )
+    except Exception:
+        pass
+    await users.create_index(
+        [("role", 1)],
+        name="users_role",
+    )
 
     # 2. Sessions collection indexes with TTL
     sessions = database[SESSIONS]

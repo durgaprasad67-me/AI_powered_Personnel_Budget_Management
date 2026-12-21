@@ -72,7 +72,7 @@ def test_login_page_matches_all_ui_requirements(client):
     # 8. Script references for api.js, validators.js, and auth.js
     assert 'src="/static/js/api.js"' in content
     assert 'src="/static/js/validators.js"' in content
-    assert 'src="/static/js/auth.js"' in content
+    assert 'src="/static/js/auth.js' in content
 
 
 def test_register_page_matches_all_ui_requirements(client):

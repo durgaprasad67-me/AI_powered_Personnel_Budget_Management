@@ -26,6 +26,12 @@ PROTECTED_PAGES = {
     "/analytics": "analytics.html",
     "/reports": "reports.html",
     "/imports": "imports.html",
+    "/admin": "admin.html",
+}
+
+ADMIN_PAGES = {
+    "/admin",
+    "/admin.html",
 }
 
 # Aliases preserving query string
@@ -35,6 +41,7 @@ ALIASES = {
     "/register": "/signup",
     "/login.html": "/login",
     "/register.html": "/signup",
+    "/admin.html": "/admin",
 }
 
 

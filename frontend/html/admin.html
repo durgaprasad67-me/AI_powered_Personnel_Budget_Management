@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Anti-flash Client-Side Auth & Role Guard -->
+  <style id="auth-guard-style">body { display: none !important; }</style>
+  <script>
+    (function() {
+      async function checkAuth() {
+        try {
+          const base = (window.location.protocol === "file:" || window.location.port === "5500" || window.location.port === "5501") ? "http://127.0.0.1:8000" : "";
+          const res = await fetch(base + "/api/auth/me", { credentials: "include" });
+          if (res.status === 401) {
+            try {
+              sessionStorage.setItem("auth_expired_banner", "Session expired. Please log in again.");
+            } catch (_) {}
+            const next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace(base + "/login?next=" + next);
+            return;
+          }
+          if (res.ok) {
+            const data = await res.json();
+            const role = (data && data.user && data.user.role) || "user";
+            if (role !== "admin") {
+              window.location.replace(base + "/dashboard");
+              return;
+            }
+          }
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        } catch (_) {
+          const style = document.getElementById("auth-guard-style");
+          if (style) style.remove();
+          if (document.body) document.body.style.display = "";
+        }
+      }
+      window.addEventListener("pageshow", function(event) {
+        if (event.persisted) {
+          if (document.body) document.body.style.display = "none";
+          checkAuth();
+        }
+      });
+      checkAuth();
+    })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinSight AI | Admin Console</title>
+
+  <link rel="icon" type="image/png" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="apple-touch-icon" href="/static/assets/icons/dashboard_icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css?v=16">
+  <link rel="stylesheet" href="/static/css/admin-page.css?v=4">
+</head>
+<body data-page="Admin">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Admin</strong></div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="notifyBtn" type="button" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notification-count" id="notificationCount" hidden>0</span>
+          </button>
+          <div class="profile-wrapper">
+            <button class="profile-btn" id="profileBtn" type="button" aria-label="User profile" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
+              <span class="avatar" data-user-initial>A</span>
+              <span data-user-name>Admin</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="profile-dropdown" id="profileDropdown" role="menu" aria-label="Account details" hidden>
+              <div class="profile-dropdown-header">
+                <span class="avatar profile-dropdown-avatar" data-user-initial>A</span>
+                <div class="profile-dropdown-title">
+                  <div class="profile-dropdown-name" data-user-name>Admin</div>
+                  <div class="profile-dropdown-email" data-user-email>—</div>
+                </div>
+              </div>
+              <div class="profile-dropdown-body">
+                <div class="profile-section-heading">ACCOUNT</div>
+                <table class="profile-details-table">
+                  <tbody>
+                    <tr>
+                      <th scope="row">Username</th>
+                      <td id="profileDetailUsername" data-user-name title="—">—</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Email</th>
+                      <td id="profileDetailEmail" data-user-email title="—">—</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Member since</th>
+                      <td id="profileDetailCreatedAt" title="—">—</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Last login</th>
+                      <td id="profileDetailLastLogin" title="—">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="profile-section-heading">SESSION</div>
+                <table class="profile-details-table">
+                  <tbody>
+                    <tr>
+                      <th scope="row">Expires in</th>
+                      <td id="profileDetailExpiresIn" class="profile-timer" title="—">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="profile-dropdown-footer">
+                <button type="button" class="profile-delete-btn" id="profileDeleteBtn" aria-label="Delete account">
+                  <i data-lucide="trash-2"></i>
+                  <span>Delete account</span>
+                </button>
+                <a href="/api/auth/logout" class="profile-logout-btn" id="profileLogoutBtn">
+                  <i data-lucide="log-out"></i>
+                  <span>Log out</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content admin-content">
+        <div class="admin-hero">
+          <div>
+            <div class="eyebrow"><i data-lucide="shield-check"></i> Administration</div>
+            <h1>System Overview &amp; User Management</h1>
+            <p>Manage account access, roles, and active sessions. Individual users' financial records remain private.</p>
+          </div>
+          <div class="admin-hero-actions">
+            <button type="button" class="admin-btn secondary" id="adminRefreshBtn">
+              <i data-lucide="refresh-cw"></i> <span>Refresh</span>
+            </button>
+            <button type="button" class="admin-btn danger-outline" id="adminClearCacheBtn">
+              <i data-lucide="trash-2"></i> <span>Clear RAG cache</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="admin-stats-grid" aria-label="System overview metrics">
+          <article class="admin-stat-card">
+            <div class="admin-stat-label">Total users</div>
+            <div class="admin-stat-value" id="statTotalUsers">—</div>
+            <div class="admin-stat-sub"><span id="statActiveUsers">—</span> active · <span id="statInactiveUsers">—</span> disabled</div>
+          </article>
+          <article class="admin-stat-card">
+            <div class="admin-stat-label">Admins</div>
+            <div class="admin-stat-value" id="statAdminCount">—</div>
+            <div class="admin-stat-sub"><span id="statRegularUsers">—</span> standard users</div>
+          </article>
+          <article class="admin-stat-card">
+            <div class="admin-stat-label">Active sessions</div>
+            <div class="admin-stat-value" id="statActiveSessions">—</div>
+            <div class="admin-stat-sub">Non-revoked, unexpired</div>
+          </article>
+          <article class="admin-stat-card">
+            <div class="admin-stat-label">Total transactions</div>
+            <div class="admin-stat-value" id="statTotalTransactions">—</div>
+            <div class="admin-stat-sub"><span id="statTotalBudgets">—</span> budgets · <span id="statTotalGoals">—</span> goals</div>
+          </article>
+          <article class="admin-stat-card">
+            <div class="admin-stat-label">Imports &amp; RAG docs</div>
+            <div class="admin-stat-value" id="statTotalImports">—</div>
+            <div class="admin-stat-sub"><span id="statTotalRagDocs">—</span> user knowledge docs</div>
+          </article>
+          <article class="admin-stat-card">
+            <div class="admin-stat-label">RAG cache status</div>
+            <div class="admin-stat-value admin-stat-pill-wrap"><span class="admin-badge neutral" id="statCacheBadge">—</span></div>
+            <div class="admin-stat-sub" id="statCacheSub">Checking Redis status...</div>
+          </article>
+        </section>
+
+        <section class="admin-panel" aria-label="User management">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Users</h2>
+              <p id="adminUsersSummary">Loading user accounts...</p>
+            </div>
+            <div class="admin-filters">
+              <div class="admin-search-wrap">
+                <i data-lucide="search"></i>
+                <input type="search" id="adminUserSearch" placeholder="Search username or email..." aria-label="Search users">
+              </div>
+              <select id="adminRoleFilter" aria-label="Filter by role">
+                <option value="">All roles</option>
+                <option value="admin">Admin</option>
+                <option value="user">User</option>
+              </select>
+              <select id="adminStatusFilter" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="true">Active</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Sessions</th>
+                  <th>Last login</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody">
+                <tr>
+                  <td colspan="6" class="admin-empty-row">Loading users...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="footer admin-footer">
+          <span>© <span id="year"></span> FinSight AI · Admin Console</span>
+          <span>Aggregate metrics only · User finances stay private</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Reusable Dynamic Yes / No Confirmation Modal -->
+  <div class="admin-modal-backdrop" id="adminConfirmModal" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle" aria-describedby="adminConfirmMessage" hidden>
+    <div class="admin-modal-card">
+      <div class="admin-modal-head">
+        <div class="admin-modal-icon" id="adminConfirmIcon">
+          <i data-lucide="alert-triangle"></i>
+        </div>
+        <div>
+          <h3 id="adminConfirmTitle">Confirm action</h3>
+          <p id="adminConfirmMessage">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="admin-modal-actions">
+        <button type="button" class="admin-btn secondary" id="adminConfirmNoBtn">No</button>
+        <button type="button" class="admin-btn danger-solid" id="adminConfirmYesBtn">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/static/js/api.js?v=8"></script>
+  <script src="/static/js/app.js?v=10"></script>
+  <script src="/static/js/admin-page.js?v=4"></script>
+</body>
+</html>

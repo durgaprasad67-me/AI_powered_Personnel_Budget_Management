@@ -563,6 +563,7 @@ function renderShell() {
           const activeClass = isCurrentPage(label, current) ? "active" : "";
           return `<a class="${activeClass}" href="${href}" data-page="${label}"><i data-lucide="${icon}"></i> ${label}</a>`;
         }).join("")}
+        <a class="${isCurrentPage("Admin", current) ? "active" : ""}" href="/admin" data-page="Admin" id="adminNavLink" hidden style="display:none"><i data-lucide="shield-check"></i> Admin</a>
       </nav>
 
       <div class="side-bottom">
@@ -666,6 +667,7 @@ function renderShell() {
         localStorage.removeItem("finsight_user_name");
         localStorage.removeItem("finsight_user_email");
         localStorage.removeItem("finsight_user_id");
+        localStorage.removeItem("finsight_user_role");
         sessionStorage.clear();
         sessionStorage.setItem("auth_success_banner", "You have been logged out successfully.");
         window.location.href = "/login?logged_out=1";
@@ -707,6 +709,7 @@ function renderShell() {
         if (userObj.id || userObj._id) {
           localStorage.setItem("finsight_user_id", String(userObj.id || userObj._id));
         }
+        window.FinSightApi?.syncAdminNavVisibility?.();
         document.querySelectorAll("[data-user-name]").forEach((el) => {
           el.textContent = username;
         });
@@ -726,6 +729,7 @@ function renderShell() {
     .catch(() => {});
 
   if (window.lucide) window.lucide.createIcons();
+  window.FinSightApi?.syncAdminNavVisibility?.();
 }
 
 // Handle bfcache / Back button navigation so Back doesn't reveal protected dashboard

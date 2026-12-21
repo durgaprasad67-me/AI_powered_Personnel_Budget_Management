@@ -24,6 +24,8 @@ A personal finance web app I built for tracking money across accounts, watching 
 - Lets you set category or overall outflow budgets with alerts as spending passes thresholds, alongside long-term savings goals.
 - Imports transactions from CSV, Excel, PDF, DOCX, and TXT files with duplicate detection, and exports monthly or yearly reports.
 - Answers natural-language spending questions on `/insights` (`mode: "insights"`) and document-grounded questions over uploaded files through the unified RAG API (`POST /api/v1/ai/rag/ask`).
+- Enforces two-role access control (`user` and `admin`) backed by MongoDB `role`, with an admin console at `/admin` (aggregate system counts, user list, **Make admin / Remove admin**, enable/disable, force logout, and RAG cache clear with confirmation) while keeping every user's financial data private.
+- Caps active sessions at `3` per user (`MAX_ACTIVE_SESSIONS_PER_USER`), revokes the previous browser session cookie on re-login, and deletes expired sessions automatically via a MongoDB TTL index.
 - Caches single-turn RAG and Insights answers in Redis (local or Upstash `rediss://`) using a 2-tier exact + semantic cache, invalidates per user when financial data changes, and falls back cleanly if Redis is off or unavailable.
 
 ## How it fits together
@@ -41,7 +43,7 @@ FinSight AI/
 ├── .github/workflows/ci.yml      # Automated tests, Ruff, import-linter & Docker build
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/endpoints/     # REST routes (auth, transactions, budgets, goals, imports, rag, reports, dashboard, health)
+│   │   ├── api/v1/endpoints/     # REST routes (auth, admin, transactions, budgets, goals, imports, rag, reports, dashboard, health)
 │   │   ├── core/                 # Config, security (Argon2id/JWT), middleware (auth/CSRF/CSP), page routes & Redis RAG cache
 │   │   ├── domain/               # Pure-Python financial & date rules (isolated from DB/HTTP/AI)
 │   │   ├── schemas/              # Pydantic v2 request/response models
@@ -138,6 +140,12 @@ Open `backend/.env` and set these values:
 | `MONGO_CLUSTER`    | Your Atlas cluster address               |
 | `GEMINI_API_KEY_1` | Your Gemini API key                      |
 | `JWT_SECRET`       | A random secret, 32 characters or longer |
+
+To promote an existing user to `admin` (public signup always creates `role="user"`):
+
+```powershell
+python backend/scripts/set_admin.py <email>
+```
 
 If you want Redis caching enabled (for example with Upstash Redis), also set:
 

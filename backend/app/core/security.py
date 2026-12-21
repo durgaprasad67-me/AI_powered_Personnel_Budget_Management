@@ -68,11 +68,12 @@ def create_access_token(
     session_id: str,
     expires_delta: timedelta | None = None,
     username: str | None = None,
+    role: str | None = None,
 ) -> str:
     """
     Create a signed JWT access token with the required claims:
     sub (user_id), sid (session_id), jti (unique token id), iat, exp, type ("access").
-    Optional username claim is attached when provided.
+    Optional username and role claims are attached when provided.
     """
     settings = get_settings()
     now = datetime.now(timezone.utc)
@@ -91,6 +92,8 @@ def create_access_token(
     }
     if username is not None:
         payload["username"] = str(username)
+    if role is not None:
+        payload["role"] = str(role)
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 

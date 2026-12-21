@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     remember_me_days: int = 30
+    max_active_sessions_per_user: int = Field(default=3, ge=1)
     cookie_secure: bool = False
     allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [

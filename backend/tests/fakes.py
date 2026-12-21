@@ -796,6 +796,7 @@ class FakeUserRepository:
         doc.setdefault("locked_until", None)
         doc.setdefault("last_login_at", None)
         doc.setdefault("is_active", True)
+        doc.setdefault("role", "user")
         doc["username"] = username
         doc["username_lower"] = username_lower
         doc["email"] = email
@@ -891,6 +892,75 @@ class FakeUserRepository:
             return True
         return False
 
+    async def list_users(
+        self,
+        *,
+        search: str | None = None,
+        role: str | None = None,
+        is_active: bool | None = None,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> tuple[list[dict[str, Any]], int]:
+        items = []
+        needle = search.strip().lower() if search and search.strip() else None
+        for u in self.users.values():
+            u_role = u.get("role", "user")
+            u_active = bool(u.get("is_active", True))
+            if role and u_role != role:
+                continue
+            if is_active is not None and u_active != is_active:
+                continue
+            if needle:
+                if needle not in u.get("username_lower", "") and needle not in u.get(
+                    "email", ""
+                ):
+                    continue
+            copy_u = deepcopy(u)
+            copy_u.setdefault("role", "user")
+            items.append(copy_u)
+        total = len(items)
+        return items[skip : skip + limit], total
+
+    async def update_role(self, user_id: str, role: str) -> dict[str, Any] | None:
+        user = self.users.get(str(user_id))
+        if not user:
+            return None
+        user["role"] = role
+        user["updated_at"] = datetime.now(timezone.utc)
+        copy_u = deepcopy(user)
+        copy_u.setdefault("role", "user")
+        return copy_u
+
+    async def update_active_status(
+        self, user_id: str, is_active: bool
+    ) -> dict[str, Any] | None:
+        user = self.users.get(str(user_id))
+        if not user:
+            return None
+        user["is_active"] = bool(is_active)
+        user["updated_at"] = datetime.now(timezone.utc)
+        copy_u = deepcopy(user)
+        copy_u.setdefault("role", "user")
+        return copy_u
+
+    async def count_users_summary(self) -> dict[str, int]:
+        total = len(self.users)
+        active = sum(1 for u in self.users.values() if u.get("is_active", True))
+        admins = sum(1 for u in self.users.values() if u.get("role", "user") == "admin")
+        active_admins = sum(
+            1
+            for u in self.users.values()
+            if u.get("role", "user") == "admin" and u.get("is_active", True)
+        )
+        return {
+            "total_users": total,
+            "active_users": active,
+            "inactive_users": max(0, total - active),
+            "admin_count": admins,
+            "active_admin_count": active_admins,
+            "regular_user_count": max(0, total - admins),
+        }
+
 
 class FakeSessionRepository:
     def __init__(self, sessions: list[dict[str, Any]] | None = None):
@@ -985,3 +1055,50 @@ class FakeSessionRepository:
                 s["revoked_at"] = now
                 count += 1
         return count
+
+    async def get_active_sessions_for_user(self, user_id: str) -> list[dict[str, Any]]:
+        now = datetime.now(timezone.utc)
+        active = []
+        for s in self.sessions.values():
+            if s.get("user_id") != str(user_id) or s.get("revoked"):
+                continue
+            exp = s.get("expires_at")
+            if exp and exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp and exp > now:
+                active.append(deepcopy(s))
+        active.sort(
+            key=lambda item: (
+                item.get("created_at") or datetime.min.replace(tzinfo=timezone.utc)
+            ),
+            reverse=True,
+        )
+        return active
+
+    async def count_active_sessions(self) -> int:
+        now = datetime.now(timezone.utc)
+        count = 0
+        for s in self.sessions.values():
+            exp = s.get("expires_at")
+            if exp and exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if not s.get("revoked") and exp and exp > now:
+                count += 1
+        return count
+
+    async def count_active_sessions_by_user(
+        self, user_ids: list[str] | None = None
+    ) -> dict[str, int]:
+        now = datetime.now(timezone.utc)
+        allowed = {str(uid) for uid in user_ids} if user_ids is not None else None
+        counts: dict[str, int] = {}
+        for s in self.sessions.values():
+            uid = str(s.get("user_id", ""))
+            if allowed is not None and uid not in allowed:
+                continue
+            exp = s.get("expires_at")
+            if exp and exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if not s.get("revoked") and exp and exp > now:
+                counts[uid] = counts.get(uid, 0) + 1
+        return counts
