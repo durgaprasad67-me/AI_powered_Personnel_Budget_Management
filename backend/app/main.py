@@ -12,7 +12,8 @@ from math import ceil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-#Cross Origin Resource Sharing
+
+# Cross Origin Resource Sharing
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
