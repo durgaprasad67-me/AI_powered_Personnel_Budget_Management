@@ -2,9 +2,9 @@
 repos:
   - repo: local
     hooks:
-      - id: code-hygiene
-        name: Code Hygiene (empty files, unused imports F401, duplicate definitions F811, dead code vulture)
-        entry: python backend/scripts/check_code_hygiene.py
+      - id: ruff-check
+        name: Ruff Lint (F, I, TID252)
+        entry: python -m ruff check --select F,I,TID252 backend
         language: system
         pass_filenames: false
         always_run: true

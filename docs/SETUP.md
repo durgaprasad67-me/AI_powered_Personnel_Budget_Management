@@ -287,7 +287,6 @@ python -m pytest tests/unit/test_rag_cache.py -v
 ruff check --select F,I,TID252 .
 ruff format --check .
 lint-imports
-python scripts/check_code_hygiene.py
 ```
 
 ### Optional 33-Case Redis Audit Harness

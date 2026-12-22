@@ -124,10 +124,9 @@ curl -fsS http://127.0.0.1:8000/health
          +---> (2) Bytecode check (python -m compileall backend/app)
          +---> (3) Unit & API tests (pytest tests -v, offline fakes, skips @pytest.mark.live)
          +---> (4) Import smoke test (python -c "import app.main")
-         +---> (5) Code hygiene & dead-code audit (scripts/check_code_hygiene.py)
-         +---> (6) Ruff lint & format check (ruff check --select F,I,TID252 . && ruff format --check .)
-         +---> (7) Architecture layer contracts (lint-imports + grep import guards)
-         +---> (8) Container build verification (docker build -t finsight-backend backend)
+         +---> (5) Ruff lint & format check (ruff check --select F,I,TID252 . && ruff format --check .)
+         +---> (6) Architecture layer contracts (lint-imports + grep import guards)
+         +---> (7) Container build verification (docker build -t finsight-backend backend)
 ```
 
 ### Repository Secrets

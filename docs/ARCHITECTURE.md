@@ -103,10 +103,9 @@ FinSight AI/
 │   │   │       └── answering.py        # Grounded RAG retrieval & prompt assembly
 │   │   └── main.py                     # FastAPI application entrypoint & lifespan hooks
 │   ├── scripts/
-│   │   ├── check_code_hygiene.py       # Dead-code & unused-import audit
 │   │   ├── check_rag_and_indexes.py    # MongoDB & ChromaDB consistency check
 │   │   ├── reindex_vectors.py          # Rebuilds ChromaDB embeddings from MongoDB
-│   │   └── seed_sample_data.py         # Populates sample records
+│   │   └── set_admin.py                # Promotes an existing user to admin by email
 │   ├── tests/
 │   │   ├── fakes.py                    # In-memory repository fakes for offline testing
 │   │   ├── live/                       # Live Gemini API connectivity tests
@@ -243,5 +242,5 @@ FinSight AI/
 | **Document Parsers** | `PyMuPDF`, `python-docx`, `openpyxl`, `xlrd` | `2.0` / `1.2.0` / `3.1.5` / `2.0.2` | Multi-format ingestion (`.pdf`, `.docx`, `.xlsx`, `.xls`) |
 | **Caching** | Redis (`redis.asyncio`) | `8.2.0` (`redis:7-alpine`) | Optional fail-open single-turn RAG answer cache |
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript | ES6+ | Multi-page dashboard, charts & API client |
-| **Testing & QA** | `pytest`, `ruff`, `import-linter`, `vulture` | `9.1.1` / `0.17.3` / `2.15` / `2.16+` | Unit/API tests, linting, layer contracts & hygiene |
+| **Testing & QA** | `pytest`, `ruff`, `import-linter` | `9.1.1` / `0.17.3` / `2.15` | Unit/API tests, linting & layer contracts |
 | **DevOps** | Docker, Docker Compose, GitHub Actions | — | Containerized deployment & automated CI pipeline |

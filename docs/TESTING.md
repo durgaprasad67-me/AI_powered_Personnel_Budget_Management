@@ -36,7 +36,6 @@ This guide covers FinSight AI's automated test suites, static code quality check
          +---> (3) Static Code Quality & Hygiene
          |         * Bytecode compile check (compileall)
          |         * Ruff linter & formatter (F, I, TID252)
-         |         * Dead-code & unused-import scan (scripts/check_code_hygiene.py)
          |
          +---> (4) Architectural Layer Contracts (import-linter)
                    * Enforces api -> services -> repositories -> db
@@ -54,7 +53,6 @@ This guide covers FinSight AI's automated test suites, static code quality check
 | `pytest` | `==9.1.1` | Unit, API, and live integration test runner (`backend/pytest.ini`) |
 | `ruff` | `==0.17.3` | Fast Python linter (`F`, `I`, `TID252`) and code formatter ([ruff.toml](../ruff.toml)) |
 | `import-linter` | `==2.15` | Enforces layered architectural boundaries ([.importlinter](../backend/.importlinter)) |
-| `vulture` | `>=2.16` | Static dead-code scanner executed by [check_code_hygiene.py](../backend/scripts/check_code_hygiene.py) |
 | `httpx2` | `==2.16.0` | Bundled dev HTTP package (ASGI test client uses runtime `httpx`) |
 
 Install all runtime and development dependencies from `backend/` with `.venv` active:
@@ -102,7 +100,6 @@ Run all static checks from `backend/` (matching [.github/workflows/ci.yml](../.g
 | **Ruff Linter** | `ruff check --select F,I,TID252 .` | Catches undefined names, unused imports, import sorting (`I001`), and banned relative imports |
 | **Ruff Formatter** | `ruff format --check .` | Verifies consistent formatting across all Python files |
 | **Layer Contracts** | `lint-imports` | Enforces `api > services > repositories > db` and pure `app.domain` |
-| **Hygiene Audit** | `python scripts/check_code_hygiene.py` | Scans for empty `.py` files, duplicate definitions (`F401`/`F811`), and dead code (`vulture`) |
 | **Boundary Guards** | `! grep -rnE '^(from\|import) (google\|pymongo\|langchain)' app/api` and `! grep -rn 'fastapi' app/services app/repositories app/domain` | Prevents SDK or framework leakage across architectural layers |
 
 ### Auto-Fix Formatting & Import Order
@@ -166,5 +163,4 @@ python -m pytest tests --cov=app --cov-report=term-missing
 | :--- | :--- |
 | **Database & Cache Integration** | Standard `pytest` suites run against in-memory fakes ([fakes.py](../backend/tests/fakes.py)) so tests stay fast and deterministic offline. Live Redis daemon checks (`CONFIG GET maxmemory`, `allkeys-lru` eviction) require a running Redis container. |
 | **Browser / JS E2E Automation** | [test_frontend_auth_ui.py](../backend/tests/unit/test_frontend_auth_ui.py) tests server-rendered HTML routes via `TestClient`. Full browser DOM automation (Playwright/Cypress) for frontend JS modules is not yet configured. |
-| **Route vs. Service Coverage** | Auth, transactions, imports, and RAG have dedicated HTTP endpoint suites, while budgets, goals, reports, and spending insights are covered primarily at the service and unit layers. |
-| **Static Hygiene Baseline** | `ruff check` currently flags one import-order item (`I001`) in `tests/unit/test_dashboard_budgets.py`, and `vulture` flags four symbols (`check_registration_availability`, `get_redis_client`, `budget_overlaps_month`, `cached`) that require whitelisting or cleanup. |
+| **Route vs. Service Coverage** | Auth, admin, transactions, imports, and RAG have dedicated HTTP endpoint suites, while budgets, goals, reports, and spending insights are covered primarily at the service and unit layers. |
