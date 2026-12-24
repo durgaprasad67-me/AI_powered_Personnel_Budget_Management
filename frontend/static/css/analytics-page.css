@@ -1,7 +1,5 @@
-/* ==========================================================================
-   FinSight AI - Analytics Page Stylesheet
-   Faithfully using the Overview Page (Dashboard) Color Palette & Design Tokens
-   ========================================================================== */
+/* FinSight AI - Analytics Page Stylesheet
+   Faithfully using the Overview Page (Dashboard) Color Palette & Design Tokens */
 
 :root {
   /* Overview Theme Colors */
@@ -56,15 +54,13 @@
   --font-body: "DM Sans", sans-serif;
 }
 
-/* =========================================
-   Layout, Shell & Background Consistency
-========================================= */
+/* Layout, Shell & Background Consistency */
 body[data-page="Analytics"] {
   min-height: 100vh;
   min-height: 100dvh;
   background: radial-gradient(circle at 85% -10%, rgba(59, 130, 246, 0.1), transparent 32rem),
-              radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.07), transparent 28rem),
-              #f8fafc !important;
+    radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.07), transparent 28rem),
+    #f8fafc !important;
   color: #0f172a;
 }
 
@@ -79,11 +75,9 @@ body[data-page="Analytics"] {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* =========================================
-   Margin Spacing for All Boxes & Sections
-========================================= */
-.content > section,
-.content > .grid {
+/* Margin Spacing for All Boxes & Sections */
+.content>section,
+.content>.grid {
   margin-bottom: 28px;
 }
 
@@ -94,8 +88,8 @@ body[data-page="Analytics"] {
 /* Margin space for all individual card boxes */
 .analytics-stat-card,
 .chart-card,
-.grid > .card,
-.content > .card {
+.grid>.card,
+.content>.card {
   min-width: 0;
   margin: 4px 0 10px;
 }
@@ -117,9 +111,7 @@ body[data-page="Analytics"] {
   height: clamp(230px, 32vw, 320px);
 }
 
-/* =========================================
-   Period Picker & Navigation Header
-========================================= */
+/* Period Picker & Navigation Header */
 .period-picker-wrap {
   display: flex;
   align-items: center;
@@ -185,9 +177,7 @@ body[data-page="Analytics"] {
   outline: none;
 }
 
-/* =========================================
-   Executive Financial KPI Stat Cards (Overview Style)
-========================================= */
+/* Executive Financial KPI Stat Cards (Overview Style) */
 .analytics-stat-card {
   position: relative;
   display: flex;
@@ -314,9 +304,9 @@ body[data-page="Analytics"] {
   color: var(--gold-text);
 }
 
-.stat-header > *,
-.stat-footer > *,
-.chart-card .card-header > * {
+.stat-header>*,
+.stat-footer>*,
+.chart-card .card-header>* {
   min-width: 0;
 }
 
@@ -358,9 +348,7 @@ body[data-page="Analytics"] {
   text-overflow: ellipsis;
 }
 
-/* =========================================
-   Chart Cards & Containers
-========================================= */
+/* Chart Cards & Containers */
 .chart-card {
   display: flex;
   flex-direction: column;
@@ -443,9 +431,7 @@ body[data-page="Analytics"] {
   height: 100% !important;
 }
 
-/* =========================================
-   Category Breakdown List with Overview Palette
-========================================= */
+/* Category Breakdown List with Overview Palette */
 .category-breakdown-list {
   display: flex;
   flex-direction: column;
@@ -603,9 +589,7 @@ body[data-page="Analytics"] {
   color: var(--muted);
 }
 
-/* =========================================
-   Types & Categories Explorer Table Card
-========================================= */
+/* Types & Categories Explorer Table Card */
 .explorer-card {
   margin-top: 24px !important;
   padding: 24px;
@@ -667,6 +651,7 @@ body[data-page="Analytics"] {
     color: #0f172a;
   }
 }
+
 .filter-pill:focus-visible,
 .month-nav-btn:focus-visible {
   outline: 3px solid #2563eb;
@@ -897,13 +882,16 @@ body[data-page="Analytics"] {
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .chart-card {
     min-height: auto;
     min-width: 0;
   }
+
   .chart-card:has(#cashflowChart),
   .chart-card:has(#allTypesChart) {
     min-height: 0;
@@ -911,6 +899,7 @@ body[data-page="Analytics"] {
 }
 
 @media (max-width: 768px) {
+
   .grid-3,
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
@@ -937,14 +926,17 @@ body[data-page="Analytics"] {
     justify-content: space-between;
     flex-wrap: wrap;
   }
-  .period-picker-wrap > label.sr-only-desktop {
+
+  .period-picker-wrap>label.sr-only-desktop {
     flex: 1 0 100%;
     padding-left: 6px;
   }
+
   .month-nav-btn {
     min-width: 44px;
     min-height: 44px;
   }
+
   .filter-pills {
     flex-wrap: wrap;
   }
@@ -954,21 +946,25 @@ body[data-page="Analytics"] {
   .stat-subtext {
     white-space: normal;
   }
+
   .analytics-table th,
   .analytics-table td {
     padding: 10px 10px;
     font-size: 12px;
   }
+
   .type-icon-box {
     width: 28px;
     height: 28px;
   }
+
   .share-cell {
     min-width: 90px;
   }
 }
 
 @media (hover: none) {
+
   .analytics-stat-card:hover,
   .analytics-stat-card:hover .stat-icon-wrap,
   .chart-card:hover,
@@ -983,28 +979,34 @@ body[data-page="Analytics"] {
     flex-wrap: wrap;
     gap: 8px;
   }
+
   .category-meta {
     width: 100%;
     justify-content: space-between;
   }
+
   .period-picker-wrap {
     gap: 6px;
   }
+
   .month-input-wrapper {
     flex: 1 1 150px;
     min-width: 0;
   }
+
   .month-picker-input {
     width: 100%;
     min-height: 44px;
     font-size: 16px !important;
   }
+
   .filter-pills {
     display: flex;
     flex-direction: column;
     width: 100%;
     gap: 8px;
   }
+
   .filter-pill {
     width: 100%;
     min-height: 44px;

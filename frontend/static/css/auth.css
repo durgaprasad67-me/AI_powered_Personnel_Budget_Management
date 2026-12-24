@@ -1,8 +1,6 @@
-/* ==============================================================================
-   FinSight AI - Authentication Stylesheet (Login & Register)
+/* FinSight AI - Authentication Stylesheet (Login & Register)
    Split layout: Hero image (Left ~55%) + Auth Card (Right ~45%)
-   Matches UI Mockup Specs & Mobile Responsive (<900px)
-   ============================================================================== */
+   Matches UI Mockup Specs & Mobile Responsive (<900px) */
 
 :root {
   --navy: #0A1F44;
@@ -74,11 +72,9 @@ body.auth-page {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ==============================================================================
-   SPLIT LAYOUT CONTAINER
+/* SPLIT LAYOUT CONTAINER
    Desktop: Left ~55% (Hero Image), Right ~45% (Auth Card on matching gradient)
-   Under 900px: Hide Hero image, center only the auth card
-   ============================================================================== */
+   Under 900px: Hide Hero image, center only the auth card */
 
 .auth-split-layout {
   display: flex;
@@ -132,9 +128,7 @@ body.auth-page {
   }
 }
 
-/* ==============================================================================
-   STANDALONE CENTERED CONTAINER (FORGOT PASSWORD / RESET PASSWORD)
-   ============================================================================== */
+/* STANDALONE CENTERED CONTAINER (FORGOT PASSWORD / RESET PASSWORD) */
 
 body:has(.auth-container) {
   display: flex;
@@ -156,9 +150,7 @@ body:has(.auth-container) {
   box-sizing: border-box;
 }
 
-/* ==============================================================================
-   AUTH CARD (MATCHES MOCKUP SPECS)
-   ============================================================================== */
+/* AUTH CARD (MATCHES MOCKUP SPECS) */
 
 .auth-card {
   width: 100%;
@@ -267,9 +259,7 @@ body:has(.auth-container) {
   color: var(--text-muted);
 }
 
-/* ==============================================================================
-   ALERT BANNER (ERROR, WARNING, SUCCESS, USER_NOT_FOUND)
-   ============================================================================== */
+/* ALERT BANNER (ERROR, WARNING, SUCCESS, USER_NOT_FOUND) */
 
 .alert-banner {
   display: none;
@@ -348,9 +338,7 @@ body:has(.auth-container) {
   }
 }
 
-/* ==============================================================================
-   FORM CONTROLS & INPUT WRAPPERS
-   ============================================================================== */
+/* FORM CONTROLS & INPUT WRAPPERS */
 
 .form-group {
   margin-bottom: 18px;
@@ -474,9 +462,7 @@ body:has(.auth-container) {
   display: flex;
 }
 
-/* ==============================================================================
-   FORM OPTIONS: REMEMBER ME & FORGOT PASSWORD
-   ============================================================================== */
+/* FORM OPTIONS: REMEMBER ME & FORGOT PASSWORD */
 
 .form-options-row {
   display: flex;
@@ -519,9 +505,7 @@ body:has(.auth-container) {
   }
 }
 
-/* ==============================================================================
-   SUBMIT BUTTON (GRADIENT NAVY TO BLUE) & PENDING STATE
-   ============================================================================== */
+/* SUBMIT BUTTON (GRADIENT NAVY TO BLUE) & PENDING STATE */
 
 .submit-btn {
   width: 100%;
@@ -628,9 +612,7 @@ body:has(.auth-container) {
   }
 }
 
-/* ==============================================================================
-   PASSWORD STRENGTH METER & CHECKLIST (FOR REGISTER PAGE)
-   ============================================================================== */
+/* PASSWORD STRENGTH METER & CHECKLIST (FOR REGISTER PAGE) */
 
 .pwd-strength-container {
   display: none;

@@ -18,9 +18,7 @@ let lastActiveElement = null;
 let currentFocusTrapCleanup = null;
 let currentReportIssues = [];
 
-/* ==========================================================================
-   Utilities & Security
-   ========================================================================== */
+/* Utilities & Security */
 
 function escapeHTML(value) {
   if (value == null) return "";
@@ -82,9 +80,7 @@ function formatTypeLabel(type) {
   return labels[type] || (type ? type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Expense");
 }
 
-/* ==========================================================================
-   Accessibility & Focus Trap
-   ========================================================================== */
+/* Accessibility & Focus Trap */
 
 function trapFocus(modalEl) {
   if (!modalEl) return () => {};
@@ -143,9 +139,7 @@ function closeModal(modalEl) {
   }
 }
 
-/* ==========================================================================
-   Client-Side Pre-Checks
-   ========================================================================== */
+/* Client-Side Pre-Checks */
 
 function validateFileClientSide(file) {
   if (!file) {
@@ -223,9 +217,7 @@ function clearFileInput(resetResults = true) {
   }
 }
 
-/* ==========================================================================
-   Stepper Component
-   ========================================================================== */
+/* Stepper Component */
 
 function updateStepper(stepNum, statusMsg, isError = false) {
   const stepperWrap = import$("importStepperWrap");
@@ -267,9 +259,7 @@ function resetStepper() {
   if (resultDetails) resultDetails.innerHTML = "";
 }
 
-/* ==========================================================================
-   Validation Error Modal
-   ========================================================================== */
+/* Validation Error Modal */
 
 function showValidationErrorModal(data) {
   const modal = import$("validationErrorModal");
@@ -437,9 +427,7 @@ function handleDownloadSampleTemplate() {
   downloadCsv("sample_transactions_template.csv", rows);
 }
 
-/* ==========================================================================
-   Duplicate Confirmation Modal
-   ========================================================================== */
+/* Duplicate Confirmation Modal */
 
 function showDuplicateConfirmModal(data) {
   const modal = import$("duplicateConfirmModal");
@@ -506,9 +494,7 @@ function showDuplicateConfirmModal(data) {
   openModal(modal);
 }
 
-/* ==========================================================================
-   Two-Phase Upload & Commit Orchestration
-   ========================================================================== */
+/* Two-Phase Upload & Commit Orchestration */
 
 async function startImportFlow(file, allowPartial = false) {
   if (uploadInProgress) return;
@@ -672,9 +658,7 @@ async function executeCommit(importToken, duplicateStrategy, filename) {
   }
 }
 
-/* ==========================================================================
-   Render Success Result Table
-   ========================================================================== */
+/* Render Success Result Table */
 
 function renderResult(result) {
   const resultCard = import$("importResult");
@@ -805,9 +789,7 @@ function renderRecordsTable(records, totalCount) {
   `;
 }
 
-/* ==========================================================================
-   Initialization & Event Listeners
-   ========================================================================== */
+/* Initialization & Event Listeners */
 
 function initImportPage() {
   const form = import$("importForm");

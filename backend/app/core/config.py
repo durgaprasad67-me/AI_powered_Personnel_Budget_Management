@@ -65,10 +65,19 @@ class Settings(BaseSettings):
     environment: str = Field(default="dev", alias="ENV")
     jwt_secret: str = Field(default="", repr=False)
     jwt_algorithm: str = "HS256"  # Hash-based Message Authentication Code
-    access_token_expire_minutes: int = 15
-    refresh_token_expire_days: int = 7
-    remember_me_days: int = 30
+    access_token_expire_minutes: int = Field(default=15, ge=1)
+    refresh_token_expire_days: int = Field(default=7, ge=1)
+    remember_me_days: int = Field(default=30, ge=1)
     max_active_sessions_per_user: int = Field(default=3, ge=1)
+    login_max_attempts: int = Field(default=5, ge=1)
+    login_lockout_minutes: int = Field(default=15, ge=1)
+    rate_limit_default: str = "300/minute"
+    import_staging_ttl_seconds: int = Field(default=1800, ge=60)
+    argon2_time_cost: int = Field(default=3, ge=1)
+    argon2_memory_cost: int = Field(default=65536, ge=8192)
+    argon2_parallelism: int = Field(default=4, ge=1)
+    argon2_hash_len: int = Field(default=32, ge=16)
+    argon2_salt_len: int = Field(default=16, ge=8)
     cookie_secure: bool = False
     allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [

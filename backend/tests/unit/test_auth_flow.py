@@ -47,9 +47,7 @@ def registered_user(fake_user_repo):
     return user
 
 
-# ==============================================================================
 # 1. LOGIN TESTS
-# ==============================================================================
 
 
 def test_login_user_not_found_401(client):
@@ -123,9 +121,7 @@ def test_login_success_by_username_and_by_email(client, registered_user):
     assert res_user.json()["user"]["email"] == "charlie@example.com"
 
 
-# ==============================================================================
 # 2. COOKIES & REMEMBER ME TESTS
-# ==============================================================================
 
 
 def test_login_cookies_session_vs_remember_me(client, registered_user):
@@ -162,9 +158,7 @@ def test_login_cookies_session_vs_remember_me(client, registered_user):
     assert "Max-Age=" in remember_cookies
 
 
-# ==============================================================================
 # 3. CSRF PROTECTION TESTS
-# ==============================================================================
 
 
 def test_csrf_cookie_set_on_pages_and_exempt_on_login_register(client):
@@ -218,9 +212,7 @@ def test_csrf_protection_blocks_mutating_requests_with_invalid_header(
     assert res_allowed.headers["location"] == "/"
 
 
-# ==============================================================================
 # 4. REFRESH, LOGOUT, & ME TESTS
-# ==============================================================================
 
 
 def test_refresh_token_rotation_and_replay_detection(client, registered_user):
@@ -320,9 +312,7 @@ def test_get_me_returns_user_details_and_no_sensitive_fields(client, registered_
     assert forbidden.isdisjoint(set(data["user"].keys()))
 
 
-# ==============================================================================
 # 5. ACCESS TOKEN VERIFICATION CHECKS REVOKED / EXPIRED SESSION
-# ==============================================================================
 
 
 def test_access_token_fails_when_session_revoked(

@@ -1,7 +1,5 @@
-/* ==========================================================================
-   FinSight AI - Insights Page Stylesheet
-   Vertical scroll container, bounded card heights & Overview palette
-   ========================================================================== */
+/* FinSight AI - Insights Page Stylesheet
+   Vertical scroll container, bounded card heights & Overview palette */
 
 .insights-grid {
   align-items: stretch;

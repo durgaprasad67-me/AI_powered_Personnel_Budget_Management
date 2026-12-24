@@ -56,9 +56,7 @@ def auth_session(fresh_client):
     return client, user, sid
 
 
-# ==============================================================================
 # 1 & 3. DEFAULT-DENY AUTHMIDDLEWARE & 302 VS 401
-# ==============================================================================
 
 
 def test_unauthenticated_api_returns_401_json(fresh_client):
@@ -167,9 +165,7 @@ def test_docs_accessible_in_dev_blocked_in_prod(fresh_client, monkeypatch):
     assert redocs_res.headers["location"] == "/redoc"
 
 
-# ==============================================================================
 # 2. NO STATIC MOUNT SERVES HTML PAGES
-# ==============================================================================
 
 
 def test_no_static_mount_serves_html_files(fresh_client):
@@ -231,9 +227,7 @@ def test_public_allowlist_permits_normalized_static_assets(fresh_client):
     assert res_css_double.status_code in (200, 304)
 
 
-# ==============================================================================
 # 4. LOGGED-IN USERS VISITING /login OR /register REDIRECT TO /dashboard
-# ==============================================================================
 
 
 def test_logged_in_user_redirected_to_dashboard(auth_session):
@@ -298,9 +292,7 @@ def test_open_redirect_prevention(auth_session):
         )
 
 
-# ==============================================================================
 # 6. SECURITY HEADERS & CACHE-CONTROL: NO-STORE
-# ==============================================================================
 
 
 def test_security_headers_and_cache_control_on_responses(fresh_client):
@@ -370,9 +362,7 @@ def test_authenticated_protected_pages_send_no_store_and_logout_back_button(
     assert res_back.headers.get("location") == "/login?next=/dashboard"
 
 
-# ==============================================================================
 # 7. TRUSTED HOST & CORS MIDDLEWARE
-# ==============================================================================
 
 
 def test_trusted_host_blocks_untrusted_host():

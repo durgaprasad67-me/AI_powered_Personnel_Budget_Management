@@ -5,6 +5,8 @@ from typing import Any
 from bson import ObjectId
 from pymongo.asynchronous.collection import AsyncCollection
 
+from app.core.config import get_settings
+
 
 def serialize_user(document: dict[str, Any]) -> dict[str, Any]:
     result = dict(document)
@@ -91,9 +93,18 @@ class UserRepository:
     async def record_login_failure(
         self,
         user_id: str,
-        max_attempts: int = 5,
-        lockout_minutes: int = 15,
+        max_attempts: int | None = None,
+        lockout_minutes: int | None = None,
     ) -> dict[str, Any]:
+        settings = get_settings()
+        max_attempts = (
+            settings.login_max_attempts if max_attempts is None else max_attempts
+        )
+        lockout_minutes = (
+            settings.login_lockout_minutes
+            if lockout_minutes is None
+            else lockout_minutes
+        )
         object_id = self.parse_id(user_id)
         if not object_id:
             return {

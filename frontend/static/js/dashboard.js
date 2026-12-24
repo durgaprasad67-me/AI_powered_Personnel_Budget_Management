@@ -1,10 +1,8 @@
 
 "use strict";
 
-/* =========================================
-   FinSight AI - Dashboard JavaScript
-   Functional buttons, charts, navigation
-========================================= */
+/* FinSight AI - Dashboard JavaScript
+   Functional buttons, charts, navigation */
 
 const API_BASE_URL = window.FINSIGHT_API_URL || "/api/v1";
 
@@ -60,9 +58,7 @@ const OVERVIEW_CHART_COLORS = [
   "#0ea5e9", // vibrant sky blue
 ];
 
-/* =========================================
-   DOM Utilities
-========================================= */
+/* DOM Utilities */
 
 const getElement = (id) => document.getElementById(id);
 
@@ -158,9 +154,7 @@ async function addBudgetNotifications(data) {
 
 const amount = (value) => currency.format(Number(value || 0));
 
-/* =========================================
-   Toast Notifications
-========================================= */
+/* Toast Notifications */
 
 function positionDashboardToastAvoidingFocus(toast) {
   if (!toast) return;
@@ -227,9 +221,7 @@ function showToast(message) {
   }, 6500);
 }
 
-/* =========================================
-   Dynamic Greeting
-========================================= */
+/* Dynamic Greeting */
 
 function updateGreeting() {
   const hour = new Date().getHours();
@@ -259,9 +251,7 @@ function updateGreeting() {
   });
 }
 
-/* =========================================
-   Month Formatting
-========================================= */
+/* Month Formatting */
 
 function getMonthLabel(month) {
   return new Date(`${month}-01T00:00:00`).toLocaleDateString(
@@ -273,9 +263,7 @@ function getMonthLabel(month) {
   );
 }
 
-/* =========================================
-   Render Financial Summary
-========================================= */
+/* Render Financial Summary */
 
 function renderSummary(summary) {
   const income = Number(summary.total_income || 0);
@@ -342,9 +330,7 @@ function renderSummary(summary) {
   renderHeroProgress(expenses, Number(summary.investments?.invested || 0), availableCash, cashIn, cashOut);
 }
 
-/* =========================================
-   Category Legend
-========================================= */
+/* Category Legend */
 
 function renderCategoryLegend(entries, colors = []) {
   const legend = getElement("categoryLegend");
@@ -379,9 +365,7 @@ function renderCategoryLegend(entries, colors = []) {
   });
 }
 
-/* =========================================
-   Hero Progress Bar
-========================================= */
+/* Hero Progress Bar */
 
 function renderHeroProgress(expenses, invested, balance, cashIn, cashOut) {
   const progress = document.querySelector(".hero-progress");
@@ -415,9 +399,7 @@ function renderHeroProgress(expenses, invested, balance, cashIn, cashOut) {
   }
 }
 
-/* =========================================
-   Chart Rendering
-========================================= */
+/* Chart Rendering */
 
 function renderCashflowChart(labels, historyData) {
   const canvas = getElement("cashflowChart");
@@ -615,9 +597,7 @@ function syncDashboardChartsViewport() {
   }
 }
 
-/* =========================================
-   Spending & Distribution Doughnut Chart
-========================================= */
+/* Spending & Distribution Doughnut Chart */
 
 function renderSpendingChart(summary = dashboardData) {
   const canvas = getElement("spendingChart");
@@ -742,9 +722,7 @@ function renderSpendingChart(summary = dashboardData) {
   });
 }
 
-/* =========================================
-   Dashboard Lists
-========================================= */
+/* Dashboard Lists */
 
 function renderDashboardLists(data) {
   renderTransactions(data.transactions || []);
@@ -948,9 +926,7 @@ function renderGoals(goals) {
   });
 }
 
-/* =========================================
-   API Request
-========================================= */
+/* API Request */
 
 async function fetchDashboard(month) {
   if (window.FinSightApi && typeof window.FinSightApi.get === "function") {
@@ -986,9 +962,7 @@ async function fetchDashboard(month) {
   return response.json();
 }
 
-/* =========================================
-   Load Dashboard
-========================================= */
+/* Load Dashboard */
 
 async function loadDashboard(month = selectedMonth) {
   selectedMonth = month;
@@ -1028,10 +1002,8 @@ async function loadDashboard(month = selectedMonth) {
   }
 }
 
-/* =========================================
-   Cashflow History
-   Fetch last 6 or 12 months from API
-========================================= */
+/* Cashflow History
+   Fetch last 6 or 12 months from API */
 
 function shiftMonth(month, offset) {
   const [year, monthNumber] = month.split("-").map(Number);
@@ -1084,9 +1056,7 @@ async function loadCashflowHistory(period = selectedChartPeriod) {
   }
 }
 
-/* =========================================
-   Month Picker
-========================================= */
+/* Month Picker */
 
 function initializeMonthPicker() {
   const dateButton = getElement("dateBtn");
@@ -1126,9 +1096,7 @@ function initializeMonthPicker() {
   });
 }
 
-/* =========================================
-   Navigation Buttons
-========================================= */
+/* Navigation Buttons */
 
 function navigateToPage(page) {
   const routes = {
@@ -1168,9 +1136,7 @@ function navigateToPage(page) {
   window.location.href = destination;
 }
 
-/* =========================================
-   Sidebar Navigation
-========================================= */
+/* Sidebar Navigation */
 
 function initializeNavigation() {
   document.querySelectorAll(".nav a[data-page]").forEach((link) => {
@@ -1200,9 +1166,7 @@ function initializeNavigation() {
   });
 }
 
-/* =========================================
-   Mobile Sidebar Menu
-========================================= */
+/* Mobile Sidebar Menu */
 
 function initializeMobileMenu() {
   const menuButton = getElement("menuBtn");
@@ -1269,9 +1233,7 @@ function initializeMobileMenu() {
   }
 }
 
-/* =========================================
-   Notifications Button
-========================================= */
+/* Notifications Button */
 
 function initializeNotifications() {
   const notifyButton = getElement("notifyBtn");
@@ -1312,17 +1274,13 @@ function initializeNotifications() {
   });
 }
 
-/* =========================================
-   Profile Button
-========================================= */
+/* Profile Button */
 
 function initializeProfileButton() {
   // Handled globally by FinSightApi.syncUserProfile()
 }
 
-/* =========================================
-   Chart Controls (Period & View Modes)
-========================================= */
+/* Chart Controls (Period & View Modes) */
 
 function initializeChartControls() {
   const periodSelect = getElement("chartPeriod");
@@ -1366,9 +1324,7 @@ function initializeChartControls() {
   }
 }
 
-/* =========================================
-   CSV Report Export
-========================================= */
+/* CSV Report Export */
 
 function exportDashboardCSV() {
   if (!dashboardData) {
@@ -1461,9 +1417,7 @@ function exportDashboardCSV() {
   showToast("Financial report downloaded successfully.");
 }
 
-/* =========================================
-   Logout Button & Session Security
-========================================= */
+/* Logout Button & Session Security */
 
 function initializeLogout() {
   const logoutBtn = getElement("logoutBtn");
@@ -1553,9 +1507,7 @@ function loadCurrentUserProfile() {
   }
 }
 
-/* =========================================
-   Application Initialization
-========================================= */
+/* Application Initialization */
 
 document.addEventListener("DOMContentLoaded", () => {
   setText("year", new Date().getFullYear());

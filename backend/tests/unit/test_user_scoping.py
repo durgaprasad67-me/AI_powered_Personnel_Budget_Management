@@ -120,9 +120,7 @@ app.state.get_bgt_svc = lambda bg_r: BudgetService(bg_r)
 app.state.get_goal_svc = lambda g_r: GoalService(g_r)
 
 
-# ==============================================================================
 # 1. TRANSACTIONS USER_ID ISOLATION & NUMBERING
-# ==============================================================================
 
 
 def test_transactions_isolated_by_user_id(multi_user_setup):
@@ -221,9 +219,7 @@ def test_transactions_isolated_by_user_id(multi_user_setup):
     assert del_other.status_code == 404
 
 
-# ==============================================================================
 # 2. BUDGETS & GOALS USER_ID ISOLATION
-# ==============================================================================
 
 
 def test_budgets_and_goals_isolated_by_user_id(multi_user_setup):
@@ -271,9 +267,7 @@ def test_budgets_and_goals_isolated_by_user_id(multi_user_setup):
     assert client_b.get(f"/api/v1/financial-goals/{g_a_id}").status_code == 404
 
 
-# ==============================================================================
 # 3. LOGOUT ENDPOINT & COOKIE CLEARING
-# ==============================================================================
 
 
 def test_logout_revokes_session_and_clears_cookies(multi_user_setup):

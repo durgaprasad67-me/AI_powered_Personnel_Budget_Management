@@ -96,9 +96,7 @@ def create_test_engine(transactions, user_id=DEFAULT_CURRENT_USER_ID):
     return engine, tx_service, analytics_service
 
 
-# ==============================================================================
 # SECTION 8: VERIFY ALL 40 FINANCIAL QUESTIONS
-# ==============================================================================
 
 
 @pytest.fixture
@@ -721,9 +719,7 @@ async def test_q40_am_i_spending_more_than_earning(comprehensive_2026_dataset):
     )
 
 
-# ==============================================================================
 # SECTION 9: VERIFY ALL 10 DATABASE CONDITIONS
-# ==============================================================================
 
 
 @pytest.mark.asyncio

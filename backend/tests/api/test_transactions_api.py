@@ -117,9 +117,7 @@ def test_transaction_routes_use_dependency_user_and_reject_body_user_id(
     assert forbidden_body_user.status_code == 422
 
 
-# ===========================================================================
 # 10 AUTHORITATIVE VALIDATION TESTS
-# ===========================================================================
 
 
 def test_v1_required_fields_and_extra_field_rejection(client, overrides):

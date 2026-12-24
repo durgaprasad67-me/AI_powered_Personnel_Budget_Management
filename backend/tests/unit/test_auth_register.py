@@ -15,9 +15,7 @@ from app.schemas.users import RegisterRequest
 from fastapi.testclient import TestClient
 from tests.fakes import FakeUserRepository
 
-# ==============================================================================
 # 1. SECURITY HELPERS TESTS
-# ==============================================================================
 
 
 def test_password_hashing_and_verification():
@@ -69,9 +67,7 @@ def test_refresh_token_generation_and_hashing():
     assert hash_refresh_token(t1) == h1
 
 
-# ==============================================================================
 # 2. SCHEMA VALIDATION TESTS
-# ==============================================================================
 
 
 def test_username_validation_rules():
@@ -219,9 +215,7 @@ def test_password_validation_rules():
         )
 
 
-# ==============================================================================
 # 3. ENDPOINT TESTS (POST /api/auth/register)
-# ==============================================================================
 
 
 @pytest.fixture

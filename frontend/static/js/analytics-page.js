@@ -1,9 +1,7 @@
 "use strict";
 
-/* ==========================================================================
-   FinSight AI - Analytics Page Controller
-   Faithfully using the Overview Page (Dashboard) Color Palette & Design Tokens
-   ========================================================================== */
+/* FinSight AI - Analytics Page Controller
+   Faithfully using the Overview Page (Dashboard) Color Palette & Design Tokens */
 
 const analytics$ = (id) => document.getElementById(id);
 
@@ -105,9 +103,7 @@ function currentMonthValue() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/* =========================================
-   Render Executive Financial KPI Stat Cards
-========================================= */
+/* Render Executive Financial KPI Stat Cards */
 function renderStats(data) {
   const container = analytics$("analyticsStats");
   if (!container) return;
@@ -233,9 +229,7 @@ function renderStats(data) {
   container.innerHTML = cardsHtml;
 }
 
-/* =========================================
-   Render Category Doughnut & Dynamic List
-========================================= */
+/* Render Category Doughnut & Dynamic List */
 function renderCategorySection(canvasId, listId, badgeId, categoriesDict, totalAmount, emptyMessage, isOutflow) {
   const badge = analytics$(badgeId);
   const list = analytics$(listId);
@@ -349,9 +343,7 @@ function renderCategorySection(canvasId, listId, badgeId, categoriesDict, totalA
   }
 }
 
-/* =========================================
-   Render Cash Flow Streams Comparison Chart
-========================================= */
+/* Render Cash Flow Streams Comparison Chart */
 function renderCashflowComparison(data) {
   const canvas = analytics$("cashflowChart");
   if (!canvas) return;
@@ -435,9 +427,7 @@ function renderCashflowComparison(data) {
   });
 }
 
-/* =========================================
-   Render All 8 Transaction Types Distribution Chart
-========================================= */
+/* Render All 8 Transaction Types Distribution Chart */
 function renderAllTypesChart(data) {
   const canvas = analytics$("allTypesChart");
   if (!canvas) return;
@@ -562,9 +552,7 @@ function syncAnalyticsChartsViewport() {
   });
 }
 
-/* =========================================
-   Render Types & Dynamic Categories Explorer Table
-========================================= */
+/* Render Types & Dynamic Categories Explorer Table */
 function renderTypesTable(data, filter = "all") {
   const tbody = analytics$("typeBreakdownTableBody");
   if (!tbody) return;
@@ -686,9 +674,7 @@ function renderTypesTable(data, filter = "all") {
   }
 }
 
-/* =========================================
-   Load Analytics Handler
-========================================= */
+/* Load Analytics Handler */
 async function loadAnalytics() {
   const month = analytics$("analyticsMonth").value;
   try {
@@ -739,9 +725,7 @@ async function loadAnalytics() {
   }
 }
 
-/* =========================================
-   Period Navigation & Month Shift
-========================================= */
+/* Period Navigation & Month Shift */
 function shiftMonth(offset) {
   const input = analytics$("analyticsMonth");
   if (!input) return;
@@ -752,9 +736,7 @@ function shiftMonth(offset) {
   void loadAnalytics();
 }
 
-/* =========================================
-   Event Bindings & Initialization
-========================================= */
+/* Event Bindings & Initialization */
 const monthInput = analytics$("analyticsMonth");
 monthInput.value = currentMonthValue();
 monthInput.addEventListener("change", () => void loadAnalytics());

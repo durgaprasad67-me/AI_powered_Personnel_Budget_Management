@@ -1,3 +1,4 @@
+from app.core.config import get_settings
 from app.db.collections import (
     BUDGETS,
     FINANCIAL_GOALS,
@@ -157,7 +158,7 @@ async def ensure_indexes(database) -> None:
     staging = database[IMPORT_STAGING]
     await staging.create_index(
         [("created_at", 1)],
-        expireAfterSeconds=1800,
+        expireAfterSeconds=get_settings().import_staging_ttl_seconds,
         name="import_staging_ttl",
     )
     await staging.create_index(

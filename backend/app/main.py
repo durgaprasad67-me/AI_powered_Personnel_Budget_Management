@@ -79,7 +79,10 @@ app = FastAPI(
 )
 
 # Rate limiter setup
-limiter = Limiter(key_func=get_remote_address, default_limits=["300/minute"])
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=[settings.rate_limit_default],
+)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 

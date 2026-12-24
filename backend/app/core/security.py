@@ -11,37 +11,56 @@ from fastapi import HTTPException, Request, status
 
 from app.core.config import get_settings
 
-# Argon2id password hasher parameters:
-# time_cost=3, memory_cost=65536 (64 MiB), parallelism=4, hash_len=32, salt_len=16
-_hasher = PasswordHasher(
-    time_cost=3,
-    memory_cost=65536,
-    parallelism=4,
-    hash_len=32,
-    salt_len=16,
-)
+_hasher: PasswordHasher | None = None
+_hasher_params: tuple[int, int, int, int, int] | None = None
+_dummy_password_hash: str | None = None
+_dummy_hasher_params: tuple[int, int, int, int, int] | None = None
+
+
+def _get_hasher() -> PasswordHasher:
+    """Return an Argon2id PasswordHasher configured from settings."""
+    global _hasher, _hasher_params
+    settings = get_settings()
+    params = (
+        settings.argon2_time_cost,
+        settings.argon2_memory_cost,
+        settings.argon2_parallelism,
+        settings.argon2_hash_len,
+        settings.argon2_salt_len,
+    )
+    if _hasher is None or _hasher_params != params:
+        _hasher = PasswordHasher(
+            time_cost=params[0],
+            memory_cost=params[1],
+            parallelism=params[2],
+            hash_len=params[3],
+            salt_len=params[4],
+        )
+        _hasher_params = params
+    return _hasher
 
 
 def hash_password(password: str) -> str:
     """Hash a plain text password using Argon2id."""
-    return _hasher.hash(password)
+    return _get_hasher().hash(password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain password against an Argon2id hash."""
     try:
-        return _hasher.verify(hashed_password, plain_password)
+        return _get_hasher().verify(hashed_password, plain_password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 
 
-# Pre-computed dummy Argon2id hash for timing attack mitigation on missing users
-_DUMMY_PASSWORD_HASH = _hasher.hash("dummy_password_timing_mitigation_safe")
-
-
 def dummy_verify_password(plain_password: str) -> bool:
     """Perform dummy Argon2 verification to prevent timing attack enumeration."""
-    return verify_password(plain_password, _DUMMY_PASSWORD_HASH)
+    global _dummy_password_hash, _dummy_hasher_params
+    hasher = _get_hasher()
+    if _dummy_password_hash is None or _dummy_hasher_params != _hasher_params:
+        _dummy_password_hash = hasher.hash("dummy_password_timing_mitigation_safe")
+        _dummy_hasher_params = _hasher_params
+    return verify_password(plain_password, _dummy_password_hash)
 
 
 def generate_csrf_token() -> str:

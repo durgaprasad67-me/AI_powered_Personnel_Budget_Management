@@ -44,6 +44,9 @@ from app.schemas.users import (
 
 router = APIRouter(tags=["auth"])
 
+SECONDS_PER_MINUTE = 60
+SECONDS_PER_DAY = 86400
+
 
 def _set_auth_cookies(
     response: Response,
@@ -57,7 +60,7 @@ def _set_auth_cookies(
     secure = True if is_production else settings.cookie_secure
 
     # Access Token (HttpOnly, SameSite=Lax, Secure only in production, Path=/, Max-Age equal to token expiry)
-    access_max_age = settings.access_token_expire_minutes * 60
+    access_max_age = settings.access_token_expire_minutes * SECONDS_PER_MINUTE
     response.set_cookie(
         key="access_token",
         value=access_token,
@@ -70,9 +73,9 @@ def _set_auth_cookies(
 
     # Refresh Token (HttpOnly, SameSite=Lax, Path=/api/auth)
     refresh_max_age = (
-        (settings.remember_me_days * 86400)
+        (settings.remember_me_days * SECONDS_PER_DAY)
         if remember_me
-        else (settings.refresh_token_expire_days * 86400)
+        else (settings.refresh_token_expire_days * SECONDS_PER_DAY)
     )
     response.set_cookie(
         key="refresh_token",
@@ -129,9 +132,7 @@ def clear_auth_cookies(response: Response) -> None:
 _clear_auth_cookies = clear_auth_cookies
 
 
-# ==============================================================================
 # REGISTER
-# ==============================================================================
 
 
 @router.get(
@@ -280,9 +281,7 @@ async def register(
     return response
 
 
-# ==============================================================================
 # LOGIN
-# ==============================================================================
 
 
 @router.post(
@@ -343,7 +342,7 @@ async def login(
             locked_until = locked_until.replace(tzinfo=timezone.utc)
         if locked_until > now:
             retry_after = max(1, int((locked_until - now).total_seconds()))
-            mins = max(1, int(ceil(retry_after / 60)))
+            mins = max(1, int(ceil(retry_after / SECONDS_PER_MINUTE)))
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 headers={"Retry-After": str(retry_after)},
@@ -360,22 +359,30 @@ async def login(
     # 4. Verify password
     if not verify_password(payload.password, user["password_hash"]):
         failure_info = await user_repo.record_login_failure(
-            user_id, max_attempts=5, lockout_minutes=15
+            user_id,
+            max_attempts=settings.login_max_attempts,
+            lockout_minutes=settings.login_lockout_minutes,
         )
         if failure_info.get("locked"):
+            lockout_seconds = settings.login_lockout_minutes * SECONDS_PER_MINUTE
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                headers={"Retry-After": "900"},
+                headers={"Retry-After": str(lockout_seconds)},
                 content={
                     "success": False,
                     "error": {
                         "code": "ACCOUNT_LOCKED",
-                        "message": "Too many failed login attempts. Account is locked for 15 minutes.",
+                        "message": (
+                            f"Too many failed login attempts. Account is locked for "
+                            f"{settings.login_lockout_minutes} minutes."
+                        ),
                         "field": "password",
                     },
                 },
             )
-        rem = failure_info.get("remaining_attempts", 4)
+        rem = failure_info.get(
+            "remaining_attempts", max(0, settings.login_max_attempts - 1)
+        )
         word = "attempts" if rem != 1 else "attempt"
         return JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -486,9 +493,7 @@ async def login(
     return response
 
 
-# ==============================================================================
 # REFRESH
-# ==============================================================================
 
 
 @router.post(
@@ -639,9 +644,7 @@ async def refresh_token_endpoint(
     return response
 
 
-# ==============================================================================
 # LOGOUT
-# ==============================================================================
 
 
 @router.api_route(
@@ -695,9 +698,7 @@ async def logout(
     return response
 
 
-# ==============================================================================
 # CURRENT USER (ME)
-# ==============================================================================
 
 
 @router.get(
@@ -733,7 +734,7 @@ async def get_me(
             pass
 
     if seconds_remaining is None:
-        seconds_remaining = settings.access_token_expire_minutes * 60
+        seconds_remaining = settings.access_token_expire_minutes * SECONDS_PER_MINUTE
 
     # Activity counts strictly scoped to current user_id
     tx_count = 0
@@ -802,9 +803,7 @@ async def get_me(
     }
 
 
-# ==============================================================================
 # RESET / FORGOT PASSWORD
-# ==============================================================================
 
 
 @router.post(
@@ -878,9 +877,7 @@ async def reset_password(
     )
 
 
-# ==============================================================================
 # 5. DELETE ACCOUNT
-# ==============================================================================
 
 
 USER_SCOPED_COLLECTIONS = (
